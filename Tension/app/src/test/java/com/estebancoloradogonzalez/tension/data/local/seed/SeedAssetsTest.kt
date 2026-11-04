@@ -27,9 +27,25 @@ class SeedAssetsTest {
     }
 
     @Test
-    fun `exercises folder contains exactly 38 png files`() {
+    fun `given the assets folder, when counting png files, then there are exactly 39`() {
         val pngFiles = exercisesDir.listFiles { file -> file.extension == "png" }.orEmpty()
-        assertEquals(38, pngFiles.size)
+        assertEquals(39, pngFiles.size)
+    }
+
+    /** CA-50.06: referenced by name, without path or extension, and a real PNG file. */
+    @Test
+    fun `given sentadilla squat, when resolving its media resource, then it points to a real png`() {
+        // Given
+        val exercise = ExerciseCatalog.ALL.single { it.name == "Sentadilla Squat" }
+
+        // When
+        val file = File(exercisesDir, "${exercise.mediaResource}.png")
+        val signature = file.inputStream().use { it.readNBytes(PNG_SIGNATURE.size) }
+
+        // Then
+        assertEquals("sentadilla_squat", exercise.mediaResource)
+        assertTrue("Falta ${file.name}", file.isFile)
+        assertTrue("${file.name} no es un PNG real", signature.contentEquals(PNG_SIGNATURE))
     }
 
     @Test
@@ -37,5 +53,18 @@ class SeedAssetsTest {
         val expected = ExerciseCatalog.ALL.map { "${it.mediaResource}.png" }.toSet()
         val actual = exercisesDir.listFiles { file -> file.extension == "png" }.orEmpty().map { it.name }.toSet()
         assertEquals(emptySet<String>(), actual - expected)
+    }
+
+    private companion object {
+        val PNG_SIGNATURE = byteArrayOf(
+            0x89.toByte(),
+            0x50,
+            0x4E,
+            0x47,
+            0x0D,
+            0x0A,
+            0x1A,
+            0x0A,
+        )
     }
 }

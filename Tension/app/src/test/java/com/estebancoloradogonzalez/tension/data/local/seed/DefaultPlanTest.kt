@@ -67,14 +67,16 @@ class DefaultPlanTest {
         assertTrue(DefaultPlan.ASSIGNMENTS.all { it.reps == "8-12" })
     }
 
+    // CA-50.01 — Exact composition of the current plan, transcribed from the story table
+
     @Test
     fun `monday composition matches the story`() {
         assertEquals(
             listOf(
-                Triple(10L, 4, 1), // Elevación Lateral
-                Triple(18L, 3, 2), // Press de Banca Inclinado
-                Triple(34L, 3, 2), // Press Militar
-                Triple(19L, 3, 3), // Press de Banca Plano
+                Triple(18L, 3, 1), // Press de Banca Inclinado
+                Triple(34L, 3, 1), // Press Militar
+                Triple(19L, 2, 2), // Press de Banca Plano — HU-50: 3 → 2 sets
+                Triple(10L, 3, 3), // Elevación Lateral — HU-50: 4 → 3 sets, moves to third
                 Triple(28L, 3, 4), // Aperturas
             ),
             routine(1),
@@ -85,12 +87,12 @@ class DefaultPlanTest {
     fun `tuesday composition matches the story`() {
         assertEquals(
             listOf(
-                Triple(25L, 4, 1), // Jalón al Pecho
-                Triple(35L, 4, 1), // Dominadas
-                Triple(30L, 3, 2), // Curl Martillo
-                Triple(36L, 3, 3), // Remo Unilateral en Polea Baja
+                Triple(25L, 3, 1), // Jalón al Pecho — HU-50: 4 → 3 sets
+                Triple(35L, 3, 1), // Dominadas
+                Triple(36L, 3, 2), // Remo Unilateral Polea Baja
+                Triple(29L, 3, 3), // Pull-Over
                 Triple(4L, 3, 4), // Curl Bayesian en Banco Inclinado
-                Triple(29L, 3, 5), // Pull-Over
+                Triple(30L, 3, 5), // Curl Martillo
                 Triple(3L, 3, 6), // Crunch Abdominal
             ),
             routine(2),
@@ -101,11 +103,11 @@ class DefaultPlanTest {
     fun `wednesday composition matches the story`() {
         assertEquals(
             listOf(
-                Triple(1L, 3, 1), // Aductores — HU-41 lo trae del cuarto puesto
-                Triple(11L, 4, 2), // Extensión de Cuádriceps
-                Triple(24L, 3, 3), // Sentadilla Hack
-                Triple(17L, 3, 3), // Prensa Inclinada
-                Triple(22L, 3, 4), // Sentadilla Búlgara
+                Triple(1L, 3, 1), // Aductores
+                Triple(24L, 2, 2), // Sentadilla Hack — HU-50: 3 → 2 sets, moves up to second
+                Triple(17L, 2, 2), // Prensa Inclinada
+                Triple(22L, 3, 3), // Sentadilla Búlgara
+                Triple(11L, 3, 4), // Extensión de Cuádriceps — HU-50: 4 → 3 sets
                 Triple(9L, 3, 5), // Elevación de Pantorrilla
             ),
             routine(3),
@@ -116,11 +118,11 @@ class DefaultPlanTest {
     fun `thursday composition matches the story`() {
         assertEquals(
             listOf(
-                Triple(13L, 4, 1), // Extensión de Tríceps por encima de la Cabeza
-                Triple(19L, 3, 2), // Press de Banca Plano
-                Triple(28L, 3, 3), // Aperturas
-                Triple(12L, 3, 4), // Extensión de Tríceps en Polea (Pushdown)
-                Triple(31L, 3, 5), // Press Francés
+                Triple(19L, 3, 1), // Press de Banca Plano — HU-50: opens the routine
+                Triple(13L, 3, 2), // Extensión de Tríceps sobre Cabeza — HU-50: 4 → 3 sets
+                Triple(31L, 3, 3), // Press Francés — HU-50: moves to third
+                Triple(28L, 3, 4), // Aperturas
+                Triple(12L, 3, 5), // Extensión de Tríceps (Pushdown)
             ),
             routine(4),
         )
@@ -130,11 +132,11 @@ class DefaultPlanTest {
     fun `friday composition matches the story`() {
         assertEquals(
             listOf(
-                Triple(21L, 4, 1), // Remo T Inclinado
-                Triple(14L, 3, 2), // Face Pull
-                Triple(26L, 3, 2), // Vuelos Posteriores
-                Triple(32L, 3, 3), // Remo Horizontal
-                Triple(38L, 3, 4), // Trapecios con Apoyo en Banco Inclinado — sustituye al 37
+                Triple(21L, 2, 1), // Remo T Inclinado — HU-50: 4 → 2 sets
+                Triple(32L, 3, 2), // Remo Gironda
+                Triple(14L, 3, 3), // Face Pull
+                Triple(26L, 3, 3), // Vuelos Posteriores
+                Triple(38L, 3, 4), // Trapecios con Apoyo en Banco Inclinado
                 Triple(8L, 3, 5), // Curl de Predicador
                 Triple(3L, 3, 6), // Crunch Abdominal
             ),
@@ -146,14 +148,46 @@ class DefaultPlanTest {
     fun `saturday composition matches the story`() {
         assertEquals(
             listOf(
-                Triple(1L, 3, 1), // Aductores — HU-41 lo trae del cuarto puesto
-                Triple(6L, 4, 2), // Curl de Isquiotibiales Sentado
-                Triple(16L, 3, 3), // Peso Muerto Rumano
-                Triple(15L, 3, 4), // Hip Thrust
+                Triple(1L, 3, 1), // Aductores
+                Triple(16L, 2, 2), // Peso Muerto Rumano — HU-50: 3 → 2 sets, moves up to second
+                Triple(15L, 3, 3), // Hip Thrust
+                Triple(6L, 3, 4), // Curl de Isquiotibiales Sentado — HU-50: 4 → 3 sets
                 Triple(9L, 3, 5), // Elevación de Pantorrilla
             ),
             routine(6),
         )
+    }
+
+    /**
+     * Nine set changes against the HU-41 plan: the eight the story lists plus Elevación
+     * Lateral, which only the CA-50.01 table declares (confirmed by the PO).
+     */
+    @Test
+    fun `given the hu-41 plan, when comparing set counts, then exactly nine positions changed`() {
+        // Given
+        val previousSets = mapOf(
+            (1L to 10L) to 4,
+            (1L to 19L) to 3,
+            (2L to 25L) to 4,
+            (2L to 35L) to 4,
+            (3L to 24L) to 3,
+            (3L to 17L) to 3,
+            (3L to 11L) to 4,
+            (4L to 13L) to 4,
+            (5L to 21L) to 4,
+            (6L to 16L) to 3,
+            (6L to 6L) to 4,
+        )
+
+        // When
+        val changed = DefaultPlan.ASSIGNMENTS.filter { assignment ->
+            previousSets[assignment.routineVersionId to assignment.exerciseId]
+                ?.let { it != assignment.sets } ?: false
+        }
+
+        // Then — each of the two dual slots counts once (Jalón/Dominadas, Hack/Prensa)
+        assertEquals(11, changed.size)
+        assertEquals(9, changed.distinctBy { it.routineVersionId to it.slot }.size)
     }
 
     @Test
@@ -166,19 +200,33 @@ class DefaultPlanTest {
         assertTrue("Extensión de Cuádriceps sigue asignada al sábado", routine(6).none { it.first == 11L })
     }
 
-    /** Salir del plan no es salir del catálogo: siguen asignables a mano (CA-41.06). */
+    /** Salir del plan no es salir del catálogo: siguen asignables a mano (CA-41.06, CA-50.07). */
     @Test
-    fun `the eight exercises outside the plan remain in the dictionary`() {
+    fun `given the default plan, when listing unassigned exercises, then the nine remain in the dictionary`() {
         val assigned = DefaultPlan.ASSIGNMENTS.map { it.exerciseId }.toSet()
         val outside = ExerciseCatalog.ALL.map { it.id }.filter { it !in assigned }
-        assertEquals(listOf(2L, 5L, 7L, 20L, 23L, 27L, 33L, 37L), outside)
+        assertEquals(listOf(2L, 5L, 7L, 20L, 23L, 27L, 33L, 37L, 39L), outside)
         outside.forEach { id ->
             assertNotNull("El ejercicio $id salió del catálogo", ExerciseCatalog.byId(id))
         }
     }
 
+    // CA-50.04 — Sentadilla Squat joins the dictionary, not the plan
+
+    @Test
+    fun `given the default plan, when looking for sentadilla squat, then it has no assignment`() {
+        // Given
+        val sentadillaSquat = ExerciseCatalog.ALL.single { it.name == "Sentadilla Squat" }
+
+        // When
+        val assignments = DefaultPlan.ASSIGNMENTS.filter { it.exerciseId == sentadillaSquat.id }
+
+        // Then
+        assertTrue("Sentadilla Squat no debe tener asignaciones: $assignments", assignments.isEmpty())
+    }
+
     // ============================================================
-    // CA-41.07 — Las 35 asignaciones con su equipamiento sugerido
+    // CA-41.07 / CA-50.01 — Las 35 asignaciones con su equipamiento sugerido
     // ============================================================
 
     /**
@@ -192,45 +240,45 @@ class DefaultPlanTest {
     fun `the 35 assignments carry exactly the suggested equipment of the acceptance table`() {
         val expected = listOf(
             // Lunes — Push Deltoides Lateral y Medio
-            Triple(1L, "Elevación Lateral", "Mancuerna"),
             Triple(1L, "Press de Banca Inclinado", "Mancuerna"),
             Triple(1L, "Press Militar", "Barra"),
             Triple(1L, "Press de Banca Plano", "Mancuerna"),
+            Triple(1L, "Elevación Lateral", "Mancuerna"),
             Triple(1L, "Aperturas", "Máquina"),
             // Martes — Pull Dorsal Ancho
             Triple(2L, "Jalón al Pecho", "Polea"),
             Triple(2L, "Dominadas", "Barra Fija"),
-            Triple(2L, "Curl Martillo", "Mancuerna"),
             Triple(2L, "Remo Unilateral Polea Baja", "Polea"),
-            Triple(2L, "Curl Bayesian en Banco Inclinado", "Mancuerna"),
             Triple(2L, "Pull-Over", "Polea"),
+            Triple(2L, "Curl Bayesian en Banco Inclinado", "Mancuerna"),
+            Triple(2L, "Curl Martillo", "Mancuerna"),
             Triple(2L, "Crunch Abdominal", "Polea"),
             // Miércoles — Lower Cuádriceps
             Triple(3L, "Aductores", "Máquina"),
-            Triple(3L, "Extensión de Cuádriceps", "Máquina"),
             Triple(3L, "Sentadilla Hack", "Máquina"),
             Triple(3L, "Prensa Inclinada", "Máquina"),
             Triple(3L, "Sentadilla Búlgara", "Mancuerna"),
+            Triple(3L, "Extensión de Cuádriceps", "Máquina"),
             Triple(3L, "Elevación de Pantorrilla de Pie", "Máquina"),
             // Jueves — Push Tríceps
-            Triple(4L, "Extensión de Tríceps sobre Cabeza", "Mancuerna"),
             Triple(4L, "Press de Banca Plano", "Mancuerna"),
+            Triple(4L, "Extensión de Tríceps sobre Cabeza", "Mancuerna"),
+            Triple(4L, "Press Francés", "Mancuerna"),
             Triple(4L, "Aperturas", "Máquina"),
             Triple(4L, "Extensión de Tríceps (Pushdown)", "Polea"),
-            Triple(4L, "Press Francés", "Mancuerna"),
             // Viernes — Pull Trapecios y Espalda Media
             Triple(5L, "Remo T Inclinado", "Máquina"),
+            Triple(5L, "Remo Gironda", "Polea"),
             Triple(5L, "Face Pull", "Polea"),
             Triple(5L, "Vuelos Posteriores (Pájaros)", "Mancuerna"),
-            Triple(5L, "Remo Horizontal", "Polea"),
             Triple(5L, "Trapecios con Apoyo en Banco Inclinado", "Mancuerna"),
             Triple(5L, "Curl de Predicador", "Mancuerna"),
             Triple(5L, "Crunch Abdominal", "Polea"),
             // Sábado — Lower Isquiotibiales y Glúteo
             Triple(6L, "Aductores", "Máquina"),
-            Triple(6L, "Curl de Isquiotibiales Sentado", "Máquina"),
             Triple(6L, "Peso Muerto Rumano", "Mancuerna"),
             Triple(6L, "Hip Thrust", "Mancuerna"),
+            Triple(6L, "Curl de Isquiotibiales Sentado", "Máquina"),
             Triple(6L, "Elevación de Pantorrilla de Pie", "Máquina"),
         )
 
@@ -364,9 +412,33 @@ class DefaultPlanTest {
             .filterValues { it.size > 1 }
         assertEquals(4, dualSlots.size)
         assertEquals(
-            listOf(1L to 2, 2L to 1, 3L to 3, 5L to 2),
+            listOf(1L to 1, 2L to 1, 3L to 2, 5L to 3),
             dualSlots.keys.sortedWith(compareBy({ it.first }, { it.second })),
         )
+    }
+
+    /** CA-50.05: the same four pairs, with the sets of the current plan. */
+    @Test
+    fun `given the default plan, when reading the dual slots, then each pair carries the sets of the story`() {
+        // Given
+        val expected = mapOf(
+            listOf(18L, 34L) to 3, // Press de Banca Inclinado / Press Militar
+            listOf(25L, 35L) to 3, // Jalón al Pecho / Dominadas
+            listOf(24L, 17L) to 2, // Sentadilla Hack / Prensa Inclinada
+            listOf(14L, 26L) to 3, // Face Pull / Vuelos Posteriores
+        )
+
+        // When
+        val actual = DefaultPlan.ASSIGNMENTS
+            .groupBy { it.routineVersionId to it.slot }
+            .filterValues { it.size > 1 }
+            .values
+            .associate { pair ->
+                pair.sortedBy { it.sortOrder }.map { it.exerciseId } to pair.first().sets
+            }
+
+        // Then
+        assertEquals(expected, actual)
     }
 
     @Test
@@ -393,10 +465,10 @@ class DefaultPlanTest {
             .groupBy { it.routineVersionId to it.slot }
             .filterValues { it.size > 1 }
             .mapValues { (_, pair) -> pair.minByOrNull { it.sortOrder }!!.exerciseId }
-        assertEquals(18L, primaries[1L to 2]) // Press de Banca Inclinado sobre Press Militar
+        assertEquals(18L, primaries[1L to 1]) // Press de Banca Inclinado sobre Press Militar
         assertEquals(25L, primaries[2L to 1]) // Jalón al Pecho sobre Dominadas
-        assertEquals(24L, primaries[3L to 3]) // Sentadilla Hack sobre Prensa Inclinada
-        assertEquals(14L, primaries[5L to 2]) // Face Pull sobre Vuelos Posteriores
+        assertEquals(24L, primaries[3L to 2]) // Sentadilla Hack sobre Prensa Inclinada
+        assertEquals(14L, primaries[5L to 3]) // Face Pull sobre Vuelos Posteriores
     }
 
     @Test

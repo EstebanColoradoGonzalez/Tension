@@ -1,0 +1,160 @@
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝
+
+HU #50 — Plan de entrenamiento por defecto vigente y Sentadilla Squat
+Plataforma: mobile / portrait (390 px) · Material 3 · targets ≥ 48 dp
+
+  ⓘ Esta historia NO introduce cambios de interfaz. Las pantallas
+    existentes ya soportan todo lo que produce. El preview muestra
+    cómo se ve el RESULTADO del nuevo seed en las pantallas actuales.
+
+
+────────────────────────────────────────────────────────────────
+ PESTAÑA PLAN  ·  las 6 rutinas del plan vigente
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+|  Plan de Entrenamiento                   |
++──────────────────────────────────────────+
+|                                          |
+|  +────────────────────────────────────+  |
+|  | 1 · Lunes — Push                   |  |
+|  |     Foco Deltoides Lateral y Medio |  |
+|  |     4 ejercicios · v1           >  |  |
+|  +────────────────────────────────────+  |
+|  +────────────────────────────────────+  |
+|  | 2 · Martes — Pull                  |  |
+|  |     Foco Dorsal Ancho              |  |
+|  |     6 ejercicios · v1           >  |  |
+|  +────────────────────────────────────+  |
+|  +────────────────────────────────────+  |
+|  | 3 · Miércoles — Lower              |  |
+|  |     Foco Cuádriceps                |  |
+|  |     5 ejercicios · v1           >  |  |
+|  +────────────────────────────────────+  |
+|  +────────────────────────────────────+  |
+|  | 4 · Jueves — Push                  |  |
+|  |     Foco Tríceps                   |  |
+|  |     5 ejercicios · v1           >  |  |
+|  +────────────────────────────────────+  |
+|  +────────────────────────────────────+  |
+|  | 5 · Viernes — Pull                 |  |
+|  |     Foco Trapecios y Espalda Media |  |
+|  |     6 ejercicios · v1           >  |  |
+|  +────────────────────────────────────+  |
+|  +────────────────────────────────────+  |
+|  | 6 · Sábado — Lower                 |  |
+|  |     Foco Isquiotibiales y Glúteo   |  |
+|  |     5 ejercicios · v1           >  |  |
+|  +────────────────────────────────────+  |
+|                                          |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ DETALLE DE VERSIÓN  ·  Lunes — slot dual ahora en el puesto 1 (CA-50.01)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Lunes — Push                          |
+|    Foco Deltoides Lateral y Medio · v1   |
++──────────────────────────────────────────+
+|                                          |
+|  slot 1  Press de Banca Inclinado     ⇄  |  ⇄ = slot dual
+|          3 Press Militar  (alternativa) |
+|          3 series · 8-12                 |
+|  ────────────────────────────────────    |
+|  slot 2  Press de Banca Plano          |
+|          2 series · 8-12   (era 3)      |
+|  ────────────────────────────────────    |
+|  slot 3  Elevación Lateral             |
+|          3 series · 8-12   (era slot 1) |
+|  ────────────────────────────────────    |
+|  slot 4  Aperturas                     |
+|          3 series · 8-12                 |
+|                                          |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ DETALLE DE VERSIÓN  ·  Viernes — Remo Gironda (CA-50.02)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Viernes — Pull                        |
+|    Foco Trapecios y Espalda Media · v1   |
++──────────────────────────────────────────+
+|                                          |
+|  slot 1  Remo T Inclinado              |
+|          2 series · 8-12   (era 4)      |
+|  ────────────────────────────────────    |
+|  slot 2  Remo Gironda                  |
+|          3 series · 8-12                 |
+|          ⓘ antes "Remo Horizontal"      |
+|  ────────────────────────────────────    |
+|  slot 3  Face Pull                  ⇄  |
+|          3 Vuelos Posteriores (alterna.) |
+|          3 series · 8-12   (era slot 2) |
+|  ────────────────────────────────────    |
+|  slot 4  Trapecios c/ Apoyo Banco Inc.  |
+|          3 series · 8-12                 |
+|  ────────────────────────────────────    |
+|  slot 5  Curl de Predicador            |
+|          3 series · 8-12                 |
+|  ────────────────────────────────────    |
+|  slot 6  Crunch Abdominal              |
+|          3 series · 8-12                 |
+|                                          |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ DICCIONARIO  ·  39 ejercicios (era 38)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+|  Diccionario de Ejercicios     39 items  |
+|  [🔍 Buscar ejercicio________________]   |
++──────────────────────────────────────────+
+|  [  🖼  ]  Remo Gironda            RENOM. |
+|            Barra, Mancuerna, Polea,      |
+|            Máquina · Dorsal Ancho        |
+|            ⓘ antes "Remo Horizontal"     |
+|  ─────────────────────────────────────   |
+|  [  🖼  ]  Sentadilla Squat        NUEVO |
+|            Máquina · Cuádriceps          |
+|            ⓘ fuera del plan, disponible  |
+|  ─────────────────────────────────────   |
+|  [  🖼  ]  Sentadilla Hack             |
+|            Máquina, Barra · Cuádriceps   |
+|  ─────────────────────────────────────   |
+|  [  🖼  ]  Zancadas (Lunges)           |
+|            Mancuernas · Cuádriceps+Glút. |
+|            ⓘ fuera del plan, disponible  |
++──────────────────────────────────────────+
+
+  Los marcadores NUEVO / RENOMBRADO son anotaciones de este
+  prototipo para trazabilidad. NO son elementos de la UI.
+
+
+────────────────────────────────────────────────────────────────
+ SESIÓN ACTIVA  ·  viernes — el nombre nuevo en el flujo de registro
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+|  Sesión — Pull · Foco Trapecios        |
++──────────────────────────────────────────+
+|                                          |
+|  1  Remo T Inclinado        2/2   ✔     |
+|  2  Remo Gironda            0/3     >   |  ← nombre vigente
+|  3  Face Pull ⇄             0/3         |
+|  4  Trapecios c/ Apoyo      0/3         |
+|  5  Curl de Predicador      0/3         |
+|  6  Crunch Abdominal        0/3         |
+|                                          |
++──────────────────────────────────────────+
+
+  El historial de El Ejecutante registra las series previas bajo
+  el mismo ejercicio (id invariable, CA-50.08): la progresión y
+  la memoria del último peso se comparan sin interrupción.

@@ -19,8 +19,8 @@ class ExerciseCatalogTest {
         zoneIds.map { MuscleZoneCatalog.byId(it)!!.name }
 
     @Test
-    fun `catalog contains exactly 38 exercises`() {
-        assertEquals(38, ExerciseCatalog.ALL.size)
+    fun `given the seed catalog, when counting exercises, then there are exactly 39`() {
+        assertEquals(39, ExerciseCatalog.ALL.size)
     }
 
     @Test
@@ -42,14 +42,14 @@ class ExerciseCatalogTest {
     // ============================================================
 
     @Test
-    fun `exercise muscle zone relations total 87`() {
-        assertEquals(87, ExerciseCatalog.ALL.sumOf { it.allMuscleZoneIds.size })
+    fun `given the seed catalog, when counting muscle zone relations, then they total 89`() {
+        assertEquals(89, ExerciseCatalog.ALL.sumOf { it.allMuscleZoneIds.size })
     }
 
     @Test
-    fun `relations split into 52 primary and 35 secondary`() {
-        assertEquals(52, ExerciseCatalog.ALL.sumOf { it.primaryMuscleZoneIds.size })
-        assertEquals(35, ExerciseCatalog.ALL.sumOf { it.secondaryMuscleZoneIds.size })
+    fun `given the seed catalog, when splitting zone relations, then 53 are primary and 36 secondary`() {
+        assertEquals(53, ExerciseCatalog.ALL.sumOf { it.primaryMuscleZoneIds.size })
+        assertEquals(36, ExerciseCatalog.ALL.sumOf { it.secondaryMuscleZoneIds.size })
     }
 
     @Test
@@ -112,7 +112,7 @@ class ExerciseCatalogTest {
      * tiene su propia prueba contra la tabla de CA-41.01.
      */
     @Test
-    fun `the 38 exercises are classified exactly as the acceptance table declares`() {
+    fun `given the acceptance table, when reading the zones of every exercise, then the 39 match exactly`() {
         val expected = mapOf(
             "Aductores" to (listOf("Aductores") to emptyList<String>()),
             "Cruce de Polea Alta" to (listOf("Pectoral Inferior") to listOf("Deltoides Anterior")),
@@ -157,7 +157,8 @@ class ExerciseCatalogTest {
             "Curl Martillo" to
                 (listOf("Braquial", "Braquiorradial") to listOf("Bíceps Braquial")),
             "Press Francés" to (listOf("Tríceps Braquial") to emptyList()),
-            "Remo Horizontal" to
+            // Renamed by HU-50 from "Remo Horizontal": same classification.
+            "Remo Gironda" to
                 (listOf("Dorsal Ancho") to listOf("Trapecio", "Romboides", "Bíceps Braquial")),
             "Zancadas (Lunges)" to (listOf("Cuádriceps", "Glúteo Mayor") to emptyList()),
             "Press Militar" to
@@ -174,9 +175,11 @@ class ExerciseCatalogTest {
                     listOf("Trapecio", "Trapecio Inferior") to
                         listOf("Romboides", "Deltoides Posterior")
                     ),
+            // Added by HU-50 (CA-50.03): identical to Sentadilla Hack.
+            "Sentadilla Squat" to (listOf("Cuádriceps") to listOf("Glúteo Mayor")),
         )
 
-        assertEquals(38, expected.size)
+        assertEquals(39, expected.size)
         assertEquals(
             expected,
             ExerciseCatalog.ALL.associate { exercise ->
@@ -282,9 +285,9 @@ class ExerciseCatalogTest {
     // ============================================================
 
     @Test
-    fun `exercise equipment relations total 100`() {
+    fun `given the seed catalog, when counting equipment relations, then they total 101`() {
         val relations = ExerciseCatalog.ALL.sumOf { it.equipmentTypeIds.size }
-        assertEquals(100, relations)
+        assertEquals(101, relations)
     }
 
     @Test
@@ -321,7 +324,7 @@ class ExerciseCatalogTest {
      * recategorización enunciada por diferencias deja ambigüedad en el sembrado.
      */
     @Test
-    fun `the 37 exercises declare exactly the equipment of the acceptance table`() {
+    fun `given the acceptance table, when reading the equipment of every exercise, then the 39 match exactly`() {
         val expected = mapOf(
             1L to listOf("Máquina", "Polea", "Banda Elástica"),
             2L to listOf("Polea"),
@@ -360,9 +363,11 @@ class ExerciseCatalogTest {
             35L to listOf("Barra Fija", "Máquina", "Peso Añadido"),
             36L to listOf("Polea"),
             37L to listOf("Polea"),
+            38L to listOf("Mancuerna", "Barra", "Máquina Smith"),
+            39L to listOf("Máquina"), // HU-50, CA-50.03
         )
 
-        assertEquals(37, expected.size)
+        assertEquals(39, expected.size)
         expected.forEach { (exerciseId, equipmentNames) ->
             assertEquals(
                 "Equipamiento incorrecto en ${ExerciseCatalog.byId(exerciseId)!!.name}",
@@ -455,9 +460,9 @@ class ExerciseCatalogTest {
     }
 
     @Test
-    fun `the remaining thirty exercises keep their names`() {
+    fun `given the hu-39 renames, when counting the other exercises, then thirty-one remain`() {
         val renamedIds = setOf(9L, 12L, 13L, 23L, 26L, 33L, 36L, 37L)
-        assertEquals(30, ExerciseCatalog.ALL.count { it.id !in renamedIds })
+        assertEquals(31, ExerciseCatalog.ALL.count { it.id !in renamedIds })
     }
 
     @Test
@@ -485,6 +490,83 @@ class ExerciseCatalogTest {
     fun `tiron de dorsales is not duplicated under its former name`() {
         assertNull(ExerciseCatalog.ALL.firstOrNull { it.name == "Tirón de Dorsales" })
         assertEquals(1, ExerciseCatalog.ALL.count { it.mediaResource == "tiron_de_dorsales_polea" })
+    }
+
+    // CA-50.02 — Remo Horizontal renamed
+
+    @Test
+    fun `given the seed catalog, when reading exercise 32, then it is remo gironda with its identity intact`() {
+        // Given
+        val id = 32L
+
+        // When
+        val exercise = ExerciseCatalog.byId(id)!!
+
+        // Then
+        assertEquals("Remo Gironda", exercise.name)
+        assertEquals("remo_horizontal_polea", exercise.mediaResource)
+        assertEquals(listOf("Barra", "Mancuerna", "Polea", "Máquina"), equipmentNamesOf(id))
+        assertEquals(listOf(MuscleZoneCatalog.DORSAL_ANCHO), exercise.primaryMuscleZoneIds)
+        assertEquals(
+            listOf(MuscleZoneCatalog.TRAPECIO, MuscleZoneCatalog.ROMBOIDES, MuscleZoneCatalog.BICEPS_BRAQUIAL),
+            exercise.secondaryMuscleZoneIds,
+        )
+        assertEquals(MovementCategory.PULL, exercise.movementCategory)
+        assertEquals(ProgressionDifficulty.MEDIUM, exercise.progressionDifficulty)
+    }
+
+    @Test
+    fun `given the seed catalog, when looking for remo horizontal, then it is not duplicated under its former name`() {
+        // Given
+        val catalog = ExerciseCatalog.ALL
+
+        // When
+        val formerName = catalog.firstOrNull { it.name == "Remo Horizontal" }
+        val sharingTheAsset = catalog.count { it.mediaResource == "remo_horizontal_polea" }
+
+        // Then
+        assertNull(formerName)
+        assertEquals(1, sharingTheAsset)
+    }
+
+    // CA-50.03 — Sentadilla Squat in the dictionary
+
+    @Test
+    fun `given the seed catalog, when reading sentadilla squat, then it carries the attributes of the story`() {
+        // Given
+        val name = "Sentadilla Squat"
+
+        // When
+        val exercise = ExerciseCatalog.ALL.single { it.name == name }
+
+        // Then
+        assertEquals(39L, exercise.id)
+        assertEquals(listOf("Máquina"), equipmentNamesOf(exercise.id))
+        assertEquals(listOf("Cuádriceps"), zoneNamesOf(exercise.primaryMuscleZoneIds))
+        assertEquals(listOf("Glúteo Mayor"), zoneNamesOf(exercise.secondaryMuscleZoneIds))
+        assertEquals(MovementCategory.LEGS, exercise.movementCategory)
+        assertFalse(exercise.isBodyweight)
+        assertEquals(0, exercise.bodyWeightPercent)
+        assertFalse(exercise.isIsometric)
+        assertFalse(exercise.isToTechnicalFailure)
+        assertEquals(ProgressionDifficulty.LOW, exercise.progressionDifficulty)
+        assertEquals("sentadilla_squat", exercise.mediaResource)
+    }
+
+    /** RN-5: same muscle classification and difficulty as its sibling. */
+    @Test
+    fun `given sentadilla hack, when comparing sentadilla squat, then zones and difficulty are identical`() {
+        // Given
+        val hack = ExerciseCatalog.ALL.single { it.name == "Sentadilla Hack" }
+
+        // When
+        val squat = ExerciseCatalog.ALL.single { it.name == "Sentadilla Squat" }
+
+        // Then
+        assertEquals(hack.primaryMuscleZoneIds, squat.primaryMuscleZoneIds)
+        assertEquals(hack.secondaryMuscleZoneIds, squat.secondaryMuscleZoneIds)
+        assertEquals(hack.progressionDifficulty, squat.progressionDifficulty)
+        assertEquals(hack.movementCategory, squat.movementCategory)
     }
 
     // CA-29.02 / CA-29.06 — Ejercicios nuevos
@@ -627,6 +709,7 @@ class ExerciseCatalogTest {
         "Press de Banca Plano",
         "Remo T Inclinado",
         "Sentadilla Hack",
+        "Sentadilla Squat",
     )
 
     @Test
@@ -640,15 +723,15 @@ class ExerciseCatalogTest {
     }
 
     /**
-     * CA-41.03: la dificultad de progresión de los 37 existentes **no se modifica**. El
-     * único movimiento es el `MEDIUM` que trae el ejercicio 38 (16 → 17).
+     * CA-41.03: the progression difficulty of the original 37 **does not change**. Exercise
+     * 38 adds a `MEDIUM` (16 → 17) and HU-50's exercise 39 a `LOW` (8 → 9).
      */
     @Test
-    fun `difficulty distribution splits the catalog into 13 high, 8 low and 17 medium`() {
+    fun `given the seed catalog, when grouping by difficulty, then it splits into 13 high, 9 low and 17 medium`() {
         val byDifficulty = ExerciseCatalog.ALL.groupingBy { it.progressionDifficulty }.eachCount()
 
         assertEquals(13, byDifficulty[ProgressionDifficulty.HIGH])
-        assertEquals(8, byDifficulty[ProgressionDifficulty.LOW])
+        assertEquals(9, byDifficulty[ProgressionDifficulty.LOW])
         assertEquals(17, byDifficulty[ProgressionDifficulty.MEDIUM])
     }
 
@@ -716,7 +799,7 @@ class ExerciseCatalogTest {
     )
 
     private val pullFromStory = setOf(
-        "Jalón al Pecho", "Dominadas", "Remo T Inclinado", "Remo Horizontal",
+        "Jalón al Pecho", "Dominadas", "Remo T Inclinado", "Remo Gironda",
         "Remo Unilateral Polea Baja", "Remo Unilateral Polea Alta", "Pull-Over", "Face Pull",
         "Vuelos Posteriores (Pájaros)", "Trapecios con Apoyo en Banco Inclinado", "Remo al Mentón",
         "Curl Martillo", "Curl Bayesian en Banco Inclinado", "Curl de Predicador",
@@ -727,16 +810,17 @@ class ExerciseCatalogTest {
         "Sentadilla Hack", "Prensa Inclinada", "Sentadilla Búlgara", "Sentadilla Sumo",
         "Zancadas (Lunges)", "Extensión de Cuádriceps", "Curl de Isquiotibiales Sentado",
         "Peso Muerto Rumano", "Hip Thrust", "Aductores", "Elevación de Pantorrilla de Pie",
+        "Sentadilla Squat", // HU-50
     )
 
     private fun namesIn(category: MovementCategory): Set<String> =
         ExerciseCatalog.ALL.filter { it.movementCategory == category }.map { it.name }.toSet()
 
     @Test
-    fun `the story table splits the catalog into 9 push, 18 pull and 11 legs`() {
+    fun `given the story table, when counting by category, then it has 9 push, 18 pull and 12 legs`() {
         assertEquals(9, pushFromStory.size)
         assertEquals(18, pullFromStory.size)
-        assertEquals(11, legsFromStory.size)
+        assertEquals(12, legsFromStory.size)
     }
 
     @Test

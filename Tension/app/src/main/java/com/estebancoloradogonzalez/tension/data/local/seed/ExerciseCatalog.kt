@@ -5,7 +5,7 @@ import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
 
 /**
- * Catálogo base de ejercicios precargado en instalación fresca: **38 ejercicios**.
+ * Catálogo base de ejercicios precargado en instalación fresca: **39 ejercicios**.
  *
  * Cada ejercicio declara **la lista de implementos con los que se puede hacer** (HU-39),
  * siempre al menos uno. El equipamiento dejó de ser identidad del ejercicio: el mismo
@@ -27,11 +27,11 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
  *
  * Desde HU-46 cada ejercicio declara **una sola** categoría de movimiento —Empuje, Jalón o
  * Pierna—, la que acota en qué sesiones y en qué rutinas puede aparecer: 9 de Empuje, 18 de
- * Jalón y 11 de Pierna. Todo lo que trabaja el abdomen es Jalón (RN-10).
+ * Jalón y 12 de Pierna. Todo lo que trabaja el abdomen es Jalón (RN-10).
  *
  * Ningún ejercicio se elimina jamás del catálogo. Los que no forman parte del plan
  * predeterminado siguen disponibles como alternativa de slot o para asignación manual, y
- * hoy son ocho. Un ejercicio renombrado conserva su identificador, su recurso visual, su
+ * hoy son nueve. Un ejercicio renombrado conserva su identificador, su recurso visual, su
  * clasificación muscular y su historial — el asset **no** se renombra.
  */
 object ExerciseCatalog {
@@ -406,9 +406,11 @@ object ExerciseCatalog {
             mediaResource = "rompecraneos_barra",
             progressionDifficulty = ProgressionDifficulty.HIGH,
         ),
+        // Renamed in HU-50 from "Remo Horizontal", the trainee's name for the movement. Keeps
+        // its id, equipment, muscle zones, media resource and history (CA-50.02).
         SeedExercise(
             32,
-            "Remo Horizontal",
+            "Remo Gironda",
             listOf(BARRA, MANCUERNA, POLEA, MAQUINA),
             primaryMuscleZoneIds = listOf(DORSAL_ANCHO),
             secondaryMuscleZoneIds = listOf(TRAPECIO, ROMBOIDES, BICEPS_BRAQUIAL),
@@ -482,6 +484,18 @@ object ExerciseCatalog {
             secondaryMuscleZoneIds = listOf(ROMBOIDES, DELTOIDES_POSTERIOR),
             movementCategory = PULL,
             mediaResource = "trapecios_con_apoyo_banco_inclinado_mancuernas",
+        ),
+        // Added in HU-50, outside the default plan: the squat done on the squat machine. It
+        // inherits the muscle zones and the difficulty of its sibling Sentadilla Hack (RN-5).
+        SeedExercise(
+            39,
+            "Sentadilla Squat",
+            listOf(MAQUINA),
+            primaryMuscleZoneIds = listOf(CUADRICEPS),
+            secondaryMuscleZoneIds = listOf(GLUTEO_MAYOR),
+            movementCategory = LEGS,
+            mediaResource = "sentadilla_squat",
+            progressionDifficulty = ProgressionDifficulty.LOW,
         ),
     )
 

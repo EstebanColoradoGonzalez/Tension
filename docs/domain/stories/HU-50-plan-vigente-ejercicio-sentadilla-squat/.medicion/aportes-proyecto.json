@@ -1,0 +1,36 @@
+{
+  "schema_version": "aportes-proyecto-v1",
+  "story_id": "HU-50-plan-vigente-ejercicio-sentadilla-squat",
+  "decisiones": [
+    {
+      "decision_key": "entity-identity:ejercicio|sentadilla squat",
+      "tipo": "variante_entidad",
+      "estado": "resuelta",
+      "conclusion": "Sentadilla Squat es un nuevo registro de la entidad Ejercicio existente, no una entidad nueva: entra en el Diccionario con las mismas zonas, categorías y reglas que sus hermanas.",
+      "evidencia": "Entidad exercise en domain_and_state_model.md; el asset sentadilla_squat.png ya existe en assets/exercises; catálogo actual de 38 ejercicios seed en ExerciseCatalog.kt.",
+      "origen": "llm_inferido",
+      "confirmed_at": "2026-11-03"
+    },
+    {
+      "decision_key": "entity-identity:remo gironda|remo horizontal",
+      "tipo": "variante_entidad",
+      "estado": "resuelta",
+      "conclusion": "Remo Gironda es el mismo ejercicio que Remo Horizontal: se renombra conservando identidad, imagen, equipamiento, zonas musculares e historial; no se crea un registro nuevo.",
+      "evidencia": "ExerciseCatalog.kt id 32 (Remo Horizontal, mediaResource remo_horizontal_polea); el plan vigente del PO usa el nombre de uso Remo Gironda para ese mismo puesto del viernes; precedente de renombrado en HU-29 (Tirón de Dorsales → Jalón al Pecho).",
+      "origen": "llm_inferido",
+      "confirmed_at": "2026-11-03"
+    }
+  ],
+  "decisiones_hu": [
+    {
+      "decision_key": "continuidad:HU-50-plan-vigente-ejercicio-sentadilla-squat",
+      "tipo": "continuidad",
+      "estado": "resuelta",
+      "conclusion": "Extiende el proceso de inicialización vigente: aplica un delta sobre el plan por defecto y el Diccionario que HU-27, HU-29 y HU-41 establecieron, usando el mismo mecanismo de seed de instalación fresca. No construye ningún mecanismo nuevo.",
+      "evidencia": "DefaultPlan.kt, ExerciseCatalog.kt, DefaultWeekDays.kt; HU-27, HU-29 y HU-41 aplicaron el mismo patrón de delta sobre el seed; la app está en fase beta y la base de datos se reinicia (story_mapping_index.md, alcance de datos de EPIC-08 y EPIC-10).",
+      "origen": "po_confirmado",
+      "confirmed_at": "2026-11-03"
+    }
+  ],
+  "enmiendas": []
+}

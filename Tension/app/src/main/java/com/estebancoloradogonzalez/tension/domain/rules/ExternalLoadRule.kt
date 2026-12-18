@@ -9,8 +9,7 @@ package com.estebancoloradogonzalez.tension.domain.rules
  * —que admiten `Peso Corporal` sin estar marcados como peso corporal— pidiendo un peso
  * para una serie hecha con el propio cuerpo.
  *
- * Compara contra el nombre del catálogo, que es dato semilla en español, igual que
- * [LoadIncrementResolver] compara contra el grupo muscular.
+ * It compares against the catalog name, which is seed data in Spanish.
  */
 object ExternalLoadRule {
 
@@ -19,6 +18,9 @@ object ExternalLoadRule {
 
     /** Lastre sobre un ejercicio de peso corporal. Lo único que habilita la captura. */
     const val PESO_ANADIDO = "Peso Añadido"
+
+    /** Assisted pull-up: its counterweight subtracts effort, so progressing is removing it. */
+    const val ASSISTED_PULL_UP_MACHINE = "Máquina de Dominadas Asistidas"
 
     /**
      * Si el ejecutante debe teclear un peso para esta serie.
@@ -48,4 +50,20 @@ object ExternalLoadRule {
 
     /** El lastre debe ser estrictamente mayor que 0: sin lastre no hay peso añadido. */
     fun requiresPositiveLoad(equipmentName: String?): Boolean = equipmentName == PESO_ANADIDO
+
+    /**
+     * Whether a pair of the 8–12 range can earn the indication to raise the weight (HU-54,
+     * CA-54.12).
+     *
+     * With external load, always: there is a weight to raise. Without it, only if the exercise
+     * admits «Peso Añadido» — the raise is to add ballast — and the implement is not the
+     * `Máquina de Dominadas Asistidas`, where progressing is removing counterweight. A
+     * bodyweight exercise that does not admit «Peso Añadido» keeps progressing in reps.
+     */
+    fun canEarnRaise(
+        hasExternalLoad: Boolean,
+        admitsAddedWeight: Boolean,
+        equipmentName: String?,
+    ): Boolean = hasExternalLoad ||
+        (admitsAddedWeight && equipmentName != ASSISTED_PULL_UP_MACHINE)
 }

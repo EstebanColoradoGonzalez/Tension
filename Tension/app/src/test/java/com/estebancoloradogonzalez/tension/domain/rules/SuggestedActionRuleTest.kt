@@ -25,7 +25,7 @@ class SuggestedActionRuleTest {
         isRirLow = isRirLow,
     )
 
-    /** Every family but the plateau proposes exactly one action. */
+    /** Every family but the plateau and the slow progression proposes exactly one action. */
     private fun single(context: SuggestedActionContext) = SuggestedActionRule.resolve(context).single()
 
     private val allTypes = listOf(
@@ -95,23 +95,51 @@ class SuggestedActionRuleTest {
         )
     }
 
-    @Test
-    fun `given a progression crisis without an alternative, when resolved, then it proposes raising load`() {
-        val (kind, target) = single(
-            context("LOW_PROGRESSION_RATE", level = "CRISIS", hasSlotAlternative = false),
-        )
+    // ----- HU-54, CA-54.02: the slow-progression alert proposes the plateau actions (QA-04) -----
 
-        assertEquals(SuggestedActionKind.INCREASE_LOAD_SLIGHTLY, kind)
-        assertEquals(SuggestedActionTarget.ExerciseHistory(7L), target)
+    @Test
+    fun `given a slow progression with load and an alternative, when resolved, then it proposes actions 1, 2 and 3`() {
+        // Face Pull · Polea, puesto with Vuelos Posteriores. Also in crisis: never a weight.
+        listOf("MEDIUM_ALERT", "CRISIS").forEach { level ->
+            val actions = SuggestedActionRule.resolve(
+                context("LOW_PROGRESSION_RATE", level = level, hasSlotAlternative = true),
+            )
+
+            assertEquals(
+                level,
+                listOf(
+                    SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT to null,
+                    SuggestedActionKind.LOWER_WEIGHT_AND_REBUILD to null,
+                    SuggestedActionKind.TRY_SLOT_ALTERNATIVE to SuggestedActionTarget.TrainingPlan,
+                ),
+                actions,
+            )
+        }
     }
 
     @Test
-    fun `given a progression crisis with an alternative, when resolved, then it proposes the swap`() {
-        val (kind, _) = single(
-            context("LOW_PROGRESSION_RATE", level = "CRISIS", hasSlotAlternative = true),
-        )
+    fun `given a slow progression without alternative, when resolved, then it proposes actions 1 and 2`() {
+        // Elevación Lateral · Mancuerna
+        val kinds = SuggestedActionRule.resolve(context("LOW_PROGRESSION_RATE", hasSlotAlternative = false))
+            .map { it.first }
 
-        assertEquals(SuggestedActionKind.SWITCH_TO_SLOT_ALTERNATIVE, kind)
+        assertEquals(
+            listOf(SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT, SuggestedActionKind.LOWER_WEIGHT_AND_REBUILD),
+            kinds,
+        )
+    }
+
+    @Test
+    fun `given a slow progression without external load, when resolved, then it proposes actions 1 and 3`() {
+        // Dominadas · Barra Fija, puesto with Jalón al Pecho
+        val kinds = SuggestedActionRule.resolve(
+            context("LOW_PROGRESSION_RATE", hasSlotAlternative = true, hasExternalLoad = false),
+        ).map { it.first }
+
+        assertEquals(
+            listOf(SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT, SuggestedActionKind.TRY_SLOT_ALTERNATIVE),
+            kinds,
+        )
     }
 
     @Test

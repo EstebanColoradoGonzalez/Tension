@@ -169,21 +169,13 @@ object AlertNarrativeRule {
         kind: SuggestedActionKind,
         exerciseName: String,
         routineName: String,
-        incrementKg: Double,
     ): String = when (kind) {
-        SuggestedActionKind.INCREASE_LOAD_SLIGHTLY ->
-            "Prueba subir ${decimal(incrementKg)} kg en $exerciseName aunque bajes un par " +
-                "de repeticiones. Si te quedas corto, vuelve a la carga anterior la " +
-                "sesión siguiente."
         SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT ->
             "Revisar descanso, técnica y esfuerzo (RIR) en las series."
         SuggestedActionKind.LOWER_WEIGHT_AND_REBUILD ->
             "Bajar el peso un escalón y volver a construir de 8 a 12 repeticiones."
         SuggestedActionKind.TRY_SLOT_ALTERNATIVE ->
             "Cambiar a la alternativa del puesto."
-        SuggestedActionKind.SWITCH_TO_SLOT_ALTERNATIVE ->
-            "Cambia $exerciseName por la alternativa que tienes configurada en ese puesto. " +
-                "Un estímulo distinto suele desatascar lo que la carga sola no mueve."
         SuggestedActionKind.REDUCE_VOLUME ->
             "Revisa cuántas series estás haciendo en $routineName. Si recortaste sin " +
                 "querer, vuelve a las que tenías; si el recorte fue por fatiga, mantenlo " +

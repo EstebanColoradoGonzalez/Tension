@@ -39,7 +39,6 @@ data class SessionExerciseWithDetails(
     val isBodyweight: Int,
     val isIsometric: Int,
     val isToTechnicalFailure: Int,
-    val prescribedLoadKg: Double?,
     val completedSets: Int,
     val muscleGroup: String?,
     val isFinalized: Int,
@@ -48,16 +47,6 @@ data class SessionExerciseWithDetails(
     val alternativesInSlot: Int,
     /** Si lo añadió el ejecutante en lugar de traerlo el plan (HU-43). */
     val isExtra: Int,
-    /**
-     * Estado de rango del par que gobierna `prescribedLoadKg` —el de mayor carga propuesta,
-     * con el mismo criterio que esa columna (CA-40.04)—: su última lectura, su conteo hacia
-     * la subida y su implemento (HU-46, CA-46.02, CA-46.04).
-     */
-    val rangeReading: String? = null,
-    val topRangeStreak: Int = 0,
-    val rangeEquipmentName: String? = null,
-    /** Si el ejercicio admite «Peso Añadido» (CA-46.15). */
-    val admitsAddedWeight: Boolean = false,
     /**
      * Whether this exercise owns the last registered set of the session in progress: the
      * correction window (HU-47, CA-47.01). Same derivation as
@@ -84,7 +73,6 @@ data class SessionExerciseForProgression(
     val isBodyweight: Int,
     val isIsometric: Int,
     val progressionDifficulty: String,
-    val muscleGroup: String?,
     /** Whether the exercise is done to technical failure: outside the 8–12 range (CA-53.17). */
     val isToTechnicalFailure: Int = 0,
     /**
@@ -186,13 +174,11 @@ interface SessionExerciseDao {
     /**
      * Exercises of the active session, as the session screen lists them.
      *
-     * `prescribedLoadKg` is resolved with `MAX` over the exercise's pairs instead of a join
-     * (HU-40): since `exercise_progression` is keyed by the pair, joining it would produce
-     * one row per implement and the `GROUP BY se.id` would collapse them by picking an
-     * arbitrary one. The value is **informative** — the highest target across implements,
-     * consistent with the disjunction of CA-40.04 — because this screen does not know which
-     * implement the next set will use. The load that actually governs the prefilled field
-     * is the pair's, and it is resolved in `getRegisterSetInfo`.
+     * The weight shown next to each exercise and its raise indication are **not** resolved here
+     * (HU-54, CA-54.07): they belong to the pair the set form would preselect, and the
+     * repository resolves that pair with the same precedence the form uses. Taking the highest
+     * proposed load across implements, as this query did, is what made the list and the form
+     * show different weights.
      *
      * Desde HU-43 todo lo que depende de `slot` va guardado por `is_extra = 0`, y no es una
      * precaución retórica: los puestos del plan empiezan en `0`, que es también el valor por
@@ -233,8 +219,6 @@ interface SessionExerciseDao {
             COALESCE(e.is_bodyweight, 0) AS isBodyweight,
             COALESCE(e.is_isometric, 0) AS isIsometric,
             COALESCE(e.is_to_technical_failure, 0) AS isToTechnicalFailure,
-            (SELECT MAX(ep.prescribed_load_kg) FROM exercise_progression ep
-             WHERE ep.exercise_id = se.exercise_id) AS prescribedLoadKg,
             (SELECT COUNT(*) FROM exercise_set es WHERE es.session_exercise_id = se.id) AS completedSets,
             (SELECT mz2.muscle_group FROM exercise_muscle_zone emz2
              INNER JOIN muscle_zone mz2 ON emz2.muscle_zone_id = mz2.id
@@ -250,24 +234,6 @@ interface SessionExerciseDao {
                   AND pa_alt.slot = se.slot
             ) END AS alternativesInSlot,
             se.is_extra AS isExtra,
-            (SELECT ep.last_range_reading FROM exercise_progression ep
-             WHERE ep.exercise_id = se.exercise_id
-             ORDER BY ep.prescribed_load_kg DESC, ep.equipment_type_id ASC
-             LIMIT 1) AS rangeReading,
-            COALESCE((SELECT ep.top_range_streak FROM exercise_progression ep
-             WHERE ep.exercise_id = se.exercise_id
-             ORDER BY ep.prescribed_load_kg DESC, ep.equipment_type_id ASC
-             LIMIT 1), 0) AS topRangeStreak,
-            (SELECT et_r.name FROM exercise_progression ep
-             INNER JOIN equipment_type et_r ON ep.equipment_type_id = et_r.id
-             WHERE ep.exercise_id = se.exercise_id
-             ORDER BY ep.prescribed_load_kg DESC, ep.equipment_type_id ASC
-             LIMIT 1) AS rangeEquipmentName,
-            EXISTS(
-                SELECT 1 FROM exercise_equipment ee_a
-                INNER JOIN equipment_type et_a ON ee_a.equipment_type_id = et_a.id
-                WHERE ee_a.exercise_id = se.exercise_id AND et_a.name = 'Peso Añadido'
-            ) AS admitsAddedWeight,
             CASE WHEN s.status = 'IN_PROGRESS' AND se.id = (
                 SELECT es_w.session_exercise_id
                 FROM exercise_set es_w
@@ -330,11 +296,6 @@ interface SessionExerciseDao {
             e.is_bodyweight AS isBodyweight,
             e.is_isometric AS isIsometric,
             e.progression_difficulty AS progressionDifficulty,
-            (SELECT mz.muscle_group FROM exercise_muscle_zone emz
-             INNER JOIN muscle_zone mz ON emz.muscle_zone_id = mz.id
-             WHERE emz.exercise_id = se.exercise_id
-             ORDER BY emz.is_primary DESC, mz.sort_order ASC
-             LIMIT 1) AS muscleGroup,
             e.is_to_technical_failure AS isToTechnicalFailure,
             COALESCE(se.prescribed_sets, pa.sets, 4) AS plannedSets
         FROM session_exercise se
@@ -348,26 +309,6 @@ interface SessionExerciseDao {
         """,
     )
     suspend fun getSessionExercisesForProgression(sessionId: Long): List<SessionExerciseForProgression>
-
-    @Query(
-        """
-        SELECT mz.muscle_group
-        FROM exercise_muscle_zone emz
-        INNER JOIN muscle_zone mz ON emz.muscle_zone_id = mz.id
-        WHERE emz.exercise_id = :exerciseId
-        ORDER BY emz.is_primary DESC, mz.sort_order ASC
-        LIMIT 1
-        """,
-    )
-    /**
-     * Grupo de agregación del ejercicio, del que cuelga la alerta `TONNAGE_DROP`.
-     *
-     * El nombre prometía «principal» desde antes de que la jerarquía existiera: hasta
-     * HU-41 el `LIMIT 1` no tenía `ORDER BY` y devolvía un grupo arbitrario, correcto solo
-     * porque casi todo ejercicio tenía una zona. Con la jerarquía el nombre pasa a ser
-     * cierto: primero las principales, y entre ellas la primera del catálogo.
-     */
-    suspend fun getPrimaryMuscleGroupByExercise(exerciseId: Long): String?
 
     @Query(
         """

@@ -112,35 +112,30 @@ class ActionSignalRuleTest {
         assertEquals(ActionSignal.BodyweightSignal(48, null), result)
     }
 
-    // --- Escenario 10: estándar DU cumplido ---
+    // --- Scenario 10 (HU-54): the raise carries no number ---
     @Test
-    fun `resolve — standard DU met → IncreaseLoad(62_5)`() {
+    fun `given a raise earned by the range, when resolving, then it is IncreaseLoad without a target weight`() {
         val result = resolve(
-            classification = ProgressionClassification.POSITIVE_PROGRESSION,
-            prescribedLoadKg = 62.5,
-            avgWeightKg = 60.0,
+            classification = ProgressionClassification.CONSOLIDATION,
+            rangeSignal = RangeSignal.Increase(4),
         )
-        assertEquals(ActionSignal.IncreaseLoad(62.5), result)
+        assertEquals(ActionSignal.IncreaseLoad(4), result)
     }
 
-    // --- Escenario 11: estándar DU NO cumplido + progresión ---
+    // --- Scenario 11: outside the range + progression ---
     @Test
-    fun `resolve — standard DU not met + positive → ProgressInReps`() {
+    fun `given a positive progression outside the range, when resolving, then progress in reps`() {
         val result = resolve(
             classification = ProgressionClassification.POSITIVE_PROGRESSION,
-            prescribedLoadKg = 60.0,
-            avgWeightKg = 60.0,
         )
         assertEquals(ActionSignal.ProgressInReps, result)
     }
 
-    // --- Escenario 12: estándar DU NO cumplido + mantenimiento ---
+    // --- Scenario 12: outside the range + maintenance ---
     @Test
-    fun `resolve — standard DU not met + maintenance → MaintainLoad with reps message`() {
+    fun `given a maintenance outside the range, when resolving, then maintain load with the reps message`() {
         val result = resolve(
             classification = ProgressionClassification.MAINTENANCE,
-            prescribedLoadKg = 60.0,
-            avgWeightKg = 60.0,
         )
         assertEquals(
             ActionSignal.MaintainLoad("Mantener carga — progresar en reps"),
@@ -154,47 +149,10 @@ class ActionSignalRuleTest {
         // Given / When
         val result = resolve(
             classification = ProgressionClassification.REGRESSION,
-            avgWeightKg = 60.0,
         )
 
         // Then
         assertEquals(ActionSignal.MaintainLoad("Mantener carga"), result)
-    }
-
-    // --- Escenario 15: boundary tolerance (0.01 diff NOT > TOLERANCE) ---
-    @Test
-    fun `resolve — standard prescribed exactly 0_01 above avg → ProgressInReps (not IncreaseLoad)`() {
-        val result = resolve(
-            classification = ProgressionClassification.POSITIVE_PROGRESSION,
-            prescribedLoadKg = 60.01,
-            avgWeightKg = 60.0,
-        )
-        assertEquals(ActionSignal.ProgressInReps, result)
-    }
-
-    // --- Escenario 16: estándar prescribedLoadKg == null + mantenimiento ---
-    @Test
-    fun `resolve — standard null prescribed + maintenance → MaintainLoad`() {
-        val result = resolve(
-            classification = ProgressionClassification.MAINTENANCE,
-            prescribedLoadKg = null,
-            avgWeightKg = 60.0,
-        )
-        assertEquals(
-            ActionSignal.MaintainLoad("Mantener carga — progresar en reps"),
-            result,
-        )
-    }
-
-    // --- Escenario 17: estándar prescribedLoadKg == avgWeightKg + progresión ---
-    @Test
-    fun `resolve — standard prescribed equals avg + positive → ProgressInReps`() {
-        val result = resolve(
-            classification = ProgressionClassification.POSITIVE_PROGRESSION,
-            prescribedLoadKg = 60.0,
-            avgWeightKg = 60.0,
-        )
-        assertEquals(ActionSignal.ProgressInReps, result)
     }
 
     // --- Escenario 18: isométrico con classification == null → FirstSession ---
@@ -232,33 +190,31 @@ class ActionSignalRuleTest {
         val classification = ProgressionClassification.REGRESSION
 
         // When
-        val result = resolve(classification = classification, avgWeightKg = 120.0)
+        val result = resolve(classification = classification)
 
         // Then — the signal it always showed for a regression, never a deload suggestion
         assertEquals(ActionSignal.MaintainLoad("Mantener carga"), result)
     }
 
     @Test
-    fun `given a regression read below the range, when resolving, then the range signal prevails as today`() {
-        // Given
-        val rangeSignal = RangeSignal.Decrease
+    fun `given a bodyweight pair at 4 de 4, when resolving, then it is time to add ballast without a number`() {
+        // Given — HU-54 QA-21: Dominadas with Barra Fija
+        val rangeSignal = RangeSignal.AddExtraWeight(4)
 
         // When
         val result = resolve(
-            classification = ProgressionClassification.REGRESSION,
-            avgWeightKg = 120.0,
+            classification = ProgressionClassification.CONSOLIDATION,
+            isBodyweight = true,
             rangeSignal = rangeSignal,
         )
 
         // Then
-        assertEquals(ActionSignal.DecreaseLoad, result)
+        assertEquals(ActionSignal.AddExtraWeight(4), result)
     }
 
     // --- Helper factory ---
     private fun resolve(
         classification: ProgressionClassification? = ProgressionClassification.MAINTENANCE,
-        prescribedLoadKg: Double? = null,
-        avgWeightKg: Double = 0.0,
         isBodyweight: Boolean = false,
         isIsometric: Boolean = false,
         totalReps: Int = 0,
@@ -269,8 +225,6 @@ class ActionSignalRuleTest {
     ): ActionSignal {
         return ActionSignalRule.resolve(
             classification = classification,
-            prescribedLoadKg = prescribedLoadKg,
-            avgWeightKg = avgWeightKg,
             isBodyweight = isBodyweight,
             isIsometric = isIsometric,
             totalReps = totalReps,
@@ -312,17 +266,6 @@ class ActionSignalRuleTest {
     }
 
     @Test
-    fun `given an increase by range, when resolving, then the target is the prescribed load`() {
-        val result = resolve(
-            classification = ProgressionClassification.MAINTENANCE,
-            prescribedLoadKg = 62.5,
-            avgWeightKg = 60.0,
-            rangeSignal = RangeSignal.Increase(4),
-        )
-        assertEquals(ActionSignal.IncreaseLoad(62.5, 4), result)
-    }
-
-    @Test
     fun `given an isometric exercise, when resolving with a range reading, then the seconds signal is kept`() {
         // CA-46.16, QA-28: los isométricos miden resistencia y conservan su progresión por segundos
         val result = resolve(
@@ -330,7 +273,7 @@ class ActionSignalRuleTest {
             isIsometric = true,
             totalReps = 90,
             setCount = 3,
-            rangeSignal = RangeSignal.Decrease,
+            rangeSignal = RangeSignal.Increase(4),
         )
         assertEquals(ActionSignal.IsometricSignal(3, 30), result)
     }

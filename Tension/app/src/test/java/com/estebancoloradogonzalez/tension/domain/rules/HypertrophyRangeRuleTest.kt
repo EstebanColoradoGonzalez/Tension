@@ -13,9 +13,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * HU-53 — the single reading of the session of the 8–12 range (and what stays of HU-46: the
- * «lower» reading by majority and the live notice). The data of each test is transcribed
- * from `qa.md` (QA-NN), not from the code.
+ * HU-53 — the single reading of the session of the 8–12 range — and HU-54 — «Peso ajustado» by
+ * the mandatory lowering, the raise indication without a number, the warning only after set 1
+ * and the notice that completes the fourth consolidation. The data of each test is transcribed
+ * from the `qa.md` of each story (QA-NN), not from the code.
  *
  * Notation, as in `qa.md` D2: `"20 12-11-10"` is three sets of 20 kg with 12, 11 and 10 reps;
  * `"22.5x9 20x12 20x10"` lists each set with its own weight.
@@ -43,11 +44,13 @@ class HypertrophyRangeRuleTest {
         current: String,
         plannedSets: Int = s(current).size,
         streak: ConsolidationStreak = ConsolidationStreak.NONE,
+        weightLowered: Boolean = false,
     ): SessionRangeReading = HypertrophyRangeRule.readSession(
         current = s(current),
         previous = s(previous),
         plannedSets = plannedSets,
         previousStreak = streak,
+        weightLowered = weightLowered,
     )
 
     private fun streak(count: Int, weightKg: Double) = ConsolidationStreak(count, weightKg)
@@ -321,45 +324,68 @@ class HypertrophyRangeRuleTest {
         assertReading("P8", NO_PROGRESS, 0, read("40 12-10", "40 12-10"))
     }
 
-    // ----- «Bajar peso» by majority, unchanged until HU-54 (RN-12, QA-23) -----
+    // ----- «Peso ajustado» by the mandatory lowering (HU-54, CA-54.06, CA-54.15) -----
 
     @Test
-    fun `given the sets of a session, when read for lowering, then only a strict majority under 8 is below`() {
-        assertEquals(RangeReading.BELOW, HypertrophyRangeRule.readBelow(listOf(8, 7, 6)))
-        assertEquals(RangeReading.WITHIN, HypertrophyRangeRule.readBelow(listOf(8, 8, 7)))
-        assertEquals(RangeReading.BELOW, HypertrophyRangeRule.readBelow(listOf(7, 7)))
-        assertEquals(RangeReading.WITHIN, HypertrophyRangeRule.readBelow(listOf(8, 7)))
+    fun `given the mandatory lowering was applied, when read, then it is weight adjusted without comparing`() {
+        // QA-12: 25x7 22.5x9 22.5x8 after 22.5 10-9-9 — the working weight did not go down.
+        assertReading(
+            "QA-12",
+            WEIGHT_ADJUSTED,
+            0,
+            read("22.5 10-9-9", "25x7 22.5x9 22.5x8", weightLowered = true),
+        )
+        // QA-10: puesto of 2 sets, 65x7 60x9 after 60 10-9.
+        assertReading("QA-10", WEIGHT_ADJUSTED, 0, read("60 10-9", "65x7 60x9", weightLowered = true))
+        // QA-26: a raise that turned out excessive, back to the mastered weight.
+        assertReading(
+            "QA-26",
+            WEIGHT_ADJUSTED,
+            0,
+            read("20 12-12-12", "22.5x7 20x10 20x9", streak = streak(4, 20.0), weightLowered = true),
+        )
     }
 
-    // ----- Close signal (CA-53.04, CA-53.13) -----
+    @Test
+    fun `given the mandatory lowering on the first session of the pair, when read, then it is first session`() {
+        // QA-13: precedence Primera sesión > Peso ajustado.
+        assertReading("QA-13", FIRST_SESSION, 0, read("", "50x6 45x9 45x9", weightLowered = true))
+    }
+
+    @Test
+    fun `given the session after a weight adjusted, when every set reaches 12, then the streak starts from 1`() {
+        // QA-12 step 3: the streak starts from zero with the last weight.
+        assertReading("QA-12 paso 3", CONSOLIDATION, 1, read("25x7 22.5x9 22.5x8", "22.5 12-12-12"))
+    }
+
+    // ----- Close signal (CA-53.13, CA-54.01): never a number, never «Bajar peso» -----
+
+    private fun signal(
+        streak: ConsolidationStreak,
+        hasExternalLoad: Boolean,
+        canEarnRaise: Boolean,
+    ) =
+        HypertrophyRangeRule.sessionSignal(streak, hasExternalLoad, canEarnRaise)
 
     @Test
     fun `given a streak of 1 to 3, when the close signal is resolved, then it is consolidating`() {
         (1..3).forEach { count ->
             assertEquals(
                 RangeSignal.Consolidating(count),
-                HypertrophyRangeRule.sessionSignal(RangeReading.WITHIN, streak(count, 14.0), true, false),
+                signal(streak(count, 14.0), true, true),
             )
         }
     }
 
     @Test
-    fun `given 4 de 4, when the close signal is resolved, then it is the raise of always`() {
+    fun `given 4 de 4, when the close signal is resolved, then it is time to raise or to add ballast`() {
         assertEquals(
             RangeSignal.Increase(4),
-            HypertrophyRangeRule.sessionSignal(RangeReading.WITHIN, streak(4, 14.0), true, false),
+            signal(streak(4, 14.0), true, true),
         )
         assertEquals(
             RangeSignal.AddExtraWeight(4),
-            HypertrophyRangeRule.sessionSignal(RangeReading.WITHIN, streak(4, 0.0), false, true),
-        )
-    }
-
-    @Test
-    fun `given most sets under 8 with external load, when the close signal is resolved, then lower the weight`() {
-        assertEquals(
-            RangeSignal.Decrease,
-            HypertrophyRangeRule.sessionSignal(RangeReading.BELOW, ConsolidationStreak.NONE, true, false),
+            signal(streak(4, 0.0), false, true),
         )
     }
 
@@ -367,37 +393,84 @@ class HypertrophyRangeRuleTest {
     fun `given no streak, when the close signal is resolved, then keep the weight`() {
         assertEquals(
             RangeSignal.InRange,
-            HypertrophyRangeRule.sessionSignal(RangeReading.WITHIN, ConsolidationStreak.NONE, true, false),
+            signal(ConsolidationStreak.NONE, true, true),
         )
     }
 
     @Test
-    fun `given a pair with no weight to raise at 4 de 4, when the close signal is resolved, then keep doing`() {
+    fun `given a pair that cannot earn a raise at 4 de 4, when the close signal is resolved, then keep doing`() {
+        // QA-22: Fondos without «Peso Añadido», or the assisted pull-up machine.
         assertEquals(
             RangeSignal.InRange,
-            HypertrophyRangeRule.sessionSignal(RangeReading.WITHIN, streak(4, 0.0), false, false),
+            signal(streak(4, 0.0), false, false),
         )
     }
 
-    // ----- Live notice at 12 reps (CA-53.14, QA-22) -----
+    // ----- Signal carried into the session (CA-54.01, QA-02) -----
 
+    private fun carried(
+        raisePending: Boolean,
+        streak: Int,
+        hasExternalLoad: Boolean,
+    ) =
+        HypertrophyRangeRule.carriedSignal(raisePending, streak, hasExternalLoad, canEarnRaise = true)
+
+    @Test
+    fun `given a pending raise, when carried into the session, then it wins over the streak`() {
+        // The streak went back to 0 after a session that did not consolidate: still pending.
+        assertEquals(
+            RangeSignal.Increase(4),
+            carried(true, 0, true),
+        )
+        assertEquals(
+            RangeSignal.AddExtraWeight(4),
+            carried(true, 4, false),
+        )
+    }
+
+    @Test
+    fun `given no pending raise, when carried into the session, then only the consolidation is said`() {
+        assertEquals(
+            RangeSignal.Consolidating(2),
+            carried(false, 2, true),
+        )
+        // A raise fulfilled in the session in course leaves streak 4 and nothing to say (QA-06).
+        assertNull(
+            carried(false, 4, true),
+        )
+        assertNull(
+            carried(false, 0, true),
+        )
+    }
+
+    // ----- Live notice (CA-53.14, CA-54.04, CA-54.08, CA-54.09) -----
+
+    @Suppress("LongParameterList")
     private fun notice(
         reps: Int,
         weightKg: Double,
         previousWorkingKg: Double?,
         streakCount: Int,
         streakWeightKg: Double? = previousWorkingKg,
+        isFirstSetOfSession: Boolean = false,
+        sessionPairSets: List<RangeSet> = listOf(RangeSet(weightKg, reps)),
+        plannedSets: Int = 3,
+        hasExternalLoad: Boolean = true,
+        canEarnRaise: Boolean = true,
     ) = HypertrophyRangeRule.setNotice(
         reps = reps,
         weightKg = weightKg,
+        isFirstSetOfSession = isFirstSetOfSession,
+        sessionPairSets = sessionPairSets,
+        plannedSets = plannedSets,
         previousWorkingWeightKg = previousWorkingKg,
         streak = if (streakCount == 0) ConsolidationStreak.NONE else ConsolidationStreak(streakCount, streakWeightKg),
-        hasExternalLoad = true,
-        admitsAddedWeight = false,
+        hasExternalLoad = hasExternalLoad,
+        canEarnRaise = canEarnRaise,
     )
 
     @Test
-    fun `given the notice table, when a set is registered, then the notice is the one of the row`() {
+    fun `given the notice table, when a set not completing the session is registered, then it is the row's`() {
         val twelve = { n: Int? -> SetRangeNotice.TwelveReps(n) }
         val rows = listOf(
             notice(12, 14.0, 14.0, 0) to twelve(1),
@@ -406,12 +479,8 @@ class HypertrophyRangeRuleTest {
             notice(12, 16.5, 14.0, 2) to twelve(1),
             notice(12, 12.0, 14.0, 2) to twelve(null),
             notice(12, 14.0, null, 0) to twelve(null),
-            notice(12, 14.0, 14.0, 4) to SetRangeNotice.IncreaseDue,
             notice(12, 16.5, 14.0, 4) to twelve(1),
             notice(12, 12.0, 14.0, 4) to twelve(null),
-            notice(12, 40.0, 40.0, 4) to SetRangeNotice.IncreaseDue,
-            notice(12, 45.0, 40.0, 4) to twelve(1),
-            notice(12, 35.0, 40.0, 4) to twelve(null),
             notice(12, 40.0, 40.0, 1) to twelve(2),
             notice(12, 45.0, 40.0, 1) to twelve(1),
             notice(12, 35.0, 40.0, 1) to twelve(null),
@@ -423,41 +492,85 @@ class HypertrophyRangeRuleTest {
     }
 
     @Test
+    fun `given the last set completes the fourth consolidation, when registered, then it is time to raise`() {
+        // QA-15 row 1: 3 sets of 18 kg, streak 3 → the third set says it, without «(4 de 4)».
+        assertEquals(
+            SetRangeNotice.RaiseDue(addBallast = false),
+            notice(12, 18.0, 18.0, 3, sessionPairSets = s("18 12-12-12")),
+        )
+        // QA-15 row 3: puesto of 2 sets, 60 kg.
+        assertEquals(
+            SetRangeNotice.RaiseDue(addBallast = false),
+            notice(12, 60.0, 60.0, 3, sessionPairSets = s("60 12-12"), plannedSets = 2),
+        )
+        // QA-21: Dominadas with Barra Fija, 4 de 4 without ballast.
+        assertEquals(
+            SetRangeNotice.RaiseDue(addBallast = true),
+            notice(
+                12,
+                0.0,
+                0.0,
+                3,
+                sessionPairSets = s("0 12-12-12"),
+                hasExternalLoad = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `given the earlier sets of the fourth session, when registered with 12, then the notice of HU-53 stays`() {
+        // QA-15 row 1, sets 1 and 2.
+        assertEquals(SetRangeNotice.TwelveReps(4), notice(12, 18.0, 18.0, 3, sessionPairSets = s("18 12")))
+        assertEquals(SetRangeNotice.TwelveReps(4), notice(12, 18.0, 18.0, 3, sessionPairSets = s("18 12-12")))
+    }
+
+    @Test
+    fun `given the last set does not complete the consolidation, when registered, then there is no raise`() {
+        // QA-15 row 2: 12 · 13 · 11 — the last one is 11: nothing to say.
+        assertNull(notice(11, 18.0, 18.0, 3, sessionPairSets = s("18 12-13-11")))
+        // An earlier set under 12 with the last one at 12: still the notice of HU-53.
+        assertEquals(SetRangeNotice.TwelveReps(4), notice(12, 18.0, 18.0, 3, sessionPairSets = s("18 11-12-12")))
+    }
+
+    @Test
     fun `given 8 to 11 reps, when a set is registered, then there is no notice`() {
         assertNull(notice(8, 14.0, 14.0, 2))
         assertNull(notice(11, 14.0, 14.0, 2))
     }
 
     @Test
-    fun `given fewer than 8 reps with external load, when a set is registered, then lower the next set`() {
-        assertEquals(SetRangeNotice.LowerNextSet, notice(7, 14.0, 14.0, 2))
+    fun `given set 1 of the session under 8, when registered, then lower the next set`() {
+        // QA-07: with external load, also the first time and after a raise.
+        assertEquals(SetRangeNotice.LowerNextSet, notice(7, 25.0, 22.5, 0, isFirstSetOfSession = true))
+        assertEquals(SetRangeNotice.LowerNextSet, notice(4, 25.0, 22.5, 0, isFirstSetOfSession = true))
+        assertEquals(SetRangeNotice.LowerNextSet, notice(7, 50.0, null, 0, isFirstSetOfSession = true))
+        // QA-20: without external load it warns too — but nothing will be blocked.
+        assertEquals(
+            SetRangeNotice.LowerNextSet,
+            notice(6, 0.0, 0.0, 0, isFirstSetOfSession = true, hasExternalLoad = false, canEarnRaise = false),
+        )
     }
 
     @Test
-    fun `given a bodyweight pair with added weight at 4 de 4, when 12 reps are registered, then add weight is due`() {
-        val actual = HypertrophyRangeRule.setNotice(
-            reps = 12,
-            weightKg = 0.0,
-            previousWorkingWeightKg = 0.0,
-            streak = ConsolidationStreak(4, 0.0),
-            hasExternalLoad = false,
-            admitsAddedWeight = true,
-        )
-
-        assertEquals(SetRangeNotice.AddWeightDue, actual)
+    fun `given set 2 or 3 under 8, when registered, then there is no notice`() {
+        // QA-11: 9-7-6 — and the warning that fired on any set disappears (CA-54.08).
+        assertNull(notice(7, 25.0, 22.5, 0, isFirstSetOfSession = false))
+        assertNull(notice(6, 25.0, 22.5, 0, isFirstSetOfSession = false))
     }
 
     @Test
-    fun `given a pair with no weight signal, when 12 reps are registered, then there is no notice`() {
-        val actual = HypertrophyRangeRule.setNotice(
-            reps = 12,
-            weightKg = 0.0,
-            previousWorkingWeightKg = 0.0,
-            streak = ConsolidationStreak.NONE,
-            hasExternalLoad = false,
-            admitsAddedWeight = false,
+    fun `given a pair that cannot earn a raise, when 12 reps are registered, then there is no notice`() {
+        // QA-22: Fondos without «Peso Añadido» and the assisted pull-up machine.
+        assertNull(
+            notice(
+                12,
+                0.0,
+                0.0,
+                3,
+                sessionPairSets = s("0 12-12-12"),
+                hasExternalLoad = false,
+                canEarnRaise = false,
+            ),
         )
-
-        assertNull(actual)
     }
 }

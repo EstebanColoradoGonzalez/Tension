@@ -2,35 +2,24 @@ package com.estebancoloradogonzalez.tension.domain.rules
 
 object PrefilledLoadRule {
 
-    private const val WEIGHT_TOLERANCE = 0.01
-
     /**
-     * Resolves the load prefilled on the set registration screen, applying a strict
-     * precedence:
+     * The weight a pair shows: the one prefilled on the set form, and the one the session
+     * list and the preview display next to the exercise (HU-54, CA-54.07). It is **the last
+     * weight registered** with the pair:
      *
-     * 1. The load prescribed by the double threshold engine, while it is still *active*
-     * 2. The weight of the previous set of the same exercise in the current session
-     * 3. The weight of the last set of the same exercise in its previous session
-     * 4. No value — the field stays empty
+     * 1. The weight of the previous set of the pair in the current session
+     * 2. The weight of the last set of the pair in its most recent closed session
+     * 3. No value — the field stays empty
      *
-     * A prescription is *active* while it exceeds the last weight actually handled: it
-     * represents an increase the executant has not reached yet. Once reached or surpassed,
-     * the prescription is spent and the memory of the last handled weight takes over, so
-     * the field follows the progression instead of falling back to a frozen value.
+     * Until HU-54 a load prescribed by the progression engine came first while it was still
+     * above the last weight handled. The system no longer proposes any weight (CA-54.02), so
+     * the memory of the last weight is the only source, and the form, the list and the
+     * preview cannot show different weights.
      *
-     * @return the load in kilograms, or null when there is nothing to prefill.
+     * @return the load in kilograms, or null when there is nothing to show.
      */
     fun resolve(
-        prescribedLoadKg: Double?,
         lastWeightInSessionKg: Double?,
         lastWeightInPreviousSessionKg: Double?,
-    ): Double? {
-        val memoryKg = lastWeightInSessionKg ?: lastWeightInPreviousSessionKg
-        val prescribedKg = prescribedLoadKg?.takeIf { it > 0.0 }
-
-        val isPrescriptionActive = prescribedKg != null &&
-            (memoryKg == null || prescribedKg - memoryKg > WEIGHT_TOLERANCE)
-
-        return if (isPrescriptionActive) prescribedKg else memoryKg
-    }
+    ): Double? = lastWeightInSessionKg ?: lastWeightInPreviousSessionKg
 }

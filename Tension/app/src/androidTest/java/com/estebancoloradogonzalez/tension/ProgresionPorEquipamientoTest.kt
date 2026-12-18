@@ -101,8 +101,8 @@ class ProgresionPorEquipamientoTest {
         entrenar(fecha = "2026-08-28", equipamiento = mancuerna, pesoKg = 11.5)
         entrenar(fecha = "2026-09-04", equipamiento = mancuerna, pesoKg = 12.0)
 
-        val cargaMancuernaAntes = leerDouble(
-            "SELECT prescribed_load_kg FROM exercise_progression " +
+        val dumbbellStreakBefore = leerLong(
+            "SELECT top_range_streak FROM exercise_progression " +
                 "WHERE exercise_id = $elevacionLateral AND equipment_type_id = $mancuerna",
         )
         val estadoMancuernaAntes = leerTexto(
@@ -155,14 +155,13 @@ class ProgresionPorEquipamientoTest {
                     "WHERE exercise_id = $elevacionLateral AND equipment_type_id = $mancuerna",
             ),
         )
-        // Y su carga prescrita no se reduce
+        // And its streak is not touched (since HU-54 there is no proposed load to compare)
         assertEquals(
-            cargaMancuernaAntes!!,
-            leerDouble(
-                "SELECT prescribed_load_kg FROM exercise_progression " +
+            dumbbellStreakBefore,
+            leerLong(
+                "SELECT top_range_streak FROM exercise_progression " +
                     "WHERE exercise_id = $elevacionLateral AND equipment_type_id = $mancuerna",
-            )!!,
-            0.001,
+            ),
         )
     }
 
@@ -340,10 +339,6 @@ class ProgresionPorEquipamientoTest {
 
     private fun leerLong(sql: String): Long? = db.query(sql, null).use {
         if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
-    }
-
-    private fun leerDouble(sql: String): Double? = db.query(sql, null).use {
-        if (it.moveToFirst() && !it.isNull(0)) it.getDouble(0) else null
     }
 
     private fun leerTexto(sql: String): String? = db.query(sql, null).use {

@@ -203,4 +203,41 @@ class ExternalLoadRuleTest {
             ),
         )
     }
+
+    @Test
+    fun `given each kind of pair, when asked if it can earn a raise, then only a weight or a ballast to add can`() {
+        // Given / When / Then — HU-54 QA-21, QA-22
+        assertTrue(
+            "con carga externa",
+            ExternalLoadRule.canEarnRaise(
+                hasExternalLoad = true,
+                admitsAddedWeight = false,
+                equipmentName = "Mancuerna",
+            ),
+        )
+        assertTrue(
+            "Barra Fija en un ejercicio que admite «Peso Añadido»",
+            ExternalLoadRule.canEarnRaise(
+                hasExternalLoad = false,
+                admitsAddedWeight = true,
+                equipmentName = "Barra Fija",
+            ),
+        )
+        assertFalse(
+            "Máquina de Dominadas Asistidas: progresar es quitar contrapeso",
+            ExternalLoadRule.canEarnRaise(
+                hasExternalLoad = false,
+                admitsAddedWeight = true,
+                equipmentName = ExternalLoadRule.ASSISTED_PULL_UP_MACHINE,
+            ),
+        )
+        assertFalse(
+            "peso corporal sin «Peso Añadido» (Fondos)",
+            ExternalLoadRule.canEarnRaise(
+                hasExternalLoad = false,
+                admitsAddedWeight = false,
+                equipmentName = "Paralelas/Dip Station",
+            ),
+        )
+    }
 }

@@ -14,7 +14,7 @@ import androidx.room.Index
  * change of implement as a regression, so the unit of comparison is the pair, not the
  * exercise.
  *
- * [status], [prescribedLoadKg] and [sessionsWithoutProgression] are therefore per pair. The
+ * [status], [sessionsWithoutProgression] and the raise indication are therefore per pair. The
  * *progression difficulty* that scales the plateau threshold stays on the exercise — it is a
  * property of the movement — and is compared against each pair's own counter.
  *
@@ -59,9 +59,6 @@ data class ExerciseProgressionEntity(
     @ColumnInfo(name = "status", defaultValue = "NO_HISTORY")
     val status: String = "NO_HISTORY",
 
-    @ColumnInfo(name = "prescribed_load_kg")
-    val prescribedLoadKg: Double? = null,
-
     @ColumnInfo(name = "sessions_without_progression", defaultValue = "0")
     val sessionsWithoutProgression: Int = 0,
 
@@ -85,11 +82,22 @@ data class ExerciseProgressionEntity(
     val topRangeWeightKg: Double? = null,
 
     /**
-     * Last reading of the pair against the range: `BELOW` when the strict majority of the sets
-     * stayed under 8, `WITHIN` otherwise (`RangeReading`). It is what the next session needs to
-     * show «bajar peso» next to the proposed weight (CA-46.02, intermediate state of HU-53
-     * until HU-54). Null if the pair was never read by the range.
+     * Whether the indication to raise the weight is pending for the pair (HU-54, CA-54.01). It
+     * is set by the close that reaches 4 de 4 — only on a pair that can earn a raise
+     * (`ExternalLoadRule.canEarnRaise`) — and stays set **until it is fulfilled**, even if a later
+     * session does not consolidate: a streak goes back to 0, the indication does not. It is
+     * cleared by the close of a session in which it was fulfilled: the first set of the pair
+     * above [masteredWeightKg] or, on a pair without external load, a set with «Peso Añadido».
      */
-    @ColumnInfo(name = "last_range_reading")
-    val lastRangeReading: String? = null,
+    @ColumnInfo(name = "raise_pending", defaultValue = "0")
+    val raisePending: Int = 0,
+
+    /**
+     * Weight the pair mastered when the raise became pending: the working weight of its fourth
+     * consolidation. Zero on a pair without external load. While [raisePending] is set, the
+     * first set of the pair in a session is only saved above it (CA-54.03). Null while nothing
+     * was ever mastered.
+     */
+    @ColumnInfo(name = "mastered_weight_kg")
+    val masteredWeightKg: Double? = null,
 )

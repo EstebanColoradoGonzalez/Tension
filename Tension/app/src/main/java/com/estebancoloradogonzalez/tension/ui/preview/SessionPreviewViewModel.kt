@@ -121,7 +121,7 @@ class SessionPreviewViewModel @Inject constructor(
                                 val loadText = LoadDisplayMapper.mapLoadDisplay(
                                     isIsometric = exercise.isIsometric,
                                     isBodyweight = exercise.isBodyweight,
-                                    prescribedLoadKg = exercise.prescribedLoadKg,
+                                    lastWeightKg = exercise.lastWeightKg,
                                 )
                                 val (repsText, isSpecial) = RepsDisplayMapper.mapRepsToDisplay(
                                     exercise.reps,
@@ -137,6 +137,7 @@ class SessionPreviewViewModel @Inject constructor(
                                     loadDisplayText = loadText,
                                     isBodyweight = exercise.isBodyweight,
                                     showOutOfGymBadge = exercise.isBodyweight,
+                                    rangeSignal = exercise.rangeSignal,
                                 )
                             },
                         )

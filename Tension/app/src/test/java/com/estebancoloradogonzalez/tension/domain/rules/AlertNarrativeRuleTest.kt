@@ -48,11 +48,19 @@ class AlertNarrativeRuleTest {
             kind = kind,
             exerciseName = "Elevación Lateral",
             routineName = "Push",
-            incrementKg = 2.5,
         )
     }
 
     private val allTexts = headlines + explanations + actionTexts
+
+    @Test
+    fun `given any suggested action, when it is written, then it suggests no weight nor increment`() {
+        // HU-54, CA-54.02 / QA-04: «Prueba subir 2.5 kg» is gone from every alert
+        actionTexts.forEach { text ->
+            assertFalse("a weight leaked into: $text", Regex("""\d+(\.\d+)?\s*(kg|Kg|lb)""").containsMatchIn(text))
+            assertFalse("an increment leaked into: $text", text.contains("Prueba subir"))
+        }
+    }
 
     @Test
     fun `given any alert text, when it is produced, then it exposes no internal identifiers`() {
@@ -232,7 +240,7 @@ class AlertNarrativeRuleTest {
     @Test
     fun `given the plateau actions, when they are written, then they are the texts of the story without numbers`() {
         val text = { kind: SuggestedActionKind ->
-            AlertNarrativeRule.suggestedActionText(kind, "Hip Thrust", "Sábado", 2.5)
+            AlertNarrativeRule.suggestedActionText(kind, "Hip Thrust", "Sábado")
         }
 
         assertEquals(

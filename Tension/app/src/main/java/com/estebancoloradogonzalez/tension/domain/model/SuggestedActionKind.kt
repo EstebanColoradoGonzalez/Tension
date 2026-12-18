@@ -6,10 +6,7 @@ package com.estebancoloradogonzalez.tension.domain.model
  * action, which is the work the system exists to do.
  */
 enum class SuggestedActionKind {
-    INCREASE_LOAD_SLIGHTLY,
-    SWITCH_TO_SLOT_ALTERNATIVE,
-
-    /** Plateau, action 1 (CA-53.08): rest, technique and effort. */
+    /** Plateau and slow progression, action 1 (CA-53.08, CA-54.02): rest, technique and effort. */
     REVIEW_REST_TECHNIQUE_EFFORT,
 
     /** Plateau, action 2: one step down and rebuild 8 → 12. Never with a number. */

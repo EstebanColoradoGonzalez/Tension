@@ -31,7 +31,7 @@ class GetSessionExercisesUseCaseTest {
                 isBodyweight = false,
                 isIsometric = false,
                 isToTechnicalFailure = false,
-                prescribedLoadKg = 60.0,
+                lastWeightKg = 60.0,
                 completedSets = 0,
                 status = ExerciseSessionStatus.NOT_STARTED,
                 muscleGroup = "Pecho",
@@ -46,7 +46,7 @@ class GetSessionExercisesUseCaseTest {
 
         assertEquals(1, result.size)
         assertEquals("Press Banca", result[0].name)
-        assertEquals(60.0, result[0].prescribedLoadKg!!, 0.01)
+        assertEquals(60.0, result[0].lastWeightKg!!, 0.01)
     }
 
     @Test

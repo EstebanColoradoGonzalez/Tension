@@ -320,12 +320,16 @@ class BackupRepositoryImpl @Inject constructor(
                 val rows = dataJson.optJSONArray(table) ?: JSONArray()
                 // A backup file carries the columns of the schema that produced it. Keys
                 // that no longer exist are dropped instead of handed to insert(), which
-                // would fail the whole restore with "no column named ...". Three such keys
-                // exist today: session_exercise.original_exercise_id, retired in v16 (HU-34),
-                // whose value was always NULL; profile.experience_level, retired in schema 26
-                // (HU-48), which nothing ever read; and session.deload_id, retired in schema
-                // 28 (HU-51) together with the deload. Dropping them is why the backup format
-                // did not have to change.
+                // would fail the whole restore with "no column named ...". Such keys exist
+                // today: session_exercise.original_exercise_id, retired in v16 (HU-34), whose
+                // value was always NULL; profile.experience_level, retired in schema 26
+                // (HU-48), which nothing ever read; session.deload_id, retired in schema 28
+                // (HU-51) together with the deload; and the proposed load and the «Bajar peso»
+                // reading — prescribed_load_kg and last_range_reading of exercise_progression,
+                // prescribed_load_kg and range_reading of session_exercise_progression —,
+                // retired in schema 30 (HU-54) because no weight is proposed any more. Dropping
+                // them is why the backup format did not have to change. The columns added by
+                // HU-54 (raise_pending, mastered_weight_kg) take their default when missing.
                 val columns = columnsOf(db, table)
                 for (i in 0 until rows.length()) {
                     val row = rows.getJSONObject(i)

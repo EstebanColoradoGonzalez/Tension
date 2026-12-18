@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.CorrectableSet
 import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
@@ -292,6 +293,7 @@ class RegisterSetViewModel @Inject constructor(
                 selectedEquipmentTypeId = equipmentTypeId,
                 preselectionOrigin = null,
                 equipmentError = null,
+                weightViolation = null,
             )
         }
 
@@ -428,9 +430,10 @@ class RegisterSetViewModel @Inject constructor(
             _uiState.update { it.copy(isSaving = true) }
             try {
                 val correcting = correctingSet
-                val result = if (correcting != null) {
+                val saved = if (correcting != null) {
                     // Same validations as the registration, up to here and inside the use
-                    // case (CA-47.06). Only what gets persisted changes.
+                    // case (CA-47.06) — the weight restrictions of HU-54 included (CA-54.11).
+                    // Only what gets persisted changes.
                     correctSetUseCase(
                         sessionExerciseId = sessionExerciseId,
                         setId = correcting.setId,
@@ -440,9 +443,8 @@ class RegisterSetViewModel @Inject constructor(
                         captureUnit = state.captureUnit,
                         equipmentTypeName = correcting.equipmentTypeName,
                     )
-                    SetRegistered(correctedSetNumber = correcting.setNumber)
                 } else {
-                    val notice = registerSetUseCase(
+                    registerSetUseCase(
                         sessionExerciseId = sessionExerciseId,
                         weightKg = weightKg,
                         reps = parsedReps,
@@ -451,9 +453,21 @@ class RegisterSetViewModel @Inject constructor(
                         equipmentTypeId = equipmentTypeId,
                         equipmentTypeName = state.selectedEquipmentName,
                     )
-                    SetRegistered(notice = notice)
                 }
-                _navigateBack.emit(result)
+                when (saved) {
+                    is SetSaveResult.Saved -> _navigateBack.emit(
+                        if (correcting != null) {
+                            SetRegistered(correctedSetNumber = correcting.setNumber)
+                        } else {
+                            SetRegistered(notice = saved.notice)
+                        },
+                    )
+                    // Nothing was saved: the screen writes the message next to the weight field,
+                    // which keeps what was typed so it can be corrected (CA-54.03, CA-54.05).
+                    is SetSaveResult.Rejected -> _uiState.update {
+                        it.copy(weightViolation = saved.violation)
+                    }
+                }
             } catch (_: IllegalArgumentException) {
                 _uiState.update {
                     it.copy(
@@ -489,6 +503,7 @@ class RegisterSetViewModel @Inject constructor(
             weightInput = value,
             captureUnit = unit,
             weightError = errorMessage(error, unit),
+            weightViolation = null,
             convertedWeightKg = if (error == null) convertedWeightKg(value, unit) else null,
         )
     }

@@ -4,23 +4,6 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassificatio
 import kotlin.math.abs
 
 /**
- * Whether the sets of a session of one pair stayed under the 8–12 range (CA-46.01). It only
- * feeds «Bajar peso», which keeps its reading by majority until HU-54 (RN-12 of HU-53).
- */
-enum class RangeReading {
-    /** Not below: the weight is not too high. */
-    WITHIN,
-
-    /** The strict majority of the sets stayed under 8 reps: the weight is too high. */
-    BELOW,
-    ;
-
-    companion object {
-        fun fromCode(code: String?): RangeReading? = entries.firstOrNull { it.name == code }
-    }
-}
-
-/**
  * Consecutive consolidation sessions of a pair **with the same working weight**, and that
  * weight (HU-53, CA-53.03). `count = 0` means there is no streak, and then the weight is
  * irrelevant. The count never goes past [HypertrophyRangeRule.SESSIONS_TO_INCREASE]: a fifth
@@ -50,19 +33,18 @@ data class SessionRangeReading(
     val workingWeightKg: Double,
     /** The working weight went up over the previous session of the pair. */
     val weightRaised: Boolean,
-    /** Whether the majority of the sets stayed under 8, for «Bajar peso». */
-    val rangeReading: RangeReading,
 )
 
-/** What the close of a session tells the executant about the weight of one pair. */
+/**
+ * What the close of a session tells the executant about the weight of one pair. Never a
+ * number: how much to raise depends on the implement and the gym, and the executant decides it
+ * (HU-54, CA-54.01, CA-54.02).
+ */
 sealed interface RangeSignal {
-    /** Below the range: lower the weight. No amount is prescribed (CA-46.02). */
-    data object Decrease : RangeSignal
-
-    /** Four consolidation sessions with the same weight: raise it (CA-53.04). */
+    /** «Es momento de subir el peso — tú eliges cuánto» (CA-54.01). */
     data class Increase(val streak: Int) : RangeSignal
 
-    /** Same as [Increase] for a pair without external load that admits «Peso Añadido» (CA-53.16). */
+    /** «Es momento de agregar lastre — tú eliges cuánto»: [Increase] without external load (CA-54.12). */
     data class AddExtraWeight(val streak: Int) : RangeSignal
 
     /** Consolidating the weight: «Consolidando — sesión n de 4 con 12 en todas las series». */
@@ -72,9 +54,12 @@ sealed interface RangeSignal {
     data object InRange : RangeSignal
 }
 
-/** Live notice right after a set is registered (CA-53.14). Never blocks nor alters the set. */
+/** Live notice right after a set is registered (CA-53.14, CA-54.04, CA-54.09). */
 sealed interface SetRangeNotice {
-    /** «Baja el peso en la próxima serie». */
+    /**
+     * «No llegaste a 8 repeticiones: este peso es demasiado alto. Baja el peso para la siguiente
+     * serie». Only after **set 1** of the session (CA-54.04, CA-54.08).
+     */
     data object LowerNextSet : SetRangeNotice
 
     /**
@@ -84,11 +69,11 @@ sealed interface SetRangeNotice {
      */
     data class TwelveReps(val sessionNumber: Int?) : SetRangeNotice
 
-    /** «Ya toca subir el peso»: the raise was already earned and the weight did not change. */
-    data object IncreaseDue : SetRangeNotice
-
-    /** «Ya toca añadir peso extra»: [IncreaseDue] for a bodyweight pair. */
-    data object AddWeightDue : SetRangeNotice
+    /**
+     * The set that completes the fourth consolidation session (CA-54.09): «Es momento de subir
+     * el peso — tú eliges cuánto», or «…agregar lastre…» when [addBallast].
+     */
+    data class RaiseDue(val addBallast: Boolean) : SetRangeNotice
 }
 
 /**
@@ -105,7 +90,8 @@ sealed interface SetRangeNotice {
  * - **Consolidating is mastering the weight.** A session counts for the streak only if
  *   **every** planned set reached 12 with the working weight. Four in a row: raise.
  * - **Adjusting the weight never punishes.** Any drop of the working weight is «Peso
- *   ajustado» and becomes the new baseline.
+ *   ajustado» and becomes the new baseline. So is a session in which the mandatory lowering of
+ *   HU-54 was applied, whatever its working weight (CA-54.06).
  *
  * The RIR never enters (CA-53.18), nor does the average weight. Isometric and
  * technical-failure exercises are **not** passed to this rule (CA-53.17).
@@ -122,22 +108,13 @@ object HypertrophyRangeRule {
     fun workingWeight(sets: List<RangeSet>): Double = sets.lastOrNull()?.weightKg ?: 0.0
 
     /**
-     * [RangeReading.BELOW] when the **strict majority** of the sets stayed under 8 reps. It is
-     * what keeps «Bajar peso» firing as before HU-53 (RN-12).
-     */
-    fun readBelow(reps: List<Int>): RangeReading =
-        if (reps.isNotEmpty() && reps.count { it < RANGE_MIN } * 2 > reps.size) {
-            RangeReading.BELOW
-        } else {
-            RangeReading.WITHIN
-        }
-
-    /**
      * Reads a closed session of one pair against the previous session of the **same pair**
      * (RN-3, RN-4). The first condition that holds wins:
      *
      * 1. **Primera sesión** — [previous] is empty.
-     * 2. **Peso ajustado** — the working weight went down.
+     * 2. **Peso ajustado** — the working weight went down, or [weightLowered]: the mandatory
+     *    lowering was applied in the session (CA-54.06), and then it is not compared with the
+     *    previous session at all.
      * 3. **Consolidación n de 4** — at least [plannedSets] sets, all with 12 or more reps and
      *    registered with the working weight. `n` continues the streak with the same weight,
      *    and starts at 1 after a raise (CA-53.06).
@@ -154,17 +131,18 @@ object HypertrophyRangeRule {
         previous: List<RangeSet>,
         plannedSets: Int,
         previousStreak: ConsolidationStreak,
+        weightLowered: Boolean = false,
     ): SessionRangeReading {
         val working = workingWeight(current)
-        val rangeReading = readBelow(current.map { it.reps })
 
         fun reading(
             classification: ProgressionClassification,
             streak: ConsolidationStreak = ConsolidationStreak.NONE,
             raised: Boolean = false,
-        ) = SessionRangeReading(classification, streak, working, raised, rangeReading)
+        ) = SessionRangeReading(classification, streak, working, raised)
 
         if (previous.isEmpty()) return reading(ProgressionClassification.FIRST_SESSION)
+        if (weightLowered) return reading(ProgressionClassification.WEIGHT_ADJUSTED)
 
         val previousWorking = workingWeight(previous)
         if (isLower(working, previousWorking)) {
@@ -206,72 +184,73 @@ object HypertrophyRangeRule {
     }
 
     /**
-     * Signal of a closed session from its reading and the streak **after** it.
+     * Signal of a closed session from the streak **after** it.
      *
-     * «Consolidando» is shown for any pair with a streak of 1 to 3 (CA-53.13). Raising needs a
-     * weight to raise: a pair without external load that does not admit «Peso Añadido» never
-     * receives it (CA-46.15).
+     * «Consolidando» is shown for any pair with a streak of 1 to 3 (CA-53.13). At 4 de 4 the
+     * raise is indicated — without a number (CA-54.01) — on a pair that can earn it
+     * ([ExternalLoadRule.canEarnRaise]): with external load, raise the weight; without it, add
+     * ballast (CA-54.12).
      */
     fun sessionSignal(
-        reading: RangeReading,
         streak: ConsolidationStreak,
         hasExternalLoad: Boolean,
-        admitsAddedWeight: Boolean,
-    ): RangeSignal {
-        val canIncrease = hasExternalLoad || admitsAddedWeight
-        return when {
-            reading == RangeReading.BELOW && hasExternalLoad -> RangeSignal.Decrease
-            streak.count in 1 until SESSIONS_TO_INCREASE -> RangeSignal.Consolidating(streak.count)
-            !canIncrease -> RangeSignal.InRange
-            streak.count >= SESSIONS_TO_INCREASE && hasExternalLoad -> RangeSignal.Increase(streak.count)
-            streak.count >= SESSIONS_TO_INCREASE -> RangeSignal.AddExtraWeight(streak.count)
-            else -> RangeSignal.InRange
-        }
+        canEarnRaise: Boolean,
+    ): RangeSignal = when {
+        streak.count in 1 until SESSIONS_TO_INCREASE -> RangeSignal.Consolidating(streak.count)
+        streak.count >= SESSIONS_TO_INCREASE && canEarnRaise -> raise(streak.count, hasExternalLoad)
+        else -> RangeSignal.InRange
     }
 
     /**
-     * Same reading as [sessionSignal], over the state a pair carries into the next session —
-     * its last reading and its streak — for the indication next to the proposed weight
-     * (CA-46.02). Null when the pair has never been read by the range.
+     * What a pair carries into the session in course, for the indication next to its weight in
+     * the session list and the preview (CA-54.01, CA-53.03). [raisePending] is the indication
+     * **still** pending — not yet fulfilled in the session in course —; while it is, it wins
+     * over the streak. Null when there is nothing to say.
      */
     fun carriedSignal(
-        lastReading: RangeReading?,
-        streak: ConsolidationStreak,
+        raisePending: Boolean,
+        streak: Int,
         hasExternalLoad: Boolean,
-        admitsAddedWeight: Boolean,
-    ): RangeSignal? {
-        val reading = lastReading ?: return null
-        return sessionSignal(reading, streak, hasExternalLoad, admitsAddedWeight)
+        canEarnRaise: Boolean,
+    ): RangeSignal? = when {
+        raisePending && canEarnRaise -> raise(SESSIONS_TO_INCREASE, hasExternalLoad)
+        streak in 1 until SESSIONS_TO_INCREASE -> RangeSignal.Consolidating(streak)
+        else -> null
     }
 
     /**
-     * Live notice for a set just registered (CA-53.14).
+     * Live notice for a set just registered (CA-53.14, CA-54.04, CA-54.09).
      *
-     * [previousWorkingWeightKg] is the working weight of the previous session of the pair —
-     * null on its first session — and [streak] its streak **before** the session in course.
-     * With 12 or more reps the notice never says the set already counts: it says the session
-     * will count if every set reaches 12, and as which session of the streak:
+     * Under 8 reps it only speaks after **set 1** of the session — [isFirstSetOfSession] —, with
+     * or without external load: that set is the one that reveals a weight too high (CA-54.04,
+     * CA-54.12); sets 2 and 3 under 8 are fatigue (CA-54.08). Between 8 and 11 there is nothing
+     * to say.
      *
-     * - same weight → streak + 1, or «Ya toca subir el peso» once 4 de 4 is reached with it;
+     * With 12 or more, on a pair that can earn a raise: [previousWorkingWeightKg] is the working
+     * weight of the previous session of the pair — null on its first session — and [streak] its
+     * streak **before** the session in course.
+     *
+     * - lower weight, or first session → «12 repeticiones», no count;
      * - higher weight → 1, the session may open a new streak;
-     * - lower weight, or first session → no count: that session never adds to the streak.
-     *
-     * Between 8 and 11 reps there is nothing to say; under 8, «lower» stays as it was (RN-12).
+     * - same weight → streak + 1; and if this set completes the fourth consolidation — the
+     *   [sessionPairSets] (this one included) reach [plannedSets], all with 12 or more and this
+     *   weight — the raise itself: «Es momento de subir el peso — tú eliges cuánto» (CA-54.09).
      */
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "LongParameterList")
     fun setNotice(
         reps: Int,
         weightKg: Double,
+        isFirstSetOfSession: Boolean,
+        sessionPairSets: List<RangeSet>,
+        plannedSets: Int,
         previousWorkingWeightKg: Double?,
         streak: ConsolidationStreak,
         hasExternalLoad: Boolean,
-        admitsAddedWeight: Boolean,
+        canEarnRaise: Boolean,
     ): SetRangeNotice? {
-        if (reps < RANGE_MIN) {
-            return if (hasExternalLoad) SetRangeNotice.LowerNextSet else null
-        }
+        if (reps < RANGE_MIN) return if (isFirstSetOfSession) SetRangeNotice.LowerNextSet else null
         if (reps < RANGE_MAX) return null
-        if (!hasExternalLoad && !admitsAddedWeight) return null
+        if (!canEarnRaise) return null
 
         val previous = previousWorkingWeightKg ?: return SetRangeNotice.TwelveReps(sessionNumber = null)
         if (isLower(weightKg, previous)) return SetRangeNotice.TwelveReps(sessionNumber = null)
@@ -282,12 +261,18 @@ object HypertrophyRangeRule {
         } else {
             0
         }
-        return when {
-            streakWithThisWeight >= SESSIONS_TO_INCREASE && hasExternalLoad -> SetRangeNotice.IncreaseDue
-            streakWithThisWeight >= SESSIONS_TO_INCREASE -> SetRangeNotice.AddWeightDue
-            else -> SetRangeNotice.TwelveReps(sessionNumber = streakWithThisWeight + 1)
+        val sessionNumber = (streakWithThisWeight + 1).coerceAtMost(SESSIONS_TO_INCREASE)
+        val completesSession = sessionPairSets.size >= plannedSets.coerceAtLeast(1) &&
+            sessionPairSets.all { it.reps >= RANGE_MAX && isSame(it.weightKg, weightKg) }
+        return if (sessionNumber >= SESSIONS_TO_INCREASE && completesSession) {
+            SetRangeNotice.RaiseDue(addBallast = !hasExternalLoad)
+        } else {
+            SetRangeNotice.TwelveReps(sessionNumber = sessionNumber)
         }
     }
+
+    private fun raise(streak: Int, hasExternalLoad: Boolean): RangeSignal =
+        if (hasExternalLoad) RangeSignal.Increase(streak) else RangeSignal.AddExtraWeight(streak)
 
     private fun isSame(a: Double?, b: Double): Boolean = a != null && abs(a - b) < WEIGHT_TOLERANCE
 

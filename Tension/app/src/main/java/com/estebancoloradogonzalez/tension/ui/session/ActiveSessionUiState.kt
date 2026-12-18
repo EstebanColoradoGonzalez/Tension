@@ -55,7 +55,8 @@ data class ExerciseUiItem(
     val muscleZones: String,
     val sets: Int,
     val reps: String,
-    val prescribedLoadKg: Double?,
+    /** Last weight registered with the pair the set form would preselect (HU-54, CA-54.07). */
+    val lastWeightKg: Double?,
     val isBodyweight: Boolean,
     val isIsometric: Boolean,
     val isToTechnicalFailure: Boolean,
@@ -77,9 +78,8 @@ data class ExerciseUiItem(
      */
     val withdrawalBlockReason: String? = null,
     /**
-     * Lo que el ultimo cierre dijo del peso de este ejercicio, junto al peso propuesto:
-     * bajar, subida o el avance N de 4 (HU-46, CA-46.02, CA-46.04). `null` si no hay nada
-     * que decir.
+     * Indication of the same pair as [lastWeightKg]: the pending raise, without a number (HU-54,
+     * CA-54.01), or the n de 4 consolidation (CA-53.03). `null` when there is nothing to say.
      */
     val rangeSignal: RangeSignal? = null,
     /**

@@ -1,14 +1,15 @@
 package com.estebancoloradogonzalez.tension.domain.usecase.session
 
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
+import com.estebancoloradogonzalez.tension.domain.rules.SetLoadViolation
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.runs
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CorrectSetUseCaseTest {
@@ -19,7 +20,7 @@ class CorrectSetUseCaseTest {
     @Test
     fun `given valid values, when correcting, then the repository receives them`() = runTest {
         // Given — QA-05: 18 × 18 → 10 × 10
-        coEvery { repository.correctSet(5L, 77L, 10.0, 10, 1, WeightUnit.KG) } just runs
+        coEvery { repository.correctSet(5L, 77L, 10.0, 10, 1, WeightUnit.KG) } returns SetSaveResult.Saved()
 
         // When
         useCase(5L, 77L, 10.0, 10, 1, WeightUnit.KG, "Mancuerna")
@@ -31,7 +32,7 @@ class CorrectSetUseCaseTest {
     @Test
     fun `given a weight captured in lb, when correcting, then the canonical value and the unit travel`() =
         runTest {
-            coEvery { repository.correctSet(5L, 77L, 49.9, 10, 1, WeightUnit.LB) } just runs
+            coEvery { repository.correctSet(5L, 77L, 49.9, 10, 1, WeightUnit.LB) } returns SetSaveResult.Saved()
 
             useCase(5L, 77L, 49.9, 10, 1, WeightUnit.LB, "Barra")
 
@@ -68,4 +69,17 @@ class CorrectSetUseCaseTest {
 
             useCase(5L, 77L, 10.0, 10, 1, WeightUnit.KG, "Mancuerna")
         }
+
+    @Test
+    fun `given a correction that breaks a restriction, when correcting, then the rejection comes back`() = runTest {
+        // Given — HU-54 QA-17: S2 corrected to 25 kg after S1 25 kg x 7
+        val rejected = SetSaveResult.Rejected(SetLoadViolation.LowerRequired(25.0))
+        coEvery { repository.correctSet(5L, 77L, 25.0, 9, 1, WeightUnit.KG) } returns rejected
+
+        // When
+        val result = useCase(5L, 77L, 25.0, 9, 1, WeightUnit.KG, "Mancuerna")
+
+        // Then
+        assertEquals(rejected, result)
+    }
 }

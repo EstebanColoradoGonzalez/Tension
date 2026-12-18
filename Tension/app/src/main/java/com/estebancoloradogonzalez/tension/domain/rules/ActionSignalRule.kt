@@ -5,21 +5,21 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassificatio
 
 object ActionSignalRule {
 
-    private const val WEIGHT_TOLERANCE = 0.01
-
     /**
      * Signal of the post-session summary.
      *
      * Since HU-46 a [rangeSignal] — the reading of the pair against the 8–12 range —
      * **prevails** over the comparison with the previous session, also on the first session:
-     * the range needs no history to say «lower» or «1 de 4» (CA-46.01). It is `null` for
+     * the range needs no history to say «1 de 4» (CA-46.01). It is `null` for
      * isometric exercises and pairs that have no weight signal at all (CA-46.15, CA-46.16),
      * and then the reading of always applies.
+     *
+     * Since HU-54 no signal carries a weight: the system never proposes how much to raise
+     * (CA-54.02).
      */
+    @Suppress("LongParameterList")
     fun resolve(
         classification: ProgressionClassification?,
-        prescribedLoadKg: Double?,
-        avgWeightKg: Double,
         isBodyweight: Boolean,
         isIsometric: Boolean,
         totalReps: Int,
@@ -29,7 +29,7 @@ object ActionSignalRule {
         rangeSignal: RangeSignal? = null,
     ): ActionSignal {
         if (rangeSignal != null && !isIsometric) {
-            return fromRange(rangeSignal, prescribedLoadKg ?: avgWeightKg)
+            return fromRange(rangeSignal)
         }
         if (classification == null || classification == ProgressionClassification.FIRST_SESSION) {
             return ActionSignal.FirstSession
@@ -46,11 +46,6 @@ object ActionSignalRule {
             return ActionSignal.BodyweightSignal(totalReps, diff)
         }
 
-        // Standard (weighted) exercises
-        if (prescribedLoadKg != null && prescribedLoadKg - avgWeightKg > WEIGHT_TOLERANCE) {
-            return ActionSignal.IncreaseLoad(prescribedLoadKg)
-        }
-
         // The reading of HU-10 only survives outside the range — technical failure, CA-53.17.
         // An exercise of the range always arrives with its range signal; without one it has no
         // signal of its own beyond keeping the weight (CA-53.13).
@@ -64,9 +59,8 @@ object ActionSignalRule {
         }
     }
 
-    private fun fromRange(signal: RangeSignal, targetKg: Double): ActionSignal = when (signal) {
-        is RangeSignal.Decrease -> ActionSignal.DecreaseLoad
-        is RangeSignal.Increase -> ActionSignal.IncreaseLoad(targetKg, signal.streak)
+    private fun fromRange(signal: RangeSignal): ActionSignal = when (signal) {
+        is RangeSignal.Increase -> ActionSignal.IncreaseLoad(signal.streak)
         is RangeSignal.AddExtraWeight -> ActionSignal.AddExtraWeight(signal.streak)
         is RangeSignal.Consolidating -> ActionSignal.Consolidating(signal.streak)
         is RangeSignal.InRange -> ActionSignal.WithinRange

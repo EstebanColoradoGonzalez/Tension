@@ -34,6 +34,8 @@ typealias SuggestedActionChoice = Pair<SuggestedActionKind, SuggestedActionTarge
  * (HU-53, CA-53.08): review rest, technique and effort; lower the weight one step and
  * rebuild from 8 to 12 — only with external load (CA-53.16) —; switch to the alternative of
  * the slot — only if it has one —. They replace the escalated corrective actions of HU-18.
+ * Since HU-54 the slow-progression alert proposes the same three, under the same conditions,
+ * instead of «Prueba subir 2.5 kg» (CA-54.02): no alert suggests a weight or an increment.
  */
 object SuggestedActionRule {
 
@@ -44,13 +46,10 @@ object SuggestedActionRule {
     private const val TYPE_TONNAGE_DROP = "TONNAGE_DROP"
     private const val TYPE_ROUTINE_INACTIVITY = "ROUTINE_INACTIVITY"
 
-    private const val LEVEL_CRISIS = "CRISIS"
-
     /** The actions of the alert, in the order they are shown. Never empty. */
     fun resolve(context: SuggestedActionContext): List<SuggestedActionChoice> {
         return when (context.alertType) {
-            TYPE_PLATEAU -> resolvePlateau(context)
-            TYPE_LOW_PROGRESSION_RATE -> listOf(resolveProgressionRate(context))
+            TYPE_PLATEAU, TYPE_LOW_PROGRESSION_RATE -> resolveStalled(context)
             TYPE_RIR_OUT_OF_RANGE -> listOf(resolveRir(context))
             TYPE_LOW_ADHERENCE ->
                 listOf(SuggestedActionKind.INCREASE_WEEKLY_FREQUENCY to null)
@@ -62,7 +61,7 @@ object SuggestedActionRule {
         }
     }
 
-    private fun resolvePlateau(context: SuggestedActionContext): List<SuggestedActionChoice> =
+    private fun resolveStalled(context: SuggestedActionContext): List<SuggestedActionChoice> =
         buildList {
             add(SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT to null)
             if (context.hasExternalLoad) {
@@ -73,14 +72,6 @@ object SuggestedActionRule {
             }
         }
 
-    private fun resolveProgressionRate(context: SuggestedActionContext): SuggestedActionChoice {
-        return if (context.level == LEVEL_CRISIS && context.hasSlotAlternative) {
-            SuggestedActionKind.SWITCH_TO_SLOT_ALTERNATIVE to SuggestedActionTarget.TrainingPlan
-        } else {
-            SuggestedActionKind.INCREASE_LOAD_SLIGHTLY to exerciseTarget(context)
-        }
-    }
-
     private fun resolveRir(context: SuggestedActionContext): SuggestedActionChoice {
         return if (context.isRirLow) {
             SuggestedActionKind.LEAVE_REPS_IN_RESERVE to null
@@ -88,7 +79,4 @@ object SuggestedActionRule {
             SuggestedActionKind.INCREASE_LOAD_FOR_STIMULUS to SuggestedActionTarget.TrainingPlan
         }
     }
-
-    private fun exerciseTarget(context: SuggestedActionContext): SuggestedActionTarget? =
-        context.exerciseId?.let { SuggestedActionTarget.ExerciseHistory(it) }
 }

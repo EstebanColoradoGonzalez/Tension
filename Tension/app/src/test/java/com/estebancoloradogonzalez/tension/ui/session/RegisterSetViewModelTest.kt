@@ -8,8 +8,10 @@ import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
 import com.estebancoloradogonzalez.tension.domain.model.PrefilledLoad
 import com.estebancoloradogonzalez.tension.domain.model.PreselectionOrigin
 import com.estebancoloradogonzalez.tension.domain.model.RegisterSetInfo
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
+import com.estebancoloradogonzalez.tension.domain.rules.SetLoadViolation
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import com.estebancoloradogonzalez.tension.domain.usecase.session.CorrectSetUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetCorrectableSetUseCase
@@ -19,9 +21,7 @@ import com.estebancoloradogonzalez.tension.domain.usecase.session.RegisterSetUse
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.runs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -296,7 +296,7 @@ class RegisterSetViewModelTest {
             info(captureUnit = WeightUnit.LB, lastWeightKg = null)
         coEvery {
             registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
-        } returns null
+        } returns SetSaveResult.Saved()
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -319,7 +319,7 @@ class RegisterSetViewModelTest {
                 info(captureUnit = WeightUnit.KG, lastWeightKg = null)
             coEvery {
             registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
-        } returns null
+        } returns SetSaveResult.Saved()
 
             val viewModel = createViewModel()
             advanceUntilIdle()
@@ -552,7 +552,7 @@ class RegisterSetViewModelTest {
                 )
             coEvery {
                 registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
-            } returns null
+            } returns SetSaveResult.Saved()
 
             val viewModel = createViewModel()
             advanceUntilIdle()
@@ -680,7 +680,7 @@ class RegisterSetViewModelTest {
             info(lastWeightKg = null, equipmentOptions = listOf(barra, mancuerna))
         coEvery {
             registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
-        } returns null
+        } returns SetSaveResult.Saved()
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -786,7 +786,7 @@ class RegisterSetViewModelTest {
         coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns info(lastWeightKg = 60.0)
         coEvery {
             registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
-        } returns SetRangeNotice.TwelveReps(sessionNumber = 2)
+        } returns SetSaveResult.Saved(SetRangeNotice.TwelveReps(sessionNumber = 2))
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -804,6 +804,115 @@ class RegisterSetViewModelTest {
         assertEquals(listOf(SetRegistered(notice = SetRangeNotice.TwelveReps(sessionNumber = 2))), results)
         collector.cancel()
     }
+
+    // ----- HU-54: a set that breaks a weight restriction is not saved -----
+
+    @Test
+    fun `given a rejected first set, when confirming, then the message is on the weight and nothing navigates`() =
+        runTest {
+            // Given — QA-05: the raise is pending and 20 kg is the mastered weight
+            coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns info(lastWeightKg = 20.0)
+            coEvery {
+                registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
+            } returns SetSaveResult.Rejected(SetLoadViolation.RaiseRequired(20.0))
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+            val results = mutableListOf<SetRegistered>()
+            val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.navigateBack.collect { results.add(it) }
+            }
+
+            // When
+            viewModel.onRepsChanged("12")
+            viewModel.onRirSelected(1)
+            viewModel.onConfirm()
+            advanceUntilIdle()
+
+            // Then — the form stays, with what was typed and the violation for the weight field
+            val state = viewModel.uiState.value
+            assertEquals(SetLoadViolation.RaiseRequired(20.0), state.weightViolation)
+            assertFalse(state.isConfirmEnabled)
+            assertEquals("20.0", state.weightInput)
+            assertFalse(state.isSaving)
+            assertTrue(results.isEmpty())
+            collector.cancel()
+        }
+
+    @Test
+    fun `given a rejection while capturing in lb, when confirming, then the violation keeps the lb unit`() =
+        runTest {
+            // Given — QA-16: set 1 with 25 kg x 7, set 2 typed as 56 lb
+            coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns
+                info(captureUnit = WeightUnit.LB, lastWeightKg = 25.0)
+            coEvery {
+                registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
+            } returns SetSaveResult.Rejected(SetLoadViolation.LowerRequired(25.0))
+
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            // When
+            viewModel.onWeightChanged("56")
+            viewModel.onRepsChanged("8")
+            viewModel.onRirSelected(1)
+            viewModel.onConfirm()
+            advanceUntilIdle()
+
+            // Then — the screen writes 25 kg in the active unit: «55.1 lb» (WeightConverterTest)
+            assertEquals(SetLoadViolation.LowerRequired(25.0), viewModel.uiState.value.weightViolation)
+            assertEquals(WeightUnit.LB, viewModel.uiState.value.captureUnit)
+            assertEquals("56", viewModel.uiState.value.weightInput)
+        }
+
+    @Test
+    fun `given a rejection, when the weight is changed, then the message goes away`() = runTest {
+        // Given
+        coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns info(lastWeightKg = 25.0)
+        coEvery {
+            registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
+        } returns SetSaveResult.Rejected(SetLoadViolation.LowerRequired(25.0))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onRepsChanged("8")
+        viewModel.onRirSelected(1)
+        viewModel.onConfirm()
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.weightViolation)
+
+        // When
+        viewModel.onWeightChanged("22.5")
+
+        // Then
+        assertNull(viewModel.uiState.value.weightViolation)
+        assertTrue(viewModel.uiState.value.isConfirmEnabled)
+    }
+
+    @Test
+    fun `given a rejected correction, when confirming, then nothing navigates and the message is shown`() =
+        runTest {
+            // Given — QA-17: the correction of the first set with the raise pending
+            coEvery { getCorrectableSetUseCase(sessionExerciseId) } returns correctable()
+            coEvery {
+                correctSetUseCase(any(), any(), any(), any(), any(), any(), any())
+            } returns SetSaveResult.Rejected(SetLoadViolation.RaiseRequired(20.0))
+            val viewModel = createViewModel(correction = true)
+            advanceUntilIdle()
+            val results = mutableListOf<SetRegistered>()
+            val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                viewModel.navigateBack.collect { results.add(it) }
+            }
+
+            // When
+            viewModel.onWeightChanged("20")
+            viewModel.onConfirm()
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(SetLoadViolation.RaiseRequired(20.0), viewModel.uiState.value.weightViolation)
+            assertTrue(results.isEmpty())
+            collector.cancel()
+        }
 
     // ----- HU-47: correcting the last registered set -----
 
@@ -854,7 +963,7 @@ class RegisterSetViewModelTest {
         runTest {
             // Given — QA-05: 18 × 18 → 10 × 10
             coEvery { getCorrectableSetUseCase(sessionExerciseId) } returns correctable()
-            coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } just runs
+            coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } returns SetSaveResult.Saved()
 
             val viewModel = createViewModel(correction = true)
             advanceUntilIdle()
@@ -884,7 +993,7 @@ class RegisterSetViewModelTest {
             // Given — QA-20: 132 lb registered (59.87 canonical kg)
             coEvery { getCorrectableSetUseCase(sessionExerciseId) } returns
                 correctable(weightKg = 59.87, reps = 10, captureUnit = WeightUnit.LB, equipment = barra)
-            coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } just runs
+            coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } returns SetSaveResult.Saved()
 
             val viewModel = createViewModel(correction = true)
             advanceUntilIdle()
@@ -906,7 +1015,7 @@ class RegisterSetViewModelTest {
             // Given — 22.25 kg: rounding it to 22.3 would change a value nobody corrected
             coEvery { getCorrectableSetUseCase(sessionExerciseId) } returns
                 correctable(weightKg = 22.25, reps = 18)
-            coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } just runs
+            coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } returns SetSaveResult.Saved()
 
             val viewModel = createViewModel(correction = true)
             advanceUntilIdle()
@@ -960,7 +1069,7 @@ class RegisterSetViewModelTest {
                 isBodyweight = true,
                 isIsometric = true,
             )
-            coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } just runs
+            coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } returns SetSaveResult.Saved()
 
             val viewModel = createViewModel(correction = true)
             advanceUntilIdle()
@@ -987,7 +1096,7 @@ class RegisterSetViewModelTest {
         // Given — QA-15: push-ups with 5 kg of «Peso Añadido»
         coEvery { getCorrectableSetUseCase(sessionExerciseId) } returns
             correctable(weightKg = 5.0, reps = 12, equipment = pesoAnadido, isBodyweight = true)
-        coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } just runs
+        coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } returns SetSaveResult.Saved()
 
         val viewModel = createViewModel(correction = true)
         advanceUntilIdle()

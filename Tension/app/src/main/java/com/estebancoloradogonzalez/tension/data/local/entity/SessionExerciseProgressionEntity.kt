@@ -52,24 +52,11 @@ data class SessionExerciseProgressionEntity(
     @ColumnInfo(name = "progression_classification")
     val progressionClassification: String? = null,
 
-    /** Load the progression engine prescribes for this pair after the session. */
-    @ColumnInfo(name = "prescribed_load_kg")
-    val prescribedLoadKg: Double? = null,
-
-    /**
-     * How this close read the pair against the 8–12 range: `TOP`, `WITHIN` or `BELOW`
-     * (HU-46, CA-46.01). Null when the range rule did not apply — isometric exercises — and
-     * the summary falls back to the signal it always showed.
-     *
-     * Persisted for the same reason as [prescribedLoadKg]: the summary is a faithful record
-     * of this close, not a value later sessions may already have moved.
-     */
-    @ColumnInfo(name = "range_reading")
-    val rangeReading: String? = null,
-
     /**
      * Consecutive consolidation sessions of the pair **after** this close — 12 or more reps in
      * every planned set, with the working weight (HU-53, CA-53.03): the «n de 4». Capped at 4.
+     * Null when the range rule did not read the pair — isometric and technical-failure
+     * exercises —, so it also tells whether the close read the pair by the 8–12 range.
      */
     @ColumnInfo(name = "top_range_streak")
     val topRangeStreak: Int? = null,

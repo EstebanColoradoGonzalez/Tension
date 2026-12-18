@@ -2,6 +2,7 @@ package com.estebancoloradogonzalez.tension.ui.preview
 
 import com.estebancoloradogonzalez.tension.domain.model.ReassignableRoutine
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
+import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
 
 data class SessionPreviewUiState(
     val isLoading: Boolean = true,
@@ -30,4 +31,6 @@ data class PreviewExerciseItem(
     val loadDisplayText: String,
     val isBodyweight: Boolean,
     val showOutOfGymBadge: Boolean,
+    /** Raise indication or «consolidando n de 4» of the pair whose weight is shown (HU-54). */
+    val rangeSignal: RangeSignal? = null,
 )

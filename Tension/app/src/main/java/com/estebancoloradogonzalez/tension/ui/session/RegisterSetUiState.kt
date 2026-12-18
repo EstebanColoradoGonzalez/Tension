@@ -4,6 +4,7 @@ import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
 import com.estebancoloradogonzalez.tension.domain.model.PreselectionOrigin
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
+import com.estebancoloradogonzalez.tension.domain.rules.SetLoadViolation
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 
 enum class TimerState {
@@ -45,6 +46,12 @@ data class RegisterSetUiState(
     val preselectionOrigin: PreselectionOrigin? = null,
     val equipmentError: String? = null,
     val weightError: String? = null,
+    /**
+     * The weight restriction the last save broke (HU-54): the set was not saved. The screen
+     * writes its message next to the weight field, in [captureUnit]; it goes away as soon as the
+     * weight, the unit or the implement changes.
+     */
+    val weightViolation: SetLoadViolation? = null,
     val repsError: String? = null,
     val isSaving: Boolean = false,
     val showChronometer: Boolean = false,
@@ -102,6 +109,7 @@ data class RegisterSetUiState(
             selectedEquipmentTypeId != null &&
             weightInput.isNotBlank() &&
             weightError == null &&
+            weightViolation == null &&
             repsError == null &&
             !isSaving &&
             (!isAddedWeight || (convertedWeightKg ?: 0.0) > 0.0) &&

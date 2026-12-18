@@ -1,14 +1,14 @@
 package com.estebancoloradogonzalez.tension.domain.usecase.session
 
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
+import com.estebancoloradogonzalez.tension.domain.rules.SetLoadViolation
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.runs
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -23,7 +23,7 @@ class RegisterSetUseCaseTest {
 
     @Test
     fun `invoke with valid data delegates to repository`() = runTest {
-        coEvery { repository.registerSet(1L, 60.0, 8, 2, WeightUnit.KG, BARRA) } returns null
+        coEvery { repository.registerSet(1L, 60.0, 8, 2, WeightUnit.KG, BARRA) } returns SetSaveResult.Saved()
 
         useCase(1L, 60.0, 8, 2, equipmentTypeId = BARRA)
 
@@ -37,7 +37,7 @@ class RegisterSetUseCaseTest {
 
     @Test
     fun `invoke with zero weight succeeds`() = runTest {
-        coEvery { repository.registerSet(1L, 0.0, 8, 2, WeightUnit.KG, BARRA) } returns null
+        coEvery { repository.registerSet(1L, 0.0, 8, 2, WeightUnit.KG, BARRA) } returns SetSaveResult.Saved()
 
         useCase(1L, 0.0, 8, 2, equipmentTypeId = BARRA)
 
@@ -46,7 +46,7 @@ class RegisterSetUseCaseTest {
 
     @Test
     fun `invoke with the maximum weight succeeds`() = runTest {
-        coEvery { repository.registerSet(1L, 500.0, 8, 2, WeightUnit.KG, BARRA) } returns null
+        coEvery { repository.registerSet(1L, 500.0, 8, 2, WeightUnit.KG, BARRA) } returns SetSaveResult.Saved()
 
         useCase(1L, 500.0, 8, 2, equipmentTypeId = BARRA)
 
@@ -60,7 +60,7 @@ class RegisterSetUseCaseTest {
 
     @Test
     fun `invoke propagates the capture unit to the repository`() = runTest {
-        coEvery { repository.registerSet(1L, 20.41, 10, 2, WeightUnit.LB, BARRA) } returns null
+        coEvery { repository.registerSet(1L, 20.41, 10, 2, WeightUnit.LB, BARRA) } returns SetSaveResult.Saved()
 
         useCase(1L, 20.41, 10, 2, WeightUnit.LB, equipmentTypeId = BARRA)
 
@@ -79,7 +79,7 @@ class RegisterSetUseCaseTest {
 
     @Test
     fun `invoke with one rep succeeds`() = runTest {
-        coEvery { repository.registerSet(1L, 60.0, 1, 2, WeightUnit.KG, BARRA) } returns null
+        coEvery { repository.registerSet(1L, 60.0, 1, 2, WeightUnit.KG, BARRA) } returns SetSaveResult.Saved()
 
         useCase(1L, 60.0, 1, 2, equipmentTypeId = BARRA)
 
@@ -98,7 +98,7 @@ class RegisterSetUseCaseTest {
 
     @Test
     fun `invoke with rir zero succeeds`() = runTest {
-        coEvery { repository.registerSet(1L, 60.0, 8, 0, WeightUnit.KG, BARRA) } returns null
+        coEvery { repository.registerSet(1L, 60.0, 8, 0, WeightUnit.KG, BARRA) } returns SetSaveResult.Saved()
 
         useCase(1L, 60.0, 8, 0, equipmentTypeId = BARRA)
 
@@ -107,7 +107,7 @@ class RegisterSetUseCaseTest {
 
     @Test
     fun `invoke with rir two succeeds`() = runTest {
-        coEvery { repository.registerSet(1L, 60.0, 8, 2, WeightUnit.KG, BARRA) } returns null
+        coEvery { repository.registerSet(1L, 60.0, 8, 2, WeightUnit.KG, BARRA) } returns SetSaveResult.Saved()
 
         useCase(1L, 60.0, 8, 2, equipmentTypeId = BARRA)
 
@@ -149,7 +149,7 @@ class RegisterSetUseCaseTest {
         runTest {
             coEvery {
                 repository.registerSet(1L, 10.0, 8, 1, WeightUnit.KG, PESO_ANADIDO)
-            } returns null
+            } returns SetSaveResult.Saved()
 
             useCase(
                 sessionExerciseId = 1L,
@@ -166,7 +166,7 @@ class RegisterSetUseCaseTest {
     @Test
     fun `given peso corporal with zero load, when registering a set, then it is accepted`() =
         runTest {
-            coEvery { repository.registerSet(1L, 0.0, 8, 1, WeightUnit.KG, 9L) } returns null
+            coEvery { repository.registerSet(1L, 0.0, 8, 1, WeightUnit.KG, 9L) } returns SetSaveResult.Saved()
 
             useCase(
                 sessionExerciseId = 1L,
@@ -184,11 +184,24 @@ class RegisterSetUseCaseTest {
     fun `given a set under 8, when registering, then the live notice is returned`() = runTest {
         // HU-46, CA-46.05: el aviso viaja con el registro y no lo bloquea.
         coEvery { repository.registerSet(1L, 60.0, 6, 0, WeightUnit.KG, BARRA) } returns
-            SetRangeNotice.LowerNextSet
+            SetSaveResult.Saved(SetRangeNotice.LowerNextSet)
 
-        val notice = useCase(1L, 60.0, 6, 0, equipmentTypeId = BARRA)
+        val result = useCase(1L, 60.0, 6, 0, equipmentTypeId = BARRA)
 
-        assertEquals(SetRangeNotice.LowerNextSet, notice)
+        assertEquals(SetSaveResult.Saved(SetRangeNotice.LowerNextSet), result)
         coVerify { repository.registerSet(1L, 60.0, 6, 0, WeightUnit.KG, BARRA) }
+    }
+
+    @Test
+    fun `given a weight that breaks a restriction, when registering, then the rejection comes back`() = runTest {
+        // Given — HU-54 QA-05: the raise is pending and 20 kg is the mastered weight
+        val rejected = SetSaveResult.Rejected(SetLoadViolation.RaiseRequired(20.0))
+        coEvery { repository.registerSet(1L, 20.0, 12, 1, WeightUnit.KG, BARRA) } returns rejected
+
+        // When
+        val result = useCase(1L, 20.0, 12, 1, equipmentTypeId = BARRA)
+
+        // Then
+        assertEquals(rejected, result)
     }
 }

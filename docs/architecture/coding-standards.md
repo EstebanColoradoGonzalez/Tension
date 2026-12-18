@@ -68,7 +68,7 @@ Este documento establece las reglas obligatorias y las prácticas recomendadas p
 | StateFlow expuesto (ViewModel) | Sin prefijo, tipo `StateFlow` | `val uiState: StateFlow<UiState> = _uiState.asStateFlow()` |
 | SharedFlow para eventos | Prefijo `_` interno, `SharedFlow` expuesto | `val events: SharedFlow<Event>` |
 | Argumentos de navegación | camelCase | `exerciseId`, `sessionId`, `routineVersionId` |
-| Constantes | `SCREAMING_SNAKE_CASE` en `companion object` u `object` | `LOAD_INCREMENT_UPPER = 2.5` |
+| Constantes | `SCREAMING_SNAKE_CASE` en `companion object` u `object` | `SESSIONS_TO_INCREASE = 4` |
 | Parámetros de Composable | camelCase, descriptivos | `exerciseName: String`, `isLoading: Boolean`, `onConfirm: () -> Unit` |
 
 ---

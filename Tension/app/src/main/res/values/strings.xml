@@ -667,18 +667,7 @@ Retíralo de esas rutinas primero.</string>
     <string name="session_add_sheet_empty_category">Ningún ejercicio de %1$s coincide.</string>
 
     <!-- HU-46: progresión por rango 8–12 -->
-    <string name="set_notice_lower_next">Baja el peso en la próxima serie</string>
-    <string name="set_notice_lower_next_detail">%1$d reps: por debajo del rango 8–12</string>
-    <string name="set_notice_increase_due">Ya toca subir el peso</string>
-    <string name="set_notice_add_weight_due">Ya toca añadir peso extra</string>
-    <string name="summary_signal_decrease">▼ Bajar peso</string>
-    <string name="summary_signal_decrease_detail">Tú eliges cuánto según el implemento</string>
-    <string name="summary_signal_increase">▲ Subir carga → %1$s kg</string>
-    <string name="summary_signal_add_extra_weight">▲ Añadir peso extra</string>
     <string name="summary_signal_within_range">● Mantener — dentro del rango 8–12</string>
-    <string name="session_range_hint_decrease">▼ bajar peso</string>
-    <string name="session_range_hint_increase">▲ subida</string>
-    <string name="session_range_hint_add_weight">▲ añadir peso extra</string>
     <string name="session_range_hint_consolidating">· consolidando %1$d de 4</string>
     <!-- HU-53: progresar es sumar repeticiones -->
     <string name="set_notice_twelve_reps">12 repeticiones</string>
@@ -695,6 +684,16 @@ Retíralo de esas rutinas primero.</string>
     <string name="classification_maintenance">Mantenimiento</string>
     <string name="classification_regression">Regresión</string>
     <string name="classification_no_history">Sin historial</string>
+    <!-- HU-54: corregir el peso en el momento. Ningún texto sugiere un peso ni un incremento. -->
+    <string name="set_notice_lower_next">No llegaste a 8 repeticiones: este peso es demasiado alto. Baja
+        el peso para la siguiente serie</string>
+    <string name="raise_indication">▲ Es momento de subir el peso — tú eliges cuánto</string>
+    <string name="raise_indication_ballast">▲ Es momento de agregar lastre — tú eliges cuánto</string>
+    <string name="error_raise_required">Ya dominaste %1$s: sube el peso para registrar esta serie</string>
+    <string name="error_ballast_required">Ya dominas tu peso corporal: agrega lastre con «Peso Añadido»
+        para registrar esta serie</string>
+    <string name="error_lower_required">Baja el peso: en la primera serie no llegaste a 8 repeticiones
+        con %1$s</string>
     <string name="import_backup_no_movement_category">Este respaldo se generó con una versión
         anterior de la aplicación y no registra la categoría de movimiento de los ejercicios y
         de las rutinas. La categoría es una decisión, no un cálculo, así que no se puede

@@ -28,7 +28,7 @@ class GetSessionPreviewUseCaseTest {
                 isBodyweight = false,
                 isIsometric = false,
                 isToTechnicalFailure = false,
-                prescribedLoadKg = 60.0,
+                lastWeightKg = 60.0,
                 muscleGroup = "Cuádriceps",
             ),
         )

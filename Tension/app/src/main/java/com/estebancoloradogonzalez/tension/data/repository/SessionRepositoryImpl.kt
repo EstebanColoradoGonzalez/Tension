@@ -10,6 +10,7 @@ import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseOneRmDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseProgressionDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseSetDao
+import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseSetData
 import com.estebancoloradogonzalez.tension.data.local.dao.PlanAssignmentDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ProfileDao
 import com.estebancoloradogonzalez.tension.data.local.dao.RotationStateDao
@@ -62,6 +63,7 @@ import com.estebancoloradogonzalez.tension.domain.model.SessionExerciseDetail
 import com.estebancoloradogonzalez.tension.domain.model.SessionHistoryItem
 import com.estebancoloradogonzalez.tension.domain.model.SessionPreviewExercise
 import com.estebancoloradogonzalez.tension.domain.model.SetData
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.TodaySession
 import com.estebancoloradogonzalez.tension.domain.model.UpcomingSession
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
@@ -77,7 +79,6 @@ import com.estebancoloradogonzalez.tension.domain.rules.DailyRoutineRule
 import com.estebancoloradogonzalez.tension.domain.rules.DayResolutionRule
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
 import com.estebancoloradogonzalez.tension.domain.rules.HypertrophyRangeRule
-import com.estebancoloradogonzalez.tension.domain.rules.LoadIncrementResolver
 import com.estebancoloradogonzalez.tension.domain.rules.MovementCategoryRule
 import com.estebancoloradogonzalez.tension.domain.rules.NextTrainingDayRule
 import com.estebancoloradogonzalez.tension.domain.rules.OneRmRule
@@ -86,15 +87,19 @@ import com.estebancoloradogonzalez.tension.domain.rules.PrefilledLoadRule
 import com.estebancoloradogonzalez.tension.domain.rules.ProgressionClassificationRule
 import com.estebancoloradogonzalez.tension.domain.rules.ProgressionConsolidationRule
 import com.estebancoloradogonzalez.tension.domain.rules.ProgressionRateRule
-import com.estebancoloradogonzalez.tension.domain.rules.RangeReading
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSet
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
 import com.estebancoloradogonzalez.tension.domain.rules.SessionAdjustmentRule
-import com.estebancoloradogonzalez.tension.domain.rules.SessionRangeReading
+import com.estebancoloradogonzalez.tension.domain.rules.SessionSet
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import com.estebancoloradogonzalez.tension.domain.rules.TonnageRule
+import com.estebancoloradogonzalez.tension.domain.rules.WeightCorrectionRule
 import com.estebancoloradogonzalez.tension.domain.rules.WithdrawalVerdict
 import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -103,10 +108,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
-import javax.inject.Inject
 
 @Suppress("TooManyFunctions", "LargeClass")
 class SessionRepositoryImpl @Inject constructor(
@@ -385,6 +386,7 @@ class SessionRepositoryImpl @Inject constructor(
     override fun getSessionExercises(sessionId: Long): Flow<List<SessionExerciseDetail>> {
         return sessionExerciseDao.getBySessionIdWithDetails(sessionId).map { list ->
             list.map { detail ->
+                val shown = displayedPairInSession(sessionId, detail)
                 val isPending = detail.pendingSelection == 1
                 val status = when {
                     isPending -> ExerciseSessionStatus.NOT_STARTED
@@ -403,7 +405,7 @@ class SessionRepositoryImpl @Inject constructor(
                     isBodyweight = detail.isBodyweight == 1,
                     isIsometric = detail.isIsometric == 1,
                     isToTechnicalFailure = detail.isToTechnicalFailure == 1,
-                    prescribedLoadKg = detail.prescribedLoadKg,
+                    lastWeightKg = shown.lastWeightKg,
                     completedSets = detail.completedSets,
                     status = status,
                     muscleGroup = detail.muscleGroup,
@@ -412,33 +414,90 @@ class SessionRepositoryImpl @Inject constructor(
                     slot = detail.slot,
                     hasAlternatives = detail.alternativesInSlot > 1,
                     isExtra = detail.isExtra == 1,
-                    rangeSignal = carriedRangeSignal(detail),
+                    rangeSignal = shown.rangeSignal,
                     canCorrectLastSet = detail.ownsCorrectableSet == 1,
                 )
             }
         }
     }
 
+    /** What an exercise shows next to its name: the weight and the indication of one pair. */
+    private data class DisplayedPair(
+        val lastWeightKg: Double?,
+        val rangeSignal: RangeSignal?,
+    )
+
     /**
-     * Signal the pair that governs the proposed load carries into this session (CA-46.02,
-     * CA-46.04). Isometric and technical-failure exercises have none: they are outside the
-     * 8–12 range (CA-53.17). Neither does a pair without external load that does not admit
-     * «Peso Añadido»: there is no weight to propose (CA-46.15).
+     * The pair an exercise of the session in course shows (HU-54, CA-54.07): the one the set
+     * form would preselect, with the weight the form would prefill. Showing the highest
+     * proposed load across implements — as the list did — is what made the list and the form
+     * disagree.
      */
-    private fun carriedRangeSignal(detail: SessionExerciseWithDetails): RangeSignal? {
-        if (detail.isIsometric == 1 || detail.isToTechnicalFailure == 1) return null
-        val hasExternalLoad = ExternalLoadRule.isCaptureEnabled(
-            isBodyweight = detail.isBodyweight == 1,
-            isIsometric = false,
-            equipmentName = detail.rangeEquipmentName,
+    private suspend fun displayedPairInSession(
+        sessionId: Long,
+        detail: SessionExerciseWithDetails,
+    ): DisplayedPair {
+        val exerciseId = detail.exerciseId ?: return DisplayedPair(null, null)
+        val profile = pairLoadProfile(exerciseId, detail.isBodyweight == 1, detail.isIsometric == 1)
+        val equipmentTypeId = resolveEquipmentPreselection(
+            sessionExerciseId = detail.sessionExerciseId,
+            sessionId = sessionId,
+            exerciseId = exerciseId,
+            equipmentOptions = profile.options,
+        ).first
+        return displayedPair(
+            exerciseId = exerciseId,
+            equipmentTypeId = equipmentTypeId,
+            inRange = detail.isIsometric == 0 && detail.isToTechnicalFailure == 0,
+            profile = profile,
+            sessionExerciseId = detail.sessionExerciseId,
+            sessionSets = exerciseSetDao.getSetsForSessionExercise(detail.sessionExerciseId)
+                .map { it.toSessionSet() },
+            currentSessionId = sessionId,
         )
-        if (!hasExternalLoad && !detail.admitsAddedWeight) return null
-        return HypertrophyRangeRule.carriedSignal(
-            lastReading = RangeReading.fromCode(detail.rangeReading),
-            streak = ConsolidationStreak(count = detail.topRangeStreak, weightKg = null),
+    }
+
+    /**
+     * Weight and indication of one pair (HU-54).
+     *
+     * The weight is the last one registered with the pair ([PrefilledLoadRule]); a pair without
+     * external load has none to show. The indication is the raise **still** pending — one
+     * fulfilled in the session in course no longer shows (CA-54.01, QA-06) — or «consolidando
+     * n de 4». Isometric and technical-failure exercises have none: they are outside the 8–12
+     * range (CA-54.16). Neither has a pair that cannot earn a raise (CA-54.12).
+     */
+    @Suppress("LongParameterList")
+    private suspend fun displayedPair(
+        exerciseId: Long,
+        equipmentTypeId: Long,
+        inRange: Boolean,
+        profile: PairLoadProfile,
+        sessionExerciseId: Long?,
+        sessionSets: List<SessionSet>,
+        currentSessionId: Long,
+    ): DisplayedPair {
+        val hasExternalLoad = profile.hasExternalLoad(equipmentTypeId)
+        val lastWeightKg = if (hasExternalLoad) {
+            lastWeightOfPair(sessionExerciseId, exerciseId, equipmentTypeId, currentSessionId)
+        } else {
+            null
+        }
+        if (!inRange || !profile.canEarnRaise(equipmentTypeId)) return DisplayedPair(lastWeightKg, null)
+
+        val progression = exerciseProgressionDao.getByPair(exerciseId, equipmentTypeId)
+        val signal = HypertrophyRangeRule.carriedSignal(
+            raisePending = WeightCorrectionRule.isRaiseStillPending(
+                raisePending = progression?.raisePending == 1,
+                hasExternalLoad = hasExternalLoad,
+                equipmentTypeId = equipmentTypeId,
+                sessionSets = sessionSets,
+                addedWeightEquipmentTypeId = profile.addedWeightEquipmentTypeId,
+            ),
+            streak = progression?.topRangeStreak ?: 0,
             hasExternalLoad = hasExternalLoad,
-            admitsAddedWeight = detail.admitsAddedWeight,
+            canEarnRaise = true,
         )
+        return DisplayedPair(lastWeightKg, signal)
     }
 
     override fun getRotationState(): Flow<RotationState?> {
@@ -516,56 +575,66 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Aviso de la última serie registrada de este ejercicio en la sesión (CA-46.05). Es el
-     * mismo cálculo que [registerSet] devuelve en el momento de guardar, repetido aquí para
-     * que el formulario de la serie siguiente lo muestre.
+     * Notice of the last registered set of this exercise in the session (CA-46.05). It is the
+     * same computation [registerSet] returns when saving, repeated here so the form of the next
+     * set shows it: after a set 1 under 8, the form of set 2 opens with the warning visible
+     * (CA-54.04). It is derived from the persisted sets, so correcting set 1 makes it appear or
+     * disappear (CA-54.11).
      */
     private suspend fun previousSetNotice(
         info: SetExerciseInfo,
         sessionExerciseId: Long,
     ): SetRangeNotice? {
-        val lastSet = exerciseSetDao.getSetsForSessionExercise(sessionExerciseId).lastOrNull()
-            ?: return null
-        val profile = pairLoadProfile(info.exerciseId, info.isBodyweight == 1, info.isIsometric == 1)
+        val sets = exerciseSetDao.getSetsForSessionExercise(sessionExerciseId)
+        val lastSet = sets.lastOrNull() ?: return null
         return rangeNotice(
             info = info,
             equipmentTypeId = lastSet.equipmentTypeId,
             weightKg = lastSet.weightKg,
             reps = lastSet.reps,
-            hasExternalLoad = profile.hasExternalLoad(lastSet.equipmentTypeId),
-            admitsAddedWeight = profile.admitsAddedWeight,
+            sessionSets = sets.map { it.toSessionSet() },
+            profile = pairLoadProfile(info.exerciseId, info.isBodyweight == 1, info.isIsometric == 1),
         )
     }
 
     /**
-     * Live notice of a set (CA-53.14). Nothing for isometric or technical-failure exercises,
-     * which are outside the 8–12 range (CA-53.17). The streak read is the pair's **before** this
-     * session, and the previous working weight is the last set of its most recent closed
-     * session (RN-2): the session in progress does not count yet.
+     * Live notice of a set (CA-53.14, CA-54.04, CA-54.09). Nothing for isometric or
+     * technical-failure exercises, which are outside the 8–12 range (CA-53.17). [sessionSets]
+     * are the sets of the session exercise up to and including this one: the first of them is
+     * set 1 of the session, and those of the pair tell whether this set completes the session.
+     * The streak read is the pair's **before** this session, and the previous working weight is
+     * the last set of its most recent closed session (RN-2).
      */
+    @Suppress("LongParameterList")
     private suspend fun rangeNotice(
         info: SetExerciseInfo,
         equipmentTypeId: Long,
         weightKg: Double,
         reps: Int,
-        hasExternalLoad: Boolean,
-        admitsAddedWeight: Boolean,
+        sessionSets: List<SessionSet>,
+        profile: PairLoadProfile,
     ): SetRangeNotice? {
         if (info.isIsometric == 1 || info.isToTechnicalFailure == 1) return null
         val progression = exerciseProgressionDao.getByPair(info.exerciseId, equipmentTypeId)
         val previousWorkingWeightKg = exerciseSetDao
             .getLastHistoricalSetsForPair(info.exerciseId, equipmentTypeId, info.sessionId)
             .lastOrNull()?.weightKg
+        val hasExternalLoad = profile.hasExternalLoad(equipmentTypeId)
         return HypertrophyRangeRule.setNotice(
             reps = reps,
             weightKg = weightKg,
+            isFirstSetOfSession = sessionSets.size == 1,
+            sessionPairSets = sessionSets
+                .filter { it.equipmentTypeId == equipmentTypeId }
+                .map { RangeSet(it.weightKg, it.reps) },
+            plannedSets = info.totalSets,
             previousWorkingWeightKg = previousWorkingWeightKg,
             streak = ConsolidationStreak(
                 count = progression?.topRangeStreak ?: 0,
                 weightKg = progression?.topRangeWeightKg,
             ),
             hasExternalLoad = hasExternalLoad,
-            admitsAddedWeight = admitsAddedWeight,
+            canEarnRaise = profile.canEarnRaise(equipmentTypeId),
         )
     }
 
@@ -596,16 +665,29 @@ class SessionRepositoryImpl @Inject constructor(
         sessionId: Long,
         exerciseId: Long,
         equipmentOptions: List<EquipmentType>,
+    ): Pair<Long, PreselectionOrigin> = preselectEquipment(
+        lastInSession = exerciseSetDao.getLastEquipmentTypeIdInSessionExercise(sessionExerciseId),
+        planSuggestion = planAssignmentDao.getSuggestedEquipmentForSession(sessionId, exerciseId),
+        exerciseId = exerciseId,
+        equipmentOptions = equipmentOptions,
+    )
+
+    /**
+     * The three levels of [resolveEquipmentPreselection] over candidates already read. The
+     * preview uses it too, without a session (HU-54): there is no last implement in the
+     * session, and the plan's suggestion is the one of the slot it lists.
+     */
+    private suspend fun preselectEquipment(
+        lastInSession: Long?,
+        planSuggestion: Long?,
+        exerciseId: Long,
+        equipmentOptions: List<EquipmentType>,
     ): Pair<Long, PreselectionOrigin> {
         fun Long?.admitted(): Long? =
             this?.takeIf { candidate -> equipmentOptions.any { it.id == candidate } }
 
-        exerciseSetDao.getLastEquipmentTypeIdInSessionExercise(sessionExerciseId).admitted()
-            ?.let { return it to PreselectionOrigin.LAST_USED }
-
-        planAssignmentDao.getSuggestedEquipmentForSession(sessionId, exerciseId).admitted()
-            ?.let { return it to PreselectionOrigin.PLAN_SUGGESTION }
-
+        lastInSession.admitted()?.let { return it to PreselectionOrigin.LAST_USED }
+        planSuggestion.admitted()?.let { return it to PreselectionOrigin.PLAN_SUGGESTION }
         exerciseSetDao.getLastEquipmentTypeIdForExercise(exerciseId).admitted()
             ?.let { return it to PreselectionOrigin.LAST_USED }
 
@@ -623,12 +705,36 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
+     * The last weight registered with the pair (HU-54, CA-54.07): the one the set form prefills
+     * and the one the session list and the preview show, so the three cannot disagree. Memory of
+     * the last handled weight, resolved on the exercise actually executed and on the implement
+     * actually selected: swapping a slot for its alternative must not inherit the primary's
+     * history, and swapping the implement must not inherit the other implement's weight.
+     * Without [sessionExerciseId] — the preview — only the closed sessions count.
+     */
+    private suspend fun lastWeightOfPair(
+        sessionExerciseId: Long?,
+        exerciseId: Long,
+        equipmentTypeId: Long,
+        currentSessionId: Long,
+    ): Double? = PrefilledLoadRule.resolve(
+        lastWeightInSessionKg = sessionExerciseId?.let {
+            exerciseSetDao.getLastWeightForPairInSessionExercise(it, equipmentTypeId)
+        },
+        lastWeightInPreviousSessionKg = exerciseSetDao.getLastWeightForPairInPreviousSession(
+            exerciseId,
+            equipmentTypeId,
+            currentSessionId,
+        ),
+    )
+
+    /**
      * Resolves the prefilled weight and the capture unit **for one pair** (CA-40.03).
      *
-     * The precedence is the one that has always governed the field — prescription while it
-     * is still active, previous set in this session, last set in the pair's most recent
-     * closed session, empty — but every one of its terms is now resolved over
-     * `(exercise, equipment)`. A pair with no history leaves the field empty: the weight of
+     * The precedence is [PrefilledLoadRule]'s — previous set in this session, last set in the
+     * pair's most recent closed session, empty —, every term resolved over
+     * `(exercise, equipment)`. Since HU-54 no proposed load comes first: the field shows the
+     * last weight registered (CA-54.07). A pair with no history leaves the field empty: the weight of
      * another implement is never inherited, because it is the weight of a different thing.
      */
     private suspend fun resolvePrefilledLoad(
@@ -650,28 +756,9 @@ class SessionRepositoryImpl @Inject constructor(
             return PrefilledLoad(weightKg = 0.0, captureUnit = WeightUnit.KG)
         }
 
-        // Memory of the last handled weight, resolved on the exercise actually executed and
-        // on the implement actually selected: swapping a slot for its alternative must not
-        // inherit the primary's history, and swapping the implement must not inherit the
-        // other implement's weight.
-        val lastWeightInSessionKg = exerciseSetDao
-            .getLastWeightForPairInSessionExercise(sessionExerciseId, equipmentTypeId)
-        val lastWeightInPreviousSessionKg = exerciseSetDao
-            .getLastWeightForPairInPreviousSession(
-                info.exerciseId,
-                equipmentTypeId,
-                info.sessionId,
-            )
-
-        val progression = exerciseProgressionDao.getByPair(info.exerciseId, equipmentTypeId)
-
-        // No percentage of a previous weight ever reaches the field (CA-51.04): the
-        // precedence of HU-31 is the only source.
-        val weightKg = PrefilledLoadRule.resolve(
-            prescribedLoadKg = progression?.prescribedLoadKg,
-            lastWeightInSessionKg = lastWeightInSessionKg,
-            lastWeightInPreviousSessionKg = lastWeightInPreviousSessionKg,
-        )
+        // No percentage of a previous weight (CA-51.04) and no proposed raise (CA-54.02) ever
+        // reaches the field: the last weight registered is the only source.
+        val weightKg = lastWeightOfPair(sessionExerciseId, info.exerciseId, equipmentTypeId, info.sessionId)
 
         val captureUnit = WeightUnit.fromCode(
             exerciseSetDao.getLastCaptureUnitForPair(info.exerciseId, equipmentTypeId),
@@ -687,7 +774,7 @@ class SessionRepositoryImpl @Inject constructor(
         rir: Int,
         captureUnit: WeightUnit,
         equipmentTypeId: Long,
-    ): SetRangeNotice? {
+    ): SetSaveResult {
         return database.withTransaction {
             val nextSetNumber = exerciseSetDao.getNextSetNumber(sessionExerciseId)
             val info = sessionExerciseDao.getExerciseInfoForSet(sessionExerciseId)
@@ -713,6 +800,25 @@ class SessionRepositoryImpl @Inject constructor(
             )
             val persistedUnit = if (hasExternalLoad) captureUnit else WeightUnit.KG
             val persistedWeightKg = if (hasExternalLoad) weightKg else 0.0
+
+            // The two weight restrictions of HU-54 are read here, inside the transaction that
+            // would write, against the sets already persisted: nothing between the check and
+            // the write can change what set 1 was or whether the raise is still pending. A
+            // rejected set writes nothing at all.
+            val earlierSets = exerciseSetDao.getSetsForSessionExercise(sessionExerciseId)
+                .map { it.toSessionSet() }
+            val profile = pairLoadProfile(info.exerciseId, info.isBodyweight == 1, info.isIsometric == 1)
+            val progression = exerciseProgressionDao.getByPair(info.exerciseId, equipmentTypeId)
+            WeightCorrectionRule.check(
+                inRange = info.isIsometric == 0 && info.isToTechnicalFailure == 0,
+                weightKg = persistedWeightKg,
+                equipmentTypeId = equipmentTypeId,
+                hasExternalLoad = hasExternalLoad,
+                earlierSets = earlierSets,
+                raisePending = progression?.raisePending == 1,
+                masteredWeightKg = progression?.masteredWeightKg,
+                addedWeightEquipmentTypeId = profile.addedWeightEquipmentTypeId,
+            )?.let { return@withTransaction SetSaveResult.Rejected(it) }
 
             exerciseSetDao.insert(
                 ExerciseSetEntity(
@@ -752,18 +858,15 @@ class SessionRepositoryImpl @Inject constructor(
             // El aviso se calcula sobre el peso **persistido**, igual que el 1RM: es el dato
             // que queda en la fila. Leerlo aquí, y no en un paso posterior, lo ata a la serie
             // que se acaba de escribir.
-            rangeNotice(
+            val notice = rangeNotice(
                 info = info,
                 equipmentTypeId = equipmentTypeId,
                 weightKg = persistedWeightKg,
                 reps = reps,
-                hasExternalLoad = hasExternalLoad,
-                admitsAddedWeight = pairLoadProfile(
-                    info.exerciseId,
-                    info.isBodyweight == 1,
-                    info.isIsometric == 1,
-                ).admitsAddedWeight,
+                sessionSets = earlierSets + SessionSet(equipmentTypeId, persistedWeightKg, reps),
+                profile = profile,
             )
+            SetSaveResult.Saved(notice)
         }
     }
 
@@ -777,8 +880,8 @@ class SessionRepositoryImpl @Inject constructor(
         reps: Int,
         rir: Int,
         captureUnit: WeightUnit,
-    ) {
-        database.withTransaction {
+    ): SetSaveResult {
+        return database.withTransaction {
             // The window is re-read here, inside the transaction that writes (CA-47.07,
             // CA-47.08). A form opened before another set was registered, or before the
             // session was closed, no longer points at the window and must write nothing.
@@ -798,6 +901,24 @@ class SessionRepositoryImpl @Inject constructor(
             val persistedUnit = if (hasExternalLoad) captureUnit else WeightUnit.KG
             val persistedWeightKg = if (hasExternalLoad) weightKg else 0.0
 
+            // Correcting does not dodge the weight restrictions (HU-54, CA-54.11). The window
+            // is the last set of the session, so it is also the last of its session exercise:
+            // the sets before it are the ones a registration would have seen.
+            val profile = pairLoadProfile(window.exerciseId, window.isBodyweight == 1, window.isIsometric == 1)
+            val progression = exerciseProgressionDao.getByPair(window.exerciseId, window.equipmentTypeId)
+            WeightCorrectionRule.check(
+                inRange = window.isIsometric == 0 && window.isToTechnicalFailure == 0,
+                weightKg = persistedWeightKg,
+                equipmentTypeId = window.equipmentTypeId,
+                hasExternalLoad = hasExternalLoad,
+                earlierSets = exerciseSetDao.getSetsForSessionExercise(sessionExerciseId)
+                    .dropLast(1)
+                    .map { it.toSessionSet() },
+                raisePending = progression?.raisePending == 1,
+                masteredWeightKg = progression?.masteredWeightKg,
+                addedWeightEquipmentTypeId = profile.addedWeightEquipmentTypeId,
+            )?.let { return@withTransaction SetSaveResult.Rejected(it) }
+
             exerciseSetDao.updateValues(
                 setId = setId,
                 weightKg = persistedWeightKg,
@@ -812,6 +933,7 @@ class SessionRepositoryImpl @Inject constructor(
             // with the corrected value and over their real load (HU-49), so it ends up as if
             // the mistake had never existed: it may go down, go up or disappear (CA-47.11).
             oneRmRecordWriter.rebuildPair(window.exerciseId, window.equipmentTypeId)
+            SetSaveResult.Saved()
         }
     }
 
@@ -1112,6 +1234,7 @@ class SessionRepositoryImpl @Inject constructor(
             // Isometric and technical-failure exercises stay out and keep their classification
             // (CA-53.17).
             val inRange = !isIsometric && exercise.isToTechnicalFailure == 0
+            val sessionSets = currentSetDtos.map { it.toSessionSet() }
 
             for (equipmentTypeId in equipmentIdsInSession) {
                 val pairSets = currentSetDtos.filter { it.equipmentTypeId == equipmentTypeId }
@@ -1136,6 +1259,12 @@ class SessionRepositoryImpl @Inject constructor(
                         previousStreak = currentProgression
                             ?.let { ConsolidationStreak(it.topRangeStreak, it.topRangeWeightKg) }
                             ?: ConsolidationStreak.NONE,
+                        // Lowering the weight in the moment never punishes (CA-54.06).
+                        weightLowered = WeightCorrectionRule.appliedLowering(
+                            sessionSets = sessionSets,
+                            equipmentTypeId = equipmentTypeId,
+                            hasExternalLoad = hasExternalLoad,
+                        ),
                     )
                 } else {
                     null
@@ -1170,48 +1299,58 @@ class SessionRepositoryImpl @Inject constructor(
                         plateauThreshold = effectivePlateauThreshold,
                     )
 
-                val signal = range?.let {
-                    HypertrophyRangeRule.sessionSignal(
-                        reading = it.rangeReading,
-                        streak = it.streak,
+                // The raise indication (CA-54.01). A pending raise fulfilled in this session is
+                // cleared; on a pair without external load fulfilling it — adding ballast —
+                // also restarts its streak (CA-54.12). Otherwise reaching 4 de 4 on a pair that
+                // can earn it sets it, with the weight just mastered; and it stays set while it
+                // is not fulfilled, whatever later sessions read.
+                val fulfilled = currentProgression.raisePending == 1 &&
+                    !WeightCorrectionRule.isRaiseStillPending(
+                        raisePending = true,
                         hasExternalLoad = hasExternalLoad,
-                        admitsAddedWeight = loadProfile.admitsAddedWeight,
+                        equipmentTypeId = equipmentTypeId,
+                        sessionSets = sessionSets,
+                        addedWeightEquipmentTypeId = loadProfile.addedWeightEquipmentTypeId,
                     )
-                }
-                val prescribedLoadKg = if (range == null || signal == null || !hasExternalLoad) {
-                    null
-                } else {
-                    prescribeLoad(range, signal, exercise.muscleGroup)
-                }
+                val streak = if (fulfilled && !hasExternalLoad) ConsolidationStreak.NONE else range?.streak
+                val raisesNow = !fulfilled &&
+                    streak != null &&
+                    streak.count >= HypertrophyRangeRule.SESSIONS_TO_INCREASE &&
+                    loadProfile.canEarnRaise(equipmentTypeId)
 
                 exerciseProgressionDao.update(
                     currentProgression.copy(
                         status = newStatus,
                         sessionsWithoutProgression = newCounter,
-                        prescribedLoadKg = prescribedLoadKg,
-                        topRangeStreak = range?.streak?.count ?: currentProgression.topRangeStreak,
-                        topRangeWeightKg = if (range != null) {
-                            range.streak.weightKg
+                        topRangeStreak = streak?.count ?: currentProgression.topRangeStreak,
+                        topRangeWeightKg = if (streak != null) {
+                            streak.weightKg
                         } else {
                             currentProgression.topRangeWeightKg
                         },
-                        lastRangeReading = range?.rangeReading?.name
-                            ?: currentProgression.lastRangeReading,
+                        raisePending = when {
+                            raisesNow -> 1
+                            fulfilled -> 0
+                            else -> currentProgression.raisePending
+                        },
+                        masteredWeightKg = if (raisesNow) {
+                            range?.workingWeightKg
+                        } else {
+                            currentProgression.masteredWeightKg
+                        },
                     ),
                 )
 
                 // The pair's classification is persisted apart from the consolidated one: it is
-                // what the post-session summary and the history show per implement. The streak,
-                // the reading and the raise of this close travel with it for the same reason as
-                // the load: it is a faithful record, not a value later sessions may move.
+                // what the post-session summary and the history show per implement. The streak
+                // and the raise of this close travel with it: it is a faithful record, not a
+                // value later sessions may move.
                 sessionExerciseProgressionDao.upsert(
                     SessionExerciseProgressionEntity(
                         sessionExerciseId = exercise.sessionExerciseId,
                         equipmentTypeId = equipmentTypeId,
                         progressionClassification = classification?.name,
-                        prescribedLoadKg = prescribedLoadKg,
-                        rangeReading = range?.rangeReading?.name,
-                        topRangeStreak = range?.streak?.count,
+                        topRangeStreak = streak?.count,
                         weightRaised = if (range?.weightRaised == true) 1 else 0,
                     ),
                 )
@@ -1225,6 +1364,8 @@ class SessionRepositoryImpl @Inject constructor(
                     ),
                 )
             }
+
+            fulfilBallastRaise(exercise.exerciseId, equipmentIdsInSession, sessionSets, loadProfile)
 
             // `session_exercise.progression_classification` guarda la lectura **consolidada**
             // del ejercicio (CA-40.04). Es lo que consumen la tasa de progresión, los KPIs
@@ -1294,23 +1435,29 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Load proposed for the pair's next session.
-     *
-     * Only the raise moves it: working weight + the usual increment (CA-53.04, intermediate
-     * state until HU-54). With any other signal the proposal **is the working weight**, not an
-     * earlier raise that was never reached: keeping it alive would make the prefill keep
-     * offering a higher weight after a «Bajar peso» or a «Peso ajustado». If the executant does
-     * not raise and consolidates again, the streak stays at 4 de 4 and the raise is proposed
-     * again.
+     * A set with «Peso Añadido» fulfils the raise of the pairs **without external load** of the
+     * exercise (CA-54.12), also those not trained in the session — that is the whole point:
+     * the raise was to stop training them without ballast. Their streak goes back to 0. The
+     * pairs trained in the session were already settled in the loop of [evaluateProgression].
      */
-    private fun prescribeLoad(
-        range: SessionRangeReading,
-        signal: RangeSignal,
-        muscleGroup: String?,
-    ): Double = if (signal is RangeSignal.Increase) {
-        range.workingWeightKg + LoadIncrementResolver.resolve(muscleGroup)
-    } else {
-        range.workingWeightKg
+    private suspend fun fulfilBallastRaise(
+        exerciseId: Long,
+        trainedEquipmentIds: List<Long>,
+        sessionSets: List<SessionSet>,
+        loadProfile: PairLoadProfile,
+    ) {
+        if (!WeightCorrectionRule.ballastAdded(sessionSets, loadProfile.addedWeightEquipmentTypeId)) return
+        exerciseProgressionDao.getAllByExercise(exerciseId)
+            .filter {
+                it.raisePending == 1 &&
+                    it.equipmentTypeId !in trainedEquipmentIds &&
+                    !loadProfile.hasExternalLoad(it.equipmentTypeId)
+            }
+            .forEach {
+                exerciseProgressionDao.update(
+                    it.copy(raisePending = 0, topRangeStreak = 0, topRangeWeightKg = null),
+                )
+            }
     }
 
     /**
@@ -1320,16 +1467,30 @@ class SessionRepositoryImpl @Inject constructor(
      * entrena con su cuerpo.
      */
     private class PairLoadProfile(
-        private val equipmentNamesById: Map<Long, String>,
+        /** The implements the exercise admits, in catalog order. */
+        val options: List<EquipmentType>,
         private val isBodyweight: Boolean,
         private val isIsometric: Boolean,
     ) {
+        private val equipmentNamesById = options.associate { it.id to it.name }
+
+        /** «Peso Añadido», when the exercise admits it. */
+        val addedWeightEquipmentTypeId: Long? =
+            options.firstOrNull { it.name == ExternalLoadRule.PESO_ANADIDO }?.id
+
         val admitsAddedWeight: Boolean
-            get() = ExternalLoadRule.PESO_ANADIDO in equipmentNamesById.values
+            get() = addedWeightEquipmentTypeId != null
 
         fun hasExternalLoad(equipmentTypeId: Long): Boolean = ExternalLoadRule.isCaptureEnabled(
             isBodyweight = isBodyweight,
             isIsometric = isIsometric,
+            equipmentName = equipmentNamesById[equipmentTypeId],
+        )
+
+        /** Whether the pair can earn the raise indication (HU-54, CA-54.12). */
+        fun canEarnRaise(equipmentTypeId: Long): Boolean = ExternalLoadRule.canEarnRaise(
+            hasExternalLoad = hasExternalLoad(equipmentTypeId),
+            admitsAddedWeight = admitsAddedWeight,
             equipmentName = equipmentNamesById[equipmentTypeId],
         )
     }
@@ -1340,9 +1501,12 @@ class SessionRepositoryImpl @Inject constructor(
         isIsometric: Boolean,
     ): PairLoadProfile {
         val admittedIds = exerciseDao.getEquipmentIdsByExercise(exerciseId).first()
-        val names = equipmentTypeDao.getByIds(admittedIds).first().associate { it.id to it.name }
-        return PairLoadProfile(names, isBodyweight, isIsometric)
+        val options = equipmentTypeDao.getByIds(admittedIds).first()
+            .map { EquipmentType(id = it.id, name = it.name) }
+        return PairLoadProfile(options, isBodyweight, isIsometric)
     }
+
+    private fun ExerciseSetData.toSessionSet() = SessionSet(equipmentTypeId, weightKg, reps)
 
     override suspend fun getSessionSummaryData(sessionId: Long): SessionSummaryData {
         val info = sessionSummaryInfo(sessionId)
@@ -1782,6 +1946,24 @@ class SessionRepositoryImpl @Inject constructor(
             // (the primary exercise: lowest sort_order). dtos are already ORDER BY sort_order ASC,
             // so groupBy preserves that order and first() picks the primary.
             dtos.groupBy { it.slot }.values.map { slotDtos -> slotDtos.first() }.map { dto ->
+                // The pair the set form would preselect at the start of the session: the plan's
+                // suggestion, else the last implement used (HU-54, CA-54.07).
+                val profile = pairLoadProfile(dto.exerciseId, dto.isBodyweight == 1, dto.isIsometric == 1)
+                val equipmentTypeId = preselectEquipment(
+                    lastInSession = null,
+                    planSuggestion = dto.suggestedEquipmentTypeId,
+                    exerciseId = dto.exerciseId,
+                    equipmentOptions = profile.options,
+                ).first
+                val shown = displayedPair(
+                    exerciseId = dto.exerciseId,
+                    equipmentTypeId = equipmentTypeId,
+                    inRange = dto.isIsometric == 0 && dto.isToTechnicalFailure == 0,
+                    profile = profile,
+                    sessionExerciseId = null,
+                    sessionSets = emptyList(),
+                    currentSessionId = NO_SESSION_ID,
+                )
                 SessionPreviewExercise(
                     exerciseId = dto.exerciseId,
                     exerciseName = dto.exerciseName,
@@ -1792,8 +1974,9 @@ class SessionRepositoryImpl @Inject constructor(
                     isBodyweight = dto.isBodyweight == 1,
                     isIsometric = dto.isIsometric == 1,
                     isToTechnicalFailure = dto.isToTechnicalFailure == 1,
-                    prescribedLoadKg = dto.prescribedLoadKg,
+                    lastWeightKg = shown.lastWeightKg,
                     muscleGroup = dto.muscleGroup,
+                    rangeSignal = shown.rangeSignal,
                 )
             }
         }
@@ -1801,5 +1984,8 @@ class SessionRepositoryImpl @Inject constructor(
 
     private companion object {
         const val DAYS_PER_WEEK = 7
+
+        /** No session id is 0: the preview reads the pair's history without excluding any. */
+        const val NO_SESSION_ID = 0L
     }
 }

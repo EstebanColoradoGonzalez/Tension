@@ -1,8 +1,8 @@
 package com.estebancoloradogonzalez.tension.ui.session
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,9 +22,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -68,9 +68,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
-import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.MovementCategoryTag
+import com.estebancoloradogonzalez.tension.ui.components.rangeSignalHint
 import com.estebancoloradogonzalez.tension.ui.session.components.AddExerciseSheet
 
 @Composable
@@ -802,7 +802,7 @@ private fun StatusIndicator(color: Color) {
 @Composable
 private fun LoadText(exercise: ExerciseUiItem) {
     val isNoHistory = !exercise.isBodyweight && !exercise.isIsometric &&
-        exercise.prescribedLoadKg == null
+        exercise.lastWeightKg == null
 
     val textColor = if (isNoHistory || exercise.isBodyweight || exercise.isIsometric) {
         MaterialTheme.colorScheme.onSurfaceVariant
@@ -810,29 +810,21 @@ private fun LoadText(exercise: ExerciseUiItem) {
         MaterialTheme.colorScheme.onSurface
     }
 
-    val rangeHint = exercise.rangeSignal?.let { rangeHint(it) }
     Text(
-        text = if (rangeHint != null) "${exercise.loadDisplayText}  $rangeHint" else exercise.loadDisplayText,
+        text = exercise.loadDisplayText,
         style = MaterialTheme.typography.bodyMedium.copy(
             fontStyle = if (isNoHistory) FontStyle.Italic else FontStyle.Normal,
         ),
         color = textColor,
     )
-}
-
-/**
- * Indication next to the proposed weight (HU-46): lower, raise or the consolidation n de 4
- * (CA-46.02, CA-53.03). Always with a symbol, never by color alone (RNF05). Inside the range
- * nothing is said: keeping the weight is what the proposed weight already expresses.
- */
-@Composable
-private fun rangeHint(signal: RangeSignal): String? = when (signal) {
-    is RangeSignal.Decrease -> stringResource(R.string.session_range_hint_decrease)
-    is RangeSignal.Increase -> stringResource(R.string.session_range_hint_increase)
-    is RangeSignal.AddExtraWeight -> stringResource(R.string.session_range_hint_add_weight)
-    is RangeSignal.Consolidating ->
-        stringResource(R.string.session_range_hint_consolidating, signal.streak)
-    is RangeSignal.InRange -> null
+    // The indication of the same pair as the weight, on its own line (HU-54, CA-54.01).
+    exercise.rangeSignal?.let { rangeSignalHint(it) }?.let { hint ->
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

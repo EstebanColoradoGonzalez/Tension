@@ -53,8 +53,6 @@ interface SessionExerciseProgressionDao {
             sep.equipment_type_id AS equipmentTypeId,
             et.name AS equipmentTypeName,
             sep.progression_classification AS classification,
-            sep.prescribed_load_kg AS prescribedLoadKg,
-            sep.range_reading AS rangeReading,
             sep.top_range_streak AS topRangeStreak,
             EXISTS(
                 SELECT 1 FROM exercise_equipment ee2
@@ -128,14 +126,14 @@ data class SessionPairSummaryDto(
     val equipmentTypeId: Long,
     val equipmentTypeName: String,
     val classification: String?,
-    val prescribedLoadKg: Double?,
     val avgWeightKg: Double,
     val totalReps: Int,
     val setCount: Int,
     val previousTotalReps: Int?,
-    /** Reading of this close against the 8–12 range (HU-46). Null when the rule did not apply. */
-    val rangeReading: String? = null,
-    /** Consecutive top-of-range sessions after this close: the «N de 4». */
+    /**
+     * Consolidation streak after this close: the «n de 4» (HU-53). Null when the close did not
+     * read the pair by the 8–12 range — isometric and technical-failure exercises.
+     */
     val topRangeStreak: Int? = null,
     /** Whether the exercise admits «Peso Añadido»: the only way to add load to the body (CA-46.15). */
     val admitsAddedWeight: Boolean = false,

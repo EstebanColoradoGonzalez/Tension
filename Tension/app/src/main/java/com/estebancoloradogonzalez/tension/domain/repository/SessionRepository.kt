@@ -14,9 +14,9 @@ import com.estebancoloradogonzalez.tension.domain.model.SessionDetail
 import com.estebancoloradogonzalez.tension.domain.model.SessionExerciseDetail
 import com.estebancoloradogonzalez.tension.domain.model.SessionHistoryItem
 import com.estebancoloradogonzalez.tension.domain.model.SessionPreviewExercise
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.TodaySession
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
-import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import kotlinx.coroutines.flow.Flow
 
 interface SessionRepository {
@@ -39,9 +39,12 @@ interface SessionRepository {
         equipmentTypeId: Long,
     ): PrefilledLoad?
     /**
-     * Registra la serie y devuelve el aviso en directo que le corresponde (CA-46.05), o
-     * `null` si no hay nada que decir. El aviso es informativo: la serie se persiste tal
-     * como llegó, haya aviso o no.
+     * Registers the set and returns its live notice (CA-46.05), or `null` when there is nothing
+     * to say, inside [SetSaveResult.Saved]. The notice never blocks.
+     *
+     * What does block are the two weight restrictions of HU-54 (`WeightCorrectionRule`): they
+     * are evaluated inside the transaction, before writing, and a set that breaks one is not
+     * persisted at all: [SetSaveResult.Rejected] comes back.
      */
     suspend fun registerSet(
         sessionExerciseId: Long,
@@ -50,7 +53,7 @@ interface SessionRepository {
         rir: Int,
         captureUnit: WeightUnit,
         equipmentTypeId: Long,
-    ): SetRangeNotice?
+    ): SetSaveResult
 
     /**
      * The set inside the correction window, if this session exercise owns it (CA-47.01,
@@ -69,6 +72,9 @@ interface SessionRepository {
      * last set of the session in progress of [sessionExerciseId], it throws
      * [IllegalStateException] and writes nothing. Only weight, unit, repetitions and RIR
      * change; the implement, the set number and the session stay fixed.
+     *
+     * The corrected values meet the same weight restrictions as a registration (HU-54,
+     * CA-54.11): if they break one, nothing is written and [SetSaveResult.Rejected] comes back.
      */
     suspend fun correctSet(
         sessionExerciseId: Long,
@@ -77,7 +83,7 @@ interface SessionRepository {
         reps: Int,
         rir: Int,
         captureUnit: WeightUnit,
-    )
+    ): SetSaveResult
 
     /**
      * Categoría del día: la de la rutina de la sesión (CA-46.09). `null` solo si la sesión no

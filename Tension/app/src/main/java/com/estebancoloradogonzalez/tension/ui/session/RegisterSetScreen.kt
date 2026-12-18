@@ -56,7 +56,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.PreselectionOrigin
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
+import com.estebancoloradogonzalez.tension.domain.rules.SetLoadViolation
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
+import com.estebancoloradogonzalez.tension.domain.util.WeightConverter
 import com.estebancoloradogonzalez.tension.ui.components.CounterText
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.session.components.IsometricChronometer
@@ -439,9 +441,13 @@ private fun WeightField(
     val convertedHint = uiState.convertedWeightKg
         ?.takeIf { uiState.captureUnit == WeightUnit.LB }
 
+    val violationText = uiState.weightViolation?.let { violationText(it, uiState.captureUnit) }
     val supportingText: @Composable (() -> Unit)? = when {
         uiState.weightError != null -> {
             { Text(uiState.weightError, color = MaterialTheme.colorScheme.error) }
+        }
+        violationText != null -> {
+            { Text(violationText, color = MaterialTheme.colorScheme.error) }
         }
         convertedHint != null -> {
             {
@@ -463,7 +469,7 @@ private fun WeightField(
         onValueChange = onValueChange,
         label = { Text(label) },
         trailingIcon = trailingIcon,
-        isError = uiState.weightError != null,
+        isError = uiState.weightError != null || violationText != null,
         supportingText = supportingText,
         enabled = uiState.isWeightEditable,
         singleLine = true,
@@ -598,8 +604,28 @@ private fun setNoticeText(context: Context, notice: SetRangeNotice): String = wh
     is SetRangeNotice.TwelveReps -> notice.sessionNumber?.let {
         context.getString(R.string.set_notice_twelve_reps_counting, it)
     } ?: context.getString(R.string.set_notice_twelve_reps)
-    is SetRangeNotice.IncreaseDue -> context.getString(R.string.set_notice_increase_due)
-    is SetRangeNotice.AddWeightDue -> context.getString(R.string.set_notice_add_weight_due)
+    is SetRangeNotice.RaiseDue -> if (notice.addBallast) {
+        context.getString(R.string.raise_indication_ballast)
+    } else {
+        context.getString(R.string.raise_indication)
+    }
+}
+
+/**
+ * Message of a weight restriction (HU-54), next to the weight field: the weight in the capture
+ * unit the form is using, with its rounding (CA-54.10) — «Ya dominaste 44.1 lb: …».
+ */
+@Composable
+private fun violationText(violation: SetLoadViolation, unit: WeightUnit): String = when (violation) {
+    is SetLoadViolation.RaiseRequired -> stringResource(
+        R.string.error_raise_required,
+        WeightConverter.formatForDisplay(violation.masteredWeightKg, unit),
+    )
+    is SetLoadViolation.BallastRequired -> stringResource(R.string.error_ballast_required)
+    is SetLoadViolation.LowerRequired -> stringResource(
+        R.string.error_lower_required,
+        WeightConverter.formatForDisplay(violation.firstSetWeightKg, unit),
+    )
 }
 
 /** What the session shows when the form closes: the correction, the notice, or nothing. */

@@ -358,9 +358,10 @@ private fun formatPairClassification(
 }
 
 /**
- * Signal and, if it has one, its supporting line: «Tú eliges cuánto» under «Bajar peso» —the
- * system does not prescribe the amount (CA-46.02)—. With 4 de 4 the raise has no streak line:
- * the classification already says «Consolidación 4 de 4» (CA-53.04).
+ * Signal of the exercise or the pair. With 4 de 4 the raise has no streak line — the
+ * classification already says «Consolidación 4 de 4» (CA-53.04) — and no number: the
+ * executant chooses how much (HU-54, CA-54.01). There is no «Bajar peso» line any more: the
+ * weight was lowered in the moment (CA-54.06).
  */
 @Composable
 private fun SignalLines(
@@ -374,15 +375,6 @@ private fun SignalLines(
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
-    if (signal is ActionSignal.DecreaseLoad) {
-        Text(
-            text = stringResource(R.string.summary_signal_decrease_detail),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 @Composable
@@ -391,19 +383,13 @@ private fun formatActionSignal(
     classification: ProgressionClassification?,
 ): String {
     return when (signal) {
-        is ActionSignal.DecreaseLoad -> stringResource(R.string.summary_signal_decrease)
-        is ActionSignal.AddExtraWeight -> stringResource(R.string.summary_signal_add_extra_weight)
+        is ActionSignal.AddExtraWeight -> stringResource(R.string.raise_indication_ballast)
         is ActionSignal.Consolidating -> stringResource(
             R.string.summary_signal_consolidating,
             signal.streak.coerceAtMost(HypertrophyRangeRule.SESSIONS_TO_INCREASE),
         )
         is ActionSignal.WithinRange -> stringResource(R.string.summary_signal_within_range)
-        // Ganada por el rango (HU-46) lleva su conteo; sin él es la lectura de siempre.
-        is ActionSignal.IncreaseLoad -> if (signal.streak != null) {
-            stringResource(R.string.summary_signal_increase, "%.1f".format(signal.targetKg))
-        } else {
-            "Sube a %.1f Kg la próxima vez".format(signal.targetKg)
-        }
+        is ActionSignal.IncreaseLoad -> stringResource(R.string.raise_indication)
         // Only outside the 8–12 range: technical-failure exercises (CA-53.17).
         is ActionSignal.ProgressInReps ->
             "Suma repeticiones antes de subir peso"

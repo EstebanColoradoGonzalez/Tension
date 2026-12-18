@@ -1,8 +1,8 @@
 package com.estebancoloradogonzalez.tension.domain.usecase.session
 
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
-import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import com.estebancoloradogonzalez.tension.domain.rules.SetValuesRule
 import javax.inject.Inject
 
@@ -19,8 +19,10 @@ class RegisterSetUseCase @Inject constructor(
      * ballast (CA-39.05). Everything else about the implement is resolved in the
      * repository, which owns the catalog.
      *
-     * Returns the live notice of the set against the 8–12 range (HU-46, CA-46.05), or
-     * `null`. It never blocks the registration nor alters what was registered.
+     * Returns [SetSaveResult.Saved] with the live notice of the set against the 8–12 range
+     * (HU-46, CA-46.05), which never blocks, or [SetSaveResult.Rejected] when the weight breaks
+     * one of the restrictions of HU-54 — the mandatory raise or lowering —, which the
+     * repository evaluates inside the transaction that would write the set.
      */
     suspend operator fun invoke(
         sessionExerciseId: Long,
@@ -30,7 +32,7 @@ class RegisterSetUseCase @Inject constructor(
         captureUnit: WeightUnit = WeightUnit.KG,
         equipmentTypeId: Long,
         equipmentTypeName: String? = null,
-    ): SetRangeNotice? {
+    ): SetSaveResult {
         // Shared with the correction of the last set (CA-47.06): one rule, not two copies.
         SetValuesRule.requireValid(weightKg, reps, rir, equipmentTypeName)
         require(equipmentTypeId > 0) { "Equipment type is required" }

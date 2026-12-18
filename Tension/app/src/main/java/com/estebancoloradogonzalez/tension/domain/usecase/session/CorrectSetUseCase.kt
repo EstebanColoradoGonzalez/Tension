@@ -1,5 +1,6 @@
 package com.estebancoloradogonzalez.tension.domain.usecase.session
 
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.rules.SetValuesRule
@@ -16,7 +17,8 @@ import javax.inject.Inject
  * Whether [setId] is still inside the correction window is **not** decided here: the
  * repository re-evaluates it inside the transaction that writes, as `HU-43` does with the
  * withdrawal verdict. Deciding it out here would leave a gap between the check and the
- * write in which another set could be registered.
+ * write in which another set could be registered. The weight restrictions of HU-54 are
+ * evaluated there too, for the same reason (CA-54.11).
  */
 class CorrectSetUseCase @Inject constructor(
     private val sessionRepository: SessionRepository,
@@ -29,9 +31,9 @@ class CorrectSetUseCase @Inject constructor(
         rir: Int,
         captureUnit: WeightUnit,
         equipmentTypeName: String?,
-    ) {
+    ): SetSaveResult {
         SetValuesRule.requireValid(weightKg, reps, rir, equipmentTypeName)
-        sessionRepository.correctSet(
+        return sessionRepository.correctSet(
             sessionExerciseId = sessionExerciseId,
             setId = setId,
             weightKg = weightKg,

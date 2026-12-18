@@ -121,4 +121,17 @@ class WeightConverterTest {
         assertTrue(WeightConverter.toKg(500.01, WeightUnit.KG) > WeightConverter.MAX_WEIGHT_KG)
         assertTrue(WeightConverter.toKg(1103.0, WeightUnit.LB) > WeightConverter.MAX_WEIGHT_KG)
     }
+
+    // ----- HU-54: the weight of a restriction message (CA-54.10, QA-16) -----
+
+    @Test
+    fun `given a canonical weight, when formatted for a message, then it is in the unit without a useless decimal`() {
+        // Given / When / Then
+        assertEquals("20 kg", WeightConverter.formatForDisplay(20.0, WeightUnit.KG))
+        assertEquals("22.5 kg", WeightConverter.formatForDisplay(22.5, WeightUnit.KG))
+        assertEquals("44.1 lb", WeightConverter.formatForDisplay(20.0, WeightUnit.LB))
+        assertEquals("55.1 lb", WeightConverter.formatForDisplay(25.0, WeightUnit.LB))
+        val sixtyPounds = WeightConverter.toKg(60.0, WeightUnit.LB)
+        assertEquals("60 lb", WeightConverter.formatForDisplay(sixtyPounds, WeightUnit.LB))
+    }
 }

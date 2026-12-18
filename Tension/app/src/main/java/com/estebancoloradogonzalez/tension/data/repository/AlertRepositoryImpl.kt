@@ -23,7 +23,6 @@ import com.estebancoloradogonzalez.tension.domain.rules.AlertNarrativeRule
 import com.estebancoloradogonzalez.tension.domain.rules.AlertThresholdRule
 import com.estebancoloradogonzalez.tension.domain.rules.AvgRirRule
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
-import com.estebancoloradogonzalez.tension.domain.rules.LoadIncrementResolver
 import com.estebancoloradogonzalez.tension.domain.rules.PlateauCausalAnalysisRule
 import com.estebancoloradogonzalez.tension.domain.rules.PlateauThresholdRule
 import com.estebancoloradogonzalez.tension.domain.rules.ProgressionRateRule
@@ -403,7 +402,8 @@ class AlertRepositoryImpl @Inject constructor(
         // The pair that holds the declared plateau is the one stalled the longest: the
         // plateau of the exercise is a conjunction, reached when the last pair crosses the
         // threshold (CA-40.05). Whether it carries external load decides if «lower the
-        // weight» can be proposed at all (CA-53.16).
+        // weight» can be proposed at all (CA-53.16), also on the slow-progression alert
+        // (CA-54.02).
         val stalledPair = alert.exerciseId?.let {
             exerciseProgressionDao.getPairStatesByExercise(it)
                 .maxByOrNull { pair -> pair.sessionsWithoutProgression }
@@ -426,9 +426,6 @@ class AlertRepositoryImpl @Inject constructor(
             isRirLow = alert.type == "RIR_OUT_OF_RANGE" && isRirLowAlert(alert),
         )
 
-        val muscleGroup = alert.exerciseId?.let {
-            sessionExerciseDao.getPrimaryMuscleGroupByExercise(it)
-        }
         return SuggestedActionRule.resolve(context).map { (kind, target) ->
             SuggestedAction(
                 kind = kind,
@@ -436,7 +433,6 @@ class AlertRepositoryImpl @Inject constructor(
                     kind = kind,
                     exerciseName = exercise?.name ?: "",
                     routineName = routineName,
-                    incrementKg = LoadIncrementResolver.resolve(muscleGroup),
                 ),
                 target = target,
             )

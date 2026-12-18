@@ -53,6 +53,7 @@ interface ExerciseSetDao {
             e.name AS exerciseName,
             e.is_bodyweight AS isBodyweight,
             e.is_isometric AS isIsometric,
+            e.is_to_technical_failure AS isToTechnicalFailure,
             es.weight_kg AS weightKg,
             es.reps AS reps,
             es.rir AS rir,
@@ -569,6 +570,8 @@ data class CorrectableSetData(
     val exerciseName: String,
     val isBodyweight: Int,
     val isIsometric: Int,
+    /** Outside the 8–12 range: the weight restrictions of HU-54 do not apply (CA-54.16). */
+    val isToTechnicalFailure: Int = 0,
     val weightKg: Double,
     val reps: Int,
     val rir: Int,

@@ -48,6 +48,7 @@ import androidx.compose.material3.TextButton
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ReassignRoutineDialog
+import com.estebancoloradogonzalez.tension.ui.components.rangeSignalHint
 import com.estebancoloradogonzalez.tension.ui.components.weekDayName
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -268,6 +269,16 @@ private fun PreviewExerciseCard(exercise: PreviewExerciseItem) {
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            // The same indication as the session list, for the same pair (HU-54, CA-54.01).
+            exercise.rangeSignal?.let { rangeSignalHint(it) }?.let { hint ->
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

@@ -1258,6 +1258,13 @@ object Migrations {
      * HU-53 takes it to 29, also without migration: `session_exercise_progression.weight_raised`
      * (`NOT NULL`, default 0) records whether a close raised the pair's working weight, so the
      * tonnage-drop alert can leave that pair out of the comparison (CA-53.11).
+     *
+     * HU-54 takes it to 30, also without migration: `exercise_progression` gains
+     * `raise_pending` (`NOT NULL`, default 0) and `mastered_weight_kg` — the raise indication
+     * stays pending until it is fulfilled (CA-54.01) — and drops `prescribed_load_kg` and
+     * `last_range_reading`; `session_exercise_progression` drops `prescribed_load_kg` and
+     * `range_reading`. No weight is proposed any more and «Bajar peso» is gone (CA-54.02,
+     * CA-54.06).
      */
     const val LAST_MIGRATED_VERSION = 19
 

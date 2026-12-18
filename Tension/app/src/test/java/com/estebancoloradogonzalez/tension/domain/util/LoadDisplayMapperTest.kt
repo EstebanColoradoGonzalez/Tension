@@ -11,7 +11,7 @@ class LoadDisplayMapperTest {
         val result = LoadDisplayMapper.mapLoadDisplay(
             isIsometric = true,
             isBodyweight = false,
-            prescribedLoadKg = null,
+            lastWeightKg = null,
         )
         assertEquals("Isométrico (30\u201345s)", result)
     }
@@ -21,7 +21,7 @@ class LoadDisplayMapperTest {
         val result = LoadDisplayMapper.mapLoadDisplay(
             isIsometric = false,
             isBodyweight = true,
-            prescribedLoadKg = null,
+            lastWeightKg = null,
         )
         assertEquals("Peso corporal", result)
     }
@@ -31,7 +31,7 @@ class LoadDisplayMapperTest {
         val result = LoadDisplayMapper.mapLoadDisplay(
             isIsometric = false,
             isBodyweight = false,
-            prescribedLoadKg = 42.5,
+            lastWeightKg = 42.5,
         )
         assertEquals("42.5 Kg", result)
     }
@@ -41,7 +41,7 @@ class LoadDisplayMapperTest {
         val result = LoadDisplayMapper.mapLoadDisplay(
             isIsometric = false,
             isBodyweight = false,
-            prescribedLoadKg = null,
+            lastWeightKg = null,
         )
         assertEquals("Sin historial \u2014 establecer carga", result)
     }
@@ -63,7 +63,7 @@ class LoadDisplayMapperTest {
             val result = LoadDisplayMapper.mapLoadDisplay(
                 isIsometric = false,
                 isBodyweight = false,
-                prescribedLoadKg = weightKg,
+                lastWeightKg = weightKg,
             )
 
             // Then

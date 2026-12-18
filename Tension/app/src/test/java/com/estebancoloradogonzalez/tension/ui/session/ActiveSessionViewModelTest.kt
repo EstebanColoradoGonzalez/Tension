@@ -104,7 +104,7 @@ class ActiveSessionViewModelTest {
         isBodyweight = false,
         isIsometric = false,
         isToTechnicalFailure = false,
-        prescribedLoadKg = null,
+        lastWeightKg = null,
         completedSets = completedSets,
         status = if (completedSets == 0) {
             ExerciseSessionStatus.NOT_STARTED
@@ -349,14 +349,14 @@ class ActiveSessionViewModelTest {
 
     @Test
     fun `la indicacion de rango acompana al peso propuesto`() = runTest {
-        // CA-46.02
+        // CA-46.02, HU-54 CA-54.01: the pending raise, without a number
         val vm = viewModel(
-            exercises = listOf(detail(1, "Press Militar").copy(rangeSignal = RangeSignal.Decrease)),
+            exercises = listOf(detail(1, "Press Militar").copy(rangeSignal = RangeSignal.Increase(4))),
             adjustment = SessionAdjustment(),
         )
         advanceUntilIdle()
 
-        assertEquals(RangeSignal.Decrease, vm.uiState.value.exercises.single().rangeSignal)
+        assertEquals(RangeSignal.Increase(4), vm.uiState.value.exercises.single().rangeSignal)
     }
 
     // ----- HU-51: no weight is ever a percentage (CA-51.04, QA-07) -----
@@ -366,7 +366,7 @@ class ActiveSessionViewModelTest {
         runTest {
             // Given — Sentadilla Hack · Máquina, last working weight 120 kg
             val vm = viewModel(
-                exercises = listOf(detail(1, "Sentadilla Hack").copy(prescribedLoadKg = 120.0)),
+                exercises = listOf(detail(1, "Sentadilla Hack").copy(lastWeightKg = 120.0)),
                 adjustment = SessionAdjustment(),
             )
 
@@ -383,7 +383,7 @@ class ActiveSessionViewModelTest {
     fun `given a range reading, when listing the session, then the range hint is always shown`() = runTest {
         // Given — CA-51.01: there is no deload session left to hide it
         val vm = viewModel(
-            exercises = listOf(detail(1, "Press Militar").copy(rangeSignal = RangeSignal.Decrease)),
+            exercises = listOf(detail(1, "Press Militar").copy(rangeSignal = RangeSignal.Increase(4))),
             adjustment = SessionAdjustment(),
         )
 
@@ -391,7 +391,7 @@ class ActiveSessionViewModelTest {
         advanceUntilIdle()
 
         // Then
-        assertEquals(RangeSignal.Decrease, vm.uiState.value.exercises.single().rangeSignal)
+        assertEquals(RangeSignal.Increase(4), vm.uiState.value.exercises.single().rangeSignal)
     }
 
     // ----- HU-47: the correction window -----

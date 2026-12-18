@@ -77,7 +77,7 @@ import com.estebancoloradogonzalez.tension.data.local.entity.WeightRecordEntity
         TreeStateEntity::class,
         ExerciseOneRmEntity::class,
     ],
-    version = 29,
+    version = 30,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

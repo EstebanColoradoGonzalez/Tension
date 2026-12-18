@@ -2,10 +2,10 @@ package com.estebancoloradogonzalez.tension.domain.model
 
 sealed interface ActionSignal {
     /**
-     * Raise the load to [targetKg]. Since HU-46 it is earned by [streak] consecutive
-     * top-of-range sessions with the same weight; `null` keeps the legacy reading.
+     * «Es momento de subir el peso — tú eliges cuánto»: earned by [streak] consecutive
+     * consolidation sessions with the same weight. Never with a number (HU-54, CA-54.01).
      */
-    data class IncreaseLoad(val targetKg: Double, val streak: Int? = null) : ActionSignal
+    data class IncreaseLoad(val streak: Int) : ActionSignal
     data object ProgressInReps : ActionSignal
     data class MaintainLoad(val message: String) : ActionSignal
     data class BodyweightSignal(val totalReps: Int, val diff: Int?) : ActionSignal
@@ -13,10 +13,10 @@ sealed interface ActionSignal {
     data object IsometricMastered : ActionSignal
     data object FirstSession : ActionSignal
 
-    /** Below the 8–12 range: lower the weight, by the amount the executant chooses (CA-46.02). */
-    data object DecreaseLoad : ActionSignal
-
-    /** Bodyweight pair that admits «Peso Añadido», after [streak] top sessions (CA-46.15). */
+    /**
+     * «Es momento de agregar lastre — tú eliges cuánto»: a bodyweight pair that admits «Peso
+     * Añadido», after [streak] consolidation sessions (CA-54.12).
+     */
     data class AddExtraWeight(val streak: Int) : ActionSignal
 
     /**

@@ -13,7 +13,11 @@ data class SessionExerciseDetail(
     val isBodyweight: Boolean,
     val isIsometric: Boolean,
     val isToTechnicalFailure: Boolean,
-    val prescribedLoadKg: Double?,
+    /**
+     * Last weight registered with the pair the set form would preselect — the one it would
+     * prefill (HU-54, CA-54.07). Null without history for that pair.
+     */
+    val lastWeightKg: Double?,
     val completedSets: Int,
     val status: ExerciseSessionStatus,
     val muscleGroup: String?,
@@ -24,9 +28,10 @@ data class SessionExerciseDetail(
     /** Añadido por el ejecutante a esta sesión, fuera de la estructura de puestos (HU-43). */
     val isExtra: Boolean = false,
     /**
-     * Lo que el último cierre dijo del peso de este ejercicio, para mostrarlo junto al peso
-     * propuesto (HU-46, CA-46.02, CA-46.04). `null` si nunca se leyó por el rango o si el
-     * ejercicio no tiene señal de peso (isométricos, peso corporal sin «Peso Añadido»).
+     * Indication of the same pair as [lastWeightKg]: the raise still pending and not yet
+     * fulfilled (HU-54, CA-54.01) or «consolidando n de 4» (CA-53.03). `null` when there is
+     * nothing to say or the exercise has no weight signal (isometric, technical failure,
+     * bodyweight without «Peso Añadido»).
      */
     val rangeSignal: RangeSignal? = null,
     /**

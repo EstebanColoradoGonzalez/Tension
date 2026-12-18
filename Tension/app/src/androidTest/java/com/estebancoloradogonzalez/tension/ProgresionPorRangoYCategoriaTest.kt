@@ -7,7 +7,9 @@ import com.estebancoloradogonzalez.tension.data.local.database.TensionDatabase
 import com.estebancoloradogonzalez.tension.data.local.seed.EquipmentCatalog
 import com.estebancoloradogonzalez.tension.data.local.seed.PrepopulateCallback
 import com.estebancoloradogonzalez.tension.data.repository.SessionRepositoryImpl
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
+import com.estebancoloradogonzalez.tension.domain.rules.SetLoadViolation
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
 import kotlinx.coroutines.flow.first
@@ -27,7 +29,8 @@ import org.junit.runner.RunWith
  * La regla vive en `HypertrophyRangeRule` y está cubierta en JVM. Lo que esta prueba vigila
  * es lo que ninguna regla pura alcanza:
  *
- * - que el cierre **persista** el conteo y la prescripción del par;
+ * - that the close **persists** the pair's streak and, since HU-54, the raise indication
+ *   without a number;
  * - que un ejercicio de **3 series** reciba la subida, que es el defecto silencioso que la
  *   historia corrige;
  * - que las consultas filtren por categoría;
@@ -92,19 +95,20 @@ class ProgresionPorRangoYCategoriaTest {
     // ----- CA-46.06, CA-53.03, CA-53.04: 3 sets, 4 consolidations, raise -----
 
     @Test
-    fun given_a_three_set_exercise_when_the_fourth_consolidation_closes_then_the_raise_is_prescribed() = runBlocking {
-        // The plan prescribes 3 sets for «Press de Banca Plano». Since HU-53 the streak needs 12
-        // or more in **every** set, and the first session of the pair does not add (RN-5).
+    fun given_a_three_set_exercise_when_the_fourth_consolidation_closes_then_the_raise_is_pending() = runBlocking {
+        // Since HU-53 the streak needs 12 or more in **every** set, and the first session of the
+        // pair does not add (RN-5).
         cerrarSesion(reps = listOf(12, 12, 10))
         repeat(3) { cerrarSesion(reps = listOf(12, 12, 12)) }
         assertEquals(3L, conteo())
-        assertEquals(60.0, cargaPrescrita(), 0.001)
+        assertEquals(0L, leerLong(sqlPar("raise_pending")))
 
         cerrarSesion(reps = listOf(13, 12, 12))
 
+        // HU-54, CA-54.01: the raise is pending over the mastered 60 kg — and no weight is proposed
         assertEquals(4L, conteo())
-        // 60 kg working weight + the usual increment for the upper body
-        assertEquals(62.5, cargaPrescrita(), 0.001)
+        assertEquals(1L, leerLong(sqlPar("raise_pending")))
+        assertEquals(60.0, leerDouble(sqlPar("mastered_weight_kg"))!!, 0.001)
     }
 
     @Test
@@ -120,24 +124,43 @@ class ProgresionPorRangoYCategoriaTest {
     }
 
     @Test
-    fun given_no_raise_when_consolidating_again_then_the_streak_stays_at_four_and_the_raise_holds() = runBlocking {
-        // QA-06 S5: «Consolidación 4 de 4», never «5 de 4»
+    fun given_a_pending_raise_when_the_first_set_keeps_the_mastered_weight_then_it_is_not_saved() = runBlocking {
+        // HU-54, CA-54.03: from 4 de 4 on, consolidating again with the same weight is no option
         cerrarSesion(reps = listOf(12, 12, 13))
-        repeat(5) { cerrarSesion(reps = listOf(12, 12, 13)) }
-
+        repeat(4) { cerrarSesion(reps = listOf(12, 12, 13)) }
         assertEquals(4L, conteo())
-        assertEquals(62.5, cargaPrescrita(), 0.001)
+
+        val sessionId = repository.startSession(pushVersion)
+        val se = sessionExerciseDe(sessionId)
+        val result = repository.registerSet(se, 60.0, 12, 1, WeightUnit.KG, mancuerna)
+
+        assertEquals(SetSaveResult.Rejected(SetLoadViolation.RaiseRequired(60.0)), result)
+        assertEquals(
+            0L,
+            leerLong("SELECT COUNT(*) FROM exercise_set WHERE session_exercise_id = ${sessionExerciseDe(sessionId)}"),
+        )
+        assertEquals(1L, leerLong(sqlPar("raise_pending")))
     }
 
     @Test
-    fun una_sesion_por_debajo_del_rango_reinicia_el_conteo_y_no_propone_subir() = runBlocking {
-        // QA-03, D2: la carga propuesta vuelve al peso de referencia
+    fun given_set_1_under_8_when_set_2_keeps_the_weight_then_it_is_rejected_and_weight_adjusted() = runBlocking {
+        // HU-54, CA-54.05 and CA-54.06: 60x6, 60x7 rejected, 55x9 → weight adjusted, streak 0
         repeat(4) { cerrarSesion(reps = listOf(12, 12, 12)) }
-        cerrarSesion(reps = listOf(6, 7, 9))
+        assertEquals(3L, conteo())
 
+        val sessionId = repository.startSession(pushVersion)
+        val se = sessionExerciseDe(sessionId)
+        repository.registerSet(se, 60.0, 6, 0, WeightUnit.KG, mancuerna)
+        val rejected = repository.registerSet(se, 60.0, 7, 0, WeightUnit.KG, mancuerna)
+        repository.registerSet(se, 55.0, 9, 1, WeightUnit.KG, mancuerna)
+        repository.closeSession(sessionId)
+
+        assertEquals(SetSaveResult.Rejected(SetLoadViolation.LowerRequired(60.0)), rejected)
         assertEquals(0L, conteo())
-        assertEquals("BELOW", leerTexto(sqlPar("last_range_reading")))
-        assertEquals(60.0, cargaPrescrita(), 0.001)
+        assertEquals(
+            "WEIGHT_ADJUSTED",
+            leerTexto("SELECT progression_classification FROM session_exercise WHERE id = $se"),
+        )
     }
 
     // ----- CA-46.05: aviso en directo -----
@@ -155,7 +178,7 @@ class ProgresionPorRangoYCategoriaTest {
             equipmentTypeId = mancuerna,
         )
 
-        assertEquals(SetRangeNotice.LowerNextSet, notice)
+        assertEquals(SetSaveResult.Saved(SetRangeNotice.LowerNextSet), notice)
     }
 
     // ----- CA-46.10: la sesión solo admite la categoría del día -----
@@ -226,8 +249,6 @@ class ProgresionPorRangoYCategoriaTest {
             "WHERE exercise_id = $pressBancaPlano AND equipment_type_id = $mancuerna"
 
     private fun conteo(): Long = leerLong(sqlPar("top_range_streak"))!!
-
-    private fun cargaPrescrita(): Double = leerDouble(sqlPar("prescribed_load_kg"))!!
 
     private fun leerLong(sql: String): Long? =
         db.openHelper.readableDatabase.query(sql).use { c ->

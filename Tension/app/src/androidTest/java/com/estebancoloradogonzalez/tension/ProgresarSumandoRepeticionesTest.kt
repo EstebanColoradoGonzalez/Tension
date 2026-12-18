@@ -10,6 +10,7 @@ import com.estebancoloradogonzalez.tension.data.repository.SessionRepositoryImpl
 import com.estebancoloradogonzalez.tension.domain.model.ExercisePairKey
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
+import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.rules.PlateauThresholdRule
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
@@ -161,13 +162,18 @@ class ProgresarSumandoRepeticionesTest {
         }
 
     @Test
-    fun given_a_raise_when_closing_then_the_prescription_is_the_new_working_weight() = runBlocking {
-        // Intermediate state until HU-54: the proposal is computed on the working weight
+    fun given_a_raise_when_closing_then_the_prefill_is_the_last_weight_and_never_a_proposal() = runBlocking {
+        // HU-54, CA-54.07: no weight is proposed; the field shows the last one registered
         closeSession(60.0, 12, 11, 10)
 
         closeSession(62.5, 9, 8, 8)
 
-        assertEquals(62.5, readDouble(pairSql("prescribed_load_kg"))!!, 0.001)
+        val session = openSession()
+        assertEquals(
+            62.5,
+            repository.getPrefilledLoadForPair(sessionExerciseOf(session), dumbbell)?.weightKg!!,
+            0.001,
+        )
     }
 
     // ----- CA-53.07, CA-53.08: plateau at N, with its headline (QA-12, QA-14, QA-15) -----
@@ -268,7 +274,19 @@ class ProgresarSumandoRepeticionesTest {
         weightKg: Double,
         reps: Int,
     ): SetRangeNotice? =
-        repository.registerSet(sessionExerciseOf(sessionId), weightKg, reps, 1, WeightUnit.KG, dumbbell)
+        when (
+            val result = repository.registerSet(
+                sessionExerciseOf(sessionId),
+                weightKg,
+                reps,
+                1,
+                WeightUnit.KG,
+                dumbbell,
+            )
+        ) {
+            is SetSaveResult.Saved -> result.notice
+            is SetSaveResult.Rejected -> error("Rejected by HU-54: ${result.violation}")
+        }
 
     /** A Push session with «Press de Banca Plano» at the given weight and reps. */
     private suspend fun closeSession(weightKg: Double, vararg reps: Int): Long {
@@ -311,11 +329,6 @@ class ProgresarSumandoRepeticionesTest {
     private fun readLong(sql: String): Long? =
         db.openHelper.readableDatabase.query(sql).use { c ->
             if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
-        }
-
-    private fun readDouble(sql: String): Double? =
-        db.openHelper.readableDatabase.query(sql).use { c ->
-            if (c.moveToFirst() && !c.isNull(0)) c.getDouble(0) else null
         }
 
     private fun readText(sql: String): String? =

@@ -1,6 +1,7 @@
 package com.estebancoloradogonzalez.tension.domain.util
 
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.round
 
@@ -40,5 +41,24 @@ object WeightConverter {
         val delta = if (increase) unit.captureStep else -unit.captureStep
         val stepped = max(0.0, value + delta)
         return round(stepped * CAPTURE_DECIMALS) / CAPTURE_DECIMALS
+    }
+
+    /**
+     * A canonical weight as the executant reads it in a message: in [unit], with the capture
+     * rounding of [fromKg] and without a useless decimal — «20 kg», «22.5 kg», «44.1 lb»,
+     * «60 lb» (HU-30, HU-54 CA-54.10).
+     */
+    fun formatForDisplay(weightKg: Double, unit: WeightUnit): String {
+        val value = fromKg(weightKg, unit)
+        val number = if (value % 1.0 == 0.0) {
+            value.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.1f", value)
+        }
+        val symbol = when (unit) {
+            WeightUnit.KG -> "kg"
+            WeightUnit.LB -> "lb"
+        }
+        return "$number $symbol"
     }
 }

@@ -95,7 +95,7 @@ class ActiveSessionViewModel @Inject constructor(
                             val loadText = LoadDisplayMapper.mapLoadDisplay(
                                 isIsometric = detail.isIsometric,
                                 isBodyweight = detail.isBodyweight,
-                                prescribedLoadKg = detail.prescribedLoadKg,
+                                lastWeightKg = detail.lastWeightKg,
                             )
                             ExerciseUiItem(
                                 sessionExerciseId = detail.sessionExerciseId,
@@ -105,7 +105,7 @@ class ActiveSessionViewModel @Inject constructor(
                                 muscleZones = detail.muscleZones.joinToString(", "),
                                 sets = detail.sets,
                                 reps = detail.reps,
-                                prescribedLoadKg = detail.prescribedLoadKg,
+                                lastWeightKg = detail.lastWeightKg,
                                 isBodyweight = detail.isBodyweight,
                                 isIsometric = detail.isIsometric,
                                 isToTechnicalFailure = detail.isToTechnicalFailure,

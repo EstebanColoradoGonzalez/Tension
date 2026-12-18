@@ -46,7 +46,12 @@ data class SessionPreviewExerciseDto(
     val isBodyweight: Int,
     val isIsometric: Int,
     val isToTechnicalFailure: Int,
-    val prescribedLoadKg: Double?,
+    /**
+     * Whether any pair of the exercise has a progression state. It is not shown: it keeps the
+     * `Flow` invalidated by `exercise_progression`, so the preview re-reads the last weight and
+     * the raise indication of each pair after every close (HU-54).
+     */
+    val hasProgression: Boolean,
     val muscleGroup: String?,
     val slot: Int,
 )
@@ -124,8 +129,8 @@ interface PlanAssignmentDao {
             e.is_bodyweight AS isBodyweight,
             e.is_isometric AS isIsometric,
             e.is_to_technical_failure AS isToTechnicalFailure,
-            (SELECT MAX(ep.prescribed_load_kg) FROM exercise_progression ep
-             WHERE ep.exercise_id = e.id) AS prescribedLoadKg,
+            EXISTS(SELECT 1 FROM exercise_progression ep
+             WHERE ep.exercise_id = e.id) AS hasProgression,
             (SELECT mz2.muscle_group FROM exercise_muscle_zone emz2
              INNER JOIN muscle_zone mz2 ON emz2.muscle_zone_id = mz2.id
              WHERE emz2.exercise_id = e.id

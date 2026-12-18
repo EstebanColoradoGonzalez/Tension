@@ -812,7 +812,9 @@
 - **Estado de Éxito:** `session_exercise creado con is_extra = 1. E1 lo muestra al final de la lista, con su marca de añadido, sin número de puesto y sin ícono de intercambio. El presupuesto de retiro sube en uno.`
 - **Estados de Error:** `ERR_EXERCISE_ALREADY_IN_SESSION`, `ERR_SESSION_NOT_IN_PROGRESS`.
 
-> **HU-46.** El listado y la búsqueda muestran **solo** los ejercicios de la **categoría del día**, que es la de la rutina de la sesión, también cuando esa rutina llegó por una reasignación temporal (CA-46.09, CA-46.10). La hoja dice «Solo ejercicios de {categoría}», y su estado vacío, «Ningún ejercicio de {categoría} coincide.». Se conservan las reglas de HU-43. `addExerciseToSession` rechaza otra categoría dentro de su transacción. La cabecera de `E1` lleva la etiqueta de la categoría y cada ejercicio, junto al peso propuesto, la indicación del último cierre: «▼ bajar peso», «▲ subida», «▲ añadir peso extra» o «· consolidando N de 4» (CA-46.02, CA-53.03).
+> **HU-46.** El listado y la búsqueda muestran **solo** los ejercicios de la **categoría del día**, que es la de la rutina de la sesión, también cuando esa rutina llegó por una reasignación temporal (CA-46.09, CA-46.10). La hoja dice «Solo ejercicios de {categoría}», y su estado vacío, «Ningún ejercicio de {categoría} coincide.». Se conservan las reglas de HU-43. `addExerciseToSession` rechaza otra categoría dentro de su transacción. La cabecera de `E1` lleva la etiqueta de la categoría.
+
+> **HU-54 — peso e indicación de cada ejercicio en `E1` y en el preview `B2` (CA-54.01, CA-54.07).** Cada ejercicio muestra **el último peso registrado** con el par que el formulario de serie preseleccionaría —último implemento de la sesión, sugerido por el plan, último usado o primera opción—, que es exactamente el que el formulario precarga: la lista, el preview y el formulario nunca muestran pesos distintos. Ya no se muestra el mayor peso propuesto entre implementos. Debajo, en su propia línea, la indicación **de ese mismo par**: «▲ Es momento de subir el peso — tú eliges cuánto» (o «▲ Es momento de agregar lastre — tú eliges cuánto» sin carga externa) mientras la subida esté pendiente y sin cumplir en la sesión en curso, o «· consolidando n de 4». Ningún peso sugerido ni incremento: desaparecen «▼ bajar peso» y «▲ subida». La indicación se retira de la lista y del preview en cuanto se guarda la primera serie que la cumple. Isométricos, al fallo y pares que no pueden ganar una subida (peso corporal sin «Peso Añadido», Máquina de Dominadas Asistidas) no llevan indicación.
 
 ---
 
@@ -865,7 +867,7 @@
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: completa el formulario E2 (Registro de Serie) y toca el botón de confirmar.`
 - **Descripción:** El sistema valida los datos y persiste un nuevo `exercise_set`. Asigna automáticamente `set_number = COUNT(series previas del ejercicio en la sesión) + 1`. Si es la primera serie **del par `(ejercicio, equipamiento)`**, crea su `exercise_progression` si no existe: un ejercicio entrenado con tres implementos mantiene tres estados de progresión independientes (CA-40.01).
 
-  El **valor precargado** en el campo de peso se resuelve con una precedencia estricta, y **desde HU-40 cada uno de sus términos se resuelve sobre el par `(ejercicio, equipamiento)`**: (1) la carga prescrita por el motor de progresión **para ese par** —desde HU-46 la progresión por rango 8–12— mientras siga **activa**, (2) el peso de la serie anterior **del mismo par** en la sesión actual, (3) el peso de la última serie **del mismo par** en su sesión cerrada más reciente, (4) campo vacío. Una prescripción está *activa* mientras supere el último peso efectivamente manejado por más de 0.01 Kg: representa un aumento que el ejecutante aún no ha alcanzado. Una vez alcanzada o superada, la prescripción queda consumida y la memoria del último peso toma el relevo, de modo que la precarga acompaña la progresión en lugar de volver a un valor obsoleto. La memoria se resuelve sobre el **ejercicio efectivamente ejecutado** (`session_exercise.exercise_id`). El valor precargado es siempre editable: el sistema sugiere, no impone.
+  El **valor precargado** en el campo de peso es **el último peso registrado** con el par `(ejercicio, equipamiento)` (HU-54, CA-54.07): (1) el peso de la serie anterior **del mismo par** en la sesión actual, (2) el peso de la última serie **del mismo par** en su sesión cerrada más reciente, (3) campo vacío (`PrefilledLoadRule`). Hasta HU-54 una carga prescrita por el motor iba primero; desde entonces el sistema **no calcula ni guarda un peso propuesto mayor que el último registrado** (CA-54.02). Tras una primera serie por debajo de 8, el formulario de la segunda se abre con el peso de la primera, listo para bajarlo. La memoria se resuelve sobre el **ejercicio efectivamente ejecutado** (`session_exercise.exercise_id`). El valor precargado es siempre editable.
 
   **Al cambiar de implemento en el selector, el peso precargado y la unidad se recalculan para el par nuevo.** Si el par no tiene historial, el campo queda **vacío**: nunca se hereda el peso de otro equipamiento, porque es el peso de otra cosa. El recálculo se cancela en cuanto el ejecutante toca el campo — una sugerencia que llega tarde y pisa lo ya tecleado impondría en vez de sugerir.
 
@@ -879,7 +881,7 @@
 
   **Efecto colateral persistido, sin nada visible (HU-42).** Si la serie es la **de referencia** —exactamente 10 repeticiones, RIR exactamente 1, sobre carga externa y con peso mayor que 0—, el sistema calcula `1RM = Peso / [1.0278 − (0.0278 × Reps)]`, que a 10 repeticiones equivale a `Peso × 1.3337`, y lo persiste en `exercise_one_rm` para el **par** de la serie, **solo si supera el valor guardado**. El cálculo corre **dentro de la misma transacción** que inserta la serie, y no como un paso posterior best-effort al modo del árbol (`N1-T1`): el 1RM es un récord acumulado que no se puede reconstruir —no hay retro-cálculo y el respaldo lo restaura sin recalcularlo—, así que una escritura perdida sería un máximo perdido para siempre. E2 **no cambia**: no se avisa, no se navega y no se muestra el resultado; el ejecutante lo consulta en `O1` cuando quiere. Nada de lo que este trigger decide depende del 1RM, que se escribe y no se lee.
 
-  **Desde HU-49 el 1RM es de carga real y se reconstruye** (CA-49.02). Si la serie tiene 10 repeticiones y RIR 1, el sistema reconstruye el récord del par desde todas sus series de referencia (`OneRmRecordWriter`): carga real = carga externa persistida + peso corporal vigente en la fecha de la sesión × porcentaje del ejercicio, si el implemento suma peso corporal. Califica si la carga real es mayor que 0 y el implemento captura carga externa o suma peso corporal: `Peso Corporal` y `Barra Fija` producen 1RM, `Peso Añadido` cuenta cuerpo + lastre, la dominada asistida en `Máquina de Dominadas Asistidas` sigue sin 1RM (CA-49.07). El récord guarda la **fecha** de la sesión que lo alcanzó (`achieved_on`; en empate, la más antigua). **La serie persiste la carga externa tecleada, y la carga precargada y prescrita siguen siendo externas** (CA-49.09).
+  **Desde HU-49 el 1RM es de carga real y se reconstruye** (CA-49.02). Si la serie tiene 10 repeticiones y RIR 1, el sistema reconstruye el récord del par desde todas sus series de referencia (`OneRmRecordWriter`): carga real = carga externa persistida + peso corporal vigente en la fecha de la sesión × porcentaje del ejercicio, si el implemento suma peso corporal. Califica si la carga real es mayor que 0 y el implemento captura carga externa o suma peso corporal: `Peso Corporal` y `Barra Fija` producen 1RM, `Peso Añadido` cuenta cuerpo + lastre, la dominada asistida en `Máquina de Dominadas Asistidas` sigue sin 1RM (CA-49.07). El récord guarda la **fecha** de la sesión que lo alcanzó (`achieved_on`; en empate, la más antigua). **La serie persiste la carga externa tecleada, y la carga precargada sigue siendo externa** (CA-49.09).
 
   **El implemento decide si hay carga externa que capturar** (`ExternalLoadRule`), y lo decide él y no solo la marca del ejercicio: `Peso Corporal` registra 0 en cualquier ejercicio; `Peso Añadido` es lo único que habilita la captura sobre un ejercicio de peso corporal, y exige un valor **estrictamente mayor que 0** porque representa exclusivamente la carga externa; sobre un ejercicio de peso corporal, `Barra Fija` —la dominada estricta— y `Máquina de Dominadas Asistidas` —la asistida (HU-52; antes, la `Máquina` genérica), cuya carga es un contrapeso que **resta** esfuerzo y que registrado como peso invertiría el significado del dato— registran 0. Sobre cualquier otro ejercicio, una máquina sí es carga. Un implemento creado por el ejecutante (`D5-T2`) se comporta igual que cualquier implemento sin comportamiento especial: pide carga fuera del peso corporal y no la habilita dentro. Cuando la captura está deshabilitada, el campo de peso permanece visible y bloqueado en 0 y el selector de unidad se oculta.
 
@@ -911,18 +913,23 @@
 - **Estado de Error:** `Valores fuera de rango no se persisten. El formulario muestra error inline en el campo inválido. El botón de confirmar permanece deshabilitado. La validación del peso se evalúa siempre sobre el valor ya convertido a kilogramos, nunca sobre el valor capturado: no numérico, negativo o superior a 500 Kg equivalentes. El mensaje de máximo expresa el límite en la unidad activa (500 Kg / 1102.3 lb).`
 - **Estado de Error (sin equipamiento):** `ERR_EQUIPMENT_REQUIRED. No se persiste. El botón de confirmar permanece deshabilitado mientras no haya implemento elegido.`
 - **Estado de Error (lastre en cero):** `ERR_VALIDATION_WEIGHT. Con 'Peso Añadido' un lastre de 0 no es lastre: error inline en el campo de peso y nada se persiste.`
+- **Estado de Error (subida obligatoria, HU-54):** `ERR_RAISE_REQUIRED. El par tiene pendiente la indicación de subir y esta es su primera serie en el ejercicio-en-sesión, con un peso igual o menor que el dominado. No se persiste nada. Mensaje junto al campo de peso, que conserva lo tecleado: «Ya dominaste X: sube el peso para registrar esta serie».`
+- **Estado de Error (lastre obligatorio, HU-54):** `ERR_BALLAST_REQUIRED. Par sin carga externa con la indicación pendiente y sin una serie previa con «Peso Añadido» y lastre > 0 en la sesión. No se persiste nada. «Ya dominas tu peso corporal: agrega lastre con «Peso Añadido» para registrar esta serie».`
+- **Estado de Error (bajada obligatoria, HU-54):** `ERR_LOWER_REQUIRED. La serie 1 del ejercicio-en-sesión quedó por debajo de 8 con carga externa y esta es la segunda serie de ese mismo par, con un peso igual o mayor. No se persiste nada. «Baja el peso: en la primera serie no llegaste a 8 repeticiones con X».`
+
+> **HU-54 — las dos restricciones (`WeightCorrectionRule`).** Son los dos primeros bloqueos por progresión del sistema (HU-46 había definido que los avisos nunca bloquean). Se evalúan en el repositorio, **dentro de la transacción** que escribiría la serie, contra las series ya persistidas; el resultado vuelve como `SetSaveResult.Rejected` y no como excepción. Comparan la carga real en kilogramos con tolerancia de 0.01 kg, sea cual sea la unidad de captura de cada peso (CA-54.10: 45 lb = 20.41 kg > 20 kg; 55 lb = 24.95 kg < 25 kg), y X se muestra en la unidad de captura activa con el redondeo de HU-30 («20 kg», «44.1 lb», «60 lb»). Cada implemento lleva sus reglas (CA-54.14): la subida es por par, y si la segunda serie de la sesión es con otro implemento la bajada no aplica a ella. La tercera serie nunca se bloquea. Isométricos y al fallo técnico quedan fuera (CA-54.16). La subida se **cumple** con la primera serie del par por encima del dominado —o, sin carga externa, con una serie con «Peso Añadido» y lastre > 0—, y el cierre de esa sesión la retira. Tras el rechazo el botón de confirmar sigue visible y se habilita al cambiar el peso o el implemento.
 
 > Al cambiar de implemento, el campo de peso se ajusta a lo que ese implemento significa: pasando a uno sin carga externa se fija en 0, y pasando a `Peso Añadido` se **limpia** en vez de heredar, porque lo anterior era el peso de otra cosa y no un lastre.
 
-> **HU-46/HU-53 — aviso en directo (CA-46.05, CA-53.14).** `registerSet` devuelve un `SetRangeNotice` calculado sobre la serie **persistida**, la racha del par anterior a la sesión y el **peso de trabajo** de la sesión anterior del par (el de su última serie):
-> - menos de 8 → «Baja el peso en la próxima serie», también en la primera serie (vigente hasta HU-54);
+> **HU-46/HU-53/HU-54 — aviso en directo (CA-46.05, CA-53.14, CA-54.04, CA-54.09).** `registerSet` devuelve, dentro de `SetSaveResult.Saved`, un `SetRangeNotice` calculado sobre la serie **persistida**, las series del ejercicio-en-sesión, la racha del par anterior a la sesión y el **peso de trabajo** de la sesión anterior del par (el de su última serie):
+> - menos de 8 **en la serie 1** del ejercicio-en-sesión → «No llegaste a 8 repeticiones: este peso es demasiado alto. Baja el peso para la siguiente serie», con o sin carga externa; en las series 2 y 3, nada (CA-54.08);
 > - 12 o más con el mismo peso de trabajo anterior → «12 repeticiones: si todas las series llegan a 12, esta sesión cuenta para subir el peso (n de 4)», con n = racha + 1; nunca afirma que la serie ya cuenta;
 > - 12 o más con un peso mayor → el mismo texto con «(1 de 4)»: la sesión puede abrir una racha nueva;
 > - 12 o más con un peso menor, o en la primera sesión del par → solo «12 repeticiones», sin conteo;
-> - 12 o más con 4 de 4 ya alcanzado y el mismo peso dominado → «Ya toca subir el peso» (o «Ya toca añadir peso extra» en un par sin carga externa), vigente hasta HU-54;
+> - la **última serie del puesto** que completa la cuarta consolidación (todas las series del par con 12 o más y el mismo peso, racha 3 con ese peso) → «Es momento de subir el peso — tú eliges cuánto» (o «Es momento de agregar lastre — tú eliges cuánto» sin carga externa), en lugar de «(4 de 4)»; desaparece «Ya toca subir el peso» (CA-54.09);
 > - entre 8 y 11 → nada.
 >
-> No hay aviso en isométricos, en ejercicios al fallo técnico (fuera del rango, CA-53.17) ni en pares sin carga externa que no admitan «Peso Añadido». Un par sin carga externa nunca recibe el de bajar (CA-46.15, CA-46.16). El aviso **no bloquea ni modifica** la serie. La pantalla vuelve a `E1` al guardar, así que el aviso viaja como resultado de navegación y se muestra en el `Snackbar` de la sesión activa. El formulario de la serie siguiente lo repite en una tarjeta sobre el formulario.
+> No hay aviso en isométricos ni en ejercicios al fallo técnico (fuera del rango, CA-53.17), y los avisos de 12 no se dan en pares que no pueden ganar una subida (peso corporal sin «Peso Añadido», Máquina de Dominadas Asistidas). El aviso **no bloquea ni modifica** la serie; lo que bloquea son las restricciones de arriba. La pantalla vuelve a `E1` al guardar, así que el aviso viaja como resultado de navegación y se muestra en el `Snackbar` de la sesión activa. El formulario de la serie siguiente lo repite en una tarjeta sobre el formulario.
 
 ---
 
@@ -969,6 +976,7 @@
 
 - **Estado de Éxito:** `exercise_set actualizado y 1RM del par reconstruido. Retorno a E1 con «Serie N corregida».`
 - **Estado de Error (validación):** `Igual que E2-T1: error inline y nada se persiste.`
+- **Estado de Error (restricción de peso, HU-54, CA-54.11):** `ERR_RAISE_REQUIRED, ERR_BALLAST_REQUIRED o ERR_LOWER_REQUIRED, con los mismos mensajes y condiciones que E2-T1, sobre la serie corregida y las anteriores a ella en el ejercicio-en-sesión. No se escribe nada. Corregir la serie 1 a 8 o más antes de registrar la segunda retira el aviso y el bloqueo de esta; corregirla de 8 o más a menos de 8 los activa, porque ambos se derivan de las series persistidas.`
 - **Estado de Error (ventana cerrada):** `ERR_SET_NOT_CORRECTABLE. Se registró otra serie o se cerró la sesión mientras el formulario estaba abierto. No se persiste nada y se vuelve a E1 sin mensaje.`
 
 ---
@@ -1012,8 +1020,7 @@
       "name": "TEXT",
       "is_extra": "BOOLEAN // true = añadido a aquella sesión, no traído por el plan (HU-43).",
       "progression_classification": "TEXT | null",
-      "prescribed_load_next": "REAL | null",
-      "action_signal": "TEXT // 'INCREASE_LOAD', 'MAINTAIN', 'NO_HISTORY', 'MASTERED'"
+      "action_signal": "TEXT // 'INCREASE_LOAD' (sin peso, HU-54), 'MAINTAIN', 'NO_HISTORY', 'MASTERED'"
     }
   ],
   "navigation": "E5"
@@ -1027,7 +1034,9 @@
 > 4. **Progresión** — el peso subió, o con el mismo peso alguna posición común (registrada con el peso de trabajo en ambas sesiones) ganó repeticiones.
 > 5. **Sin avance** — ninguna de las anteriores.
 >
-> La caída de repeticiones dentro de la sesión, el peso medio, las repeticiones totales y el RIR no intervienen. El cierre persiste en `exercise_progression` la racha, su peso de trabajo y la lectura por mayoría bajo 8 (para «Bajar peso»); en `session_exercise_progression`, la clasificación, la racha y `weight_raised`. El contador de estancamiento suma solo con «Sin avance» y se reinicia con cualquier otra clasificación. La carga propuesta es peso de trabajo + incremento con 4 de 4, y el peso de trabajo en cualquier otro caso (estado intermedio hasta HU-54). Los isométricos y los ejercicios al fallo técnico no se evalúan por rango: conservan su clasificación por totales, sin RIR, y su racha queda congelada.
+> La caída de repeticiones dentro de la sesión, el peso medio, las repeticiones totales y el RIR no intervienen. El cierre persiste en `exercise_progression` la racha y su peso de trabajo; en `session_exercise_progression`, la clasificación, la racha y `weight_raised`. El contador de estancamiento suma solo con «Sin avance» y se reinicia con cualquier otra clasificación.
+>
+> **HU-54.** Una sesión en la que se aplicó la bajada obligatoria (serie 1 del par bajo 8 con carga externa y una segunda serie del par) es **Peso ajustado** sin compararla con la anterior (CA-54.06); precedencia: Primera sesión > Peso ajustado > Consolidación > Progresión > Sin avance. Al llegar a 4 de 4 en un par que puede ganarla, el cierre fija `raise_pending` y `mastered_weight_kg`; el cierre de la sesión en que se cumple la retira (y sin carga externa devuelve a 0 la racha del par sin lastre). **No se calcula ningún peso propuesto**: se retiraron el incremento por grupo muscular (2.5 / 5 kg) y la lectura por mayoría bajo 8. Los isométricos y los ejercicios al fallo técnico no se evalúan por rango: conservan su clasificación por totales, sin RIR, y su racha queda congelada.
 
 ---
 
@@ -1065,7 +1074,6 @@
       "name": "TEXT",
       "progression_classification": "TEXT | null // Lectura CONSOLIDADA del ejercicio (CA-40.04). Rango 8–12: FIRST_SESSION | WEIGHT_ADJUSTED | CONSOLIDATION | PROGRESSION | NO_PROGRESS (HU-53)",
       "consolidation_streak": "INTEGER | null // El «n de 4» de una CONSOLIDATION (HU-53)",
-      "prescribed_load_next": "REAL | null // El objetivo más alto entre los pares",
       "action_signal": "TEXT",
       "is_mastered": "BOOLEAN // true para isométricos dominados",
       "pairs": [
@@ -1074,7 +1082,6 @@
           "equipment_type_name": "TEXT",
           "progression_classification": "TEXT | null // FIRST_SESSION al estrenar el implemento (null en isométricos y al fallo), jamás una regresión",
           "consolidation_streak": "INTEGER | null // El «n de 4» de una CONSOLIDATION del par (HU-53)",
-          "prescribed_load_next": "REAL | null // La carga que el motor prescribió A ESE PAR (progresión por rango desde HU-46)",
           "action_signal": "TEXT",
           "avg_weight_kg": "REAL",
           "completed_sets": "INTEGER"
@@ -1086,13 +1093,12 @@
 ```
 
 > **HU-53.** Cada ejercicio del rango 8–12 (o cada par, con varios implementos) muestra una sola clasificación con ícono: «▲ Progresión», «◆ Consolidación n de 4», «↓ Peso ajustado», «● Sin avance» o «○ Primera sesión». Desaparecen «Progresión positiva», «Mantenimiento», «Regresión» y las señales que derivaban de ellas («Suma repeticiones antes de subir peso», «Mantener carga»). Debajo va la señal de rango:
-> - «▼ Bajar peso», con «Tú eliges cuánto según el implemento», cuando la mayoría de las series queda bajo 8 (CA-46.02, vigente hasta HU-54);
 > - «Consolidando — sesión n de 4 con 12 en todas las series», con n de 1 a 3 (CA-53.13);
-> - «▲ Subir carga → X kg» con 4 de 4, calculado sobre el peso de trabajo, sin «Consolidando…» (CA-53.04, vigente hasta HU-54);
-> - «▲ Añadir peso extra», para un par sin carga externa que admite «Peso Añadido» (CA-53.16);
+> - «▲ Es momento de subir el peso — tú eliges cuánto» con 4 de 4, **sin ningún peso ni incremento** y sin «Consolidando…» (HU-54, CA-54.01);
+> - «▲ Es momento de agregar lastre — tú eliges cuánto», para un par sin carga externa que admite «Peso Añadido» (CA-54.12);
 > - «● Mantener — dentro del rango 8–12».
 >
-> Sin lectura de rango (isométricos, peso corporal sin «Peso Añadido») se conserva la señal de siempre. Con varios implementos, cada renglón de par lleva su propia señal.
+> **Desaparece «▼ Bajar peso / Tú eliges cuánto» (HU-54, CA-54.06):** el peso excesivo se corrige en el momento, y esa sesión se lee «↓ Peso ajustado». Sin lectura de rango (isométricos, al fallo, peso corporal sin «Peso Añadido», Máquina de Dominadas Asistidas) se conserva la señal de siempre. Con varios implementos, cada renglón de par lleva su propia señal.
 
 ---
 
@@ -1198,7 +1204,6 @@
   "exercise_id": "INTEGER",
   "name": "TEXT",
   "progression_status": "TEXT // Estado actual: 'NO_HISTORY', 'IN_PROGRESSION', 'IN_PLATEAU', 'MASTERED'",
-  "prescribed_load_next": "REAL | null",
   "sessions_without_progression": "INTEGER",
   "equipment_options": ["TEXT"] ,
   "selected_equipment": "TEXT | null // El implemento de la lectura. null solo cuando no hay historial.",
@@ -1624,6 +1629,8 @@ Los umbrales de suficiencia no son una calibración nueva: cada uno transcribe l
 > 2. «Bajar el peso un escalón y volver a construir de 8 a 12 repeticiones.» — sin destino; se omite si el par estancado no lleva carga externa;
 > 3. «Cambiar a la alternativa del puesto.» — destino `TrainingPlan`, acceso «Cambiar a la alternativa →»; solo si el puesto tiene alternativa.
 >
+> **HU-54 — progresión lenta sin número (CA-54.02).** `LOW_PROGRESSION_RATE` propone **las mismas tres acciones** que `PLATEAU`, con las mismas condiciones —la 2 se omite sin carga externa y la 3 si el puesto no tiene alternativa—, también en nivel de crisis. Se retiran «Prueba subir 2.5 kg…» y el cambio de alternativa como acción única: ninguna alerta sugiere un peso ni un incremento.
+>
 > El titular de `PLATEAU` es «Llevas N sesiones con X kg sin sumar repeticiones en ninguna serie», con el peso de trabajo del par en su unidad de captura (kg o lb, HU-30), o «Llevas N sesiones con tu peso corporal sin sumar repeticiones en ninguna serie» sin carga externa. Reemplazan a las acciones correctivas escalonadas (extender repeticiones antes de subir carga, cambiar a la alternativa, rotar la versión). La alerta se resuelve sola en cuanto el contador se reinicia.
 >
 > **HU-53 — caída de volumen (CA-53.11).** Al evaluar `TONNAGE_DROP` —al cerrar y en este detalle— los pares que en el microciclo evaluado subieron el peso de trabajo (`weight_raised = 1`) o tuvieron un «Peso ajustado» no entran en la comparación de ninguno de los dos microciclos. Umbrales y niveles sin cambio.
@@ -1632,7 +1639,7 @@ Los umbrales de suficiencia no son una calibración nueva: cada uno transcribe l
 
 | Destino | Ruta | Se propone cuando |
 | --- | --- | --- |
-| `ExerciseHistory` | `exercise-history/{exerciseId}` | La acción es sobre un ejercicio concreto (subir carga en la progresión lenta) |
+| `ExerciseHistory` | `exercise-history/{exerciseId}` | La acción es sobre un ejercicio concreto. Desde HU-54 ninguna familia lo propone (la progresión lenta ya no sugiere subir carga); el destino se conserva |
 | `TrainingPlan` | `training-plan` | La acción es sobre la composición o el volumen del plan (cambiar por la alternativa del puesto, ajustar volumen, retomar el módulo) |
 
 ---
@@ -1727,7 +1734,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 
 - **Estado de Éxito:** `Archivo JSON generado con todos los datos. Metadatos incluyen versión del esquema (16) y fecha de exportación. Opciones para compartir el archivo vía apps del sistema.`
 - **Ampliación de HU-39:** el respaldo incluye `exercise_equipment` —las opciones de equipamiento de cada ejercicio— y el `equipment_type_id` de cada fila de `exercise_set`, que viaja con el resto de sus columnas. La tabla se inserta después de `exercise` y de `equipment_type`, como su clave foránea exige.
-- **Ampliación de HU-40:** el respaldo incluye la **progresión de cada par** —estado, carga prescrita y contador de sesiones sin progresión de cada `(ejercicio, equipamiento)`— y la tabla `session_exercise_progression` con la clasificación por implemento de cada sesión. Esta última se inserta después de `session_exercise` y de `equipment_type`. Un respaldo restaurado reproduce el estado del motor **par por par, sin recalcularlo**.
+- **Ampliación de HU-40:** el respaldo incluye la **progresión de cada par** —estado, contador de sesiones sin progresión, racha y, desde HU-54, indicación de subida pendiente y peso dominado de cada `(ejercicio, equipamiento)`; la carga prescrita se retiró en HU-54 y la importación descarta esa clave si llega— y la tabla `session_exercise_progression` con la clasificación por implemento de cada sesión. Esta última se inserta después de `session_exercise` y de `equipment_type`. Un respaldo restaurado reproduce el estado del motor **par por par, sin recalcularlo**.
 - **Ampliación de HU-42:** el respaldo incluye `exercise_one_rm`. Un respaldo restaurado reproduce los récords **tal cual, sin recalcularlos** desde el historial. Un archivo del formato vigente al que le falte la tabla se rechaza por incompleto, igual que si le faltara cualquier otra.
 
 ```json
@@ -2015,6 +2022,9 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 | `ERR_VALIDATION_WEIGHT` | Peso ingresado es < 0 o no es un número válido | Mostrar error inline bajo el campo. Deshabilitar botón de confirmar. |
 | `ERR_VALIDATION_REPS` | Repeticiones ingresadas son < 1 o no son entero válido | Mostrar error inline bajo el campo. Deshabilitar botón de confirmar. |
 | `ERR_VALIDATION_RIR` | RIR no está en el rango [0, 2] | Mostrar error inline. El selector de chips RIR previene este estado; solo ocurre en entrada manual. |
+| `ERR_RAISE_REQUIRED` | La primera serie de un par con la subida pendiente lleva un peso igual o menor que el dominado (`E2-T1`, `E2-T2`, HU-54) | No se persiste. Mensaje junto al campo de peso, que conserva lo tecleado: «Ya dominaste X: sube el peso para registrar esta serie», con X en la unidad de captura activa. |
+| `ERR_BALLAST_REQUIRED` | La primera serie de un par sin carga externa con la subida pendiente llega sin lastre previo en la sesión (`E2-T1`, `E2-T2`, HU-54) | No se persiste. «Ya dominas tu peso corporal: agrega lastre con «Peso Añadido» para registrar esta serie». |
+| `ERR_LOWER_REQUIRED` | La segunda serie de un par tras una serie 1 por debajo de 8 con carga externa no baja el peso (`E2-T1`, `E2-T2`, HU-54) | No se persiste. «Baja el peso: en la primera serie no llegaste a 8 repeticiones con X». |
 | `ERR_VALIDATION_PROFILE` | Peso o altura ≤ 0 | Mostrar error inline bajo el campo afectado. |
 | `ERR_SESSION_ALREADY_ACTIVE` | Se intenta iniciar una sesión cuando ya existe una `IN_PROGRESS` | Mostrar la tarjeta "Reanudar Sesión" en B1. Deshabilitar "Iniciar Sesión". |
 | `ERR_REASSIGN_SESSION_ACTIVE` | Se intenta reasignar temporalmente la rutina (`B1-T3`) con una sesión `IN_PROGRESS` | La acción no se compone con sesión activa: B1 muestra "Reanudar Sesión", que no la aloja, y E1 no la ofrece. Si llega a la capa de datos, mostrar Snackbar: la rutina queda fijada al iniciar la sesión. |

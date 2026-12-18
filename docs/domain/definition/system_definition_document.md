@@ -139,7 +139,7 @@
 *Restricciones finitas bajo las que el sistema está forzado a operar.*
 
 - **Restricción 1 — Rango de esfuerzo percibido:** El sistema opera con una escala de reserva de esfuerzo de tres valores enteros: 0 (al fallo técnico), 1 (una repetición en reserva) y 2 (dos o más repeticiones en reserva). La escala no es continua ni admite valores decimales.
-- **Restricción 2 — Umbral de progresión de carga:** El incremento mínimo de carga al cumplirse el Doble Umbral está fijado en +2.5 Kg para ejercicios de tren superior y +5 Kg para ejercicios de tren inferior. El sistema no permite incrementos menores a estos valores dentro de la lógica automática de progresión.
+- **Restricción 2 — La subida de carga la decide el ejecutante (HU-54):** El sistema no fija ni sugiere el incremento de carga. Los saltos reales dependen del implemento y del gimnasio —mancuernas de 2.5 en 2.5 kg, poleas de 10 en 10 lb, un disco extra sobre la pila de una máquina al tope— y no se parametrizan. Tras cuatro sesiones de consolidación el sistema indica que es momento de subir y exige que la primera serie siguiente con ese implemento supere el peso dominado; cuánto subir lo decide el ejecutante.
 - **Restricción 3 — Umbral de detección de meseta:** El sistema no puede declarar meseta antes de la tercera sesión consecutiva sin progresión del mismo ejercicio. Dos sesiones sin progresión son insuficientes para clasificar el estado.
 - **Restricción 4 — Retirada (HU-51).** Sin contenido vigente; se conserva el número para no romper referencias.
 - **Restricción 5 — Funcionamiento sin conectividad:** El sistema opera en su totalidad de forma local en el dispositivo del ejecutante. No existe ninguna funcionalidad que requiera conexión a redes externas o servicios remotos.

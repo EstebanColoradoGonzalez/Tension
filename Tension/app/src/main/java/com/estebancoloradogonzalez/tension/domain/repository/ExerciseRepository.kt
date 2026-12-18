@@ -18,6 +18,13 @@ interface ExerciseRepository {
     fun getAllExercises(): Flow<List<Exercise>>
     fun getExerciseById(id: Long): Flow<Exercise?>
     fun getAllEquipmentTypes(): Flow<List<EquipmentType>>
+
+    /**
+     * Stores an equipment created by the trainee and returns its id (HU-52). The use case has
+     * already validated and normalized the name. A storage failure is returned as a failed
+     * [Result], never thrown.
+     */
+    suspend fun createEquipmentType(name: String): Result<Long>
     fun getAllMuscleZones(): Flow<List<MuscleZone>>
     fun getEquipmentTypesWithExercises(): Flow<List<EquipmentType>>
     fun getMuscleZonesWithExercises(): Flow<List<MuscleZone>>

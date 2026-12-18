@@ -65,7 +65,7 @@ class GetOneRmListUseCaseTest {
             every { repository.getAll() } returns flowOf(
                 listOf(
                     entry(1L, "Aperturas", 3L, "Mancuerna", 33.3),
-                    entry(1L, "Aperturas", 5L, "Máquina", 28.0),
+                    entry(1L, "Aperturas", 7L, "Máquina Contractor", 28.0),
                     entry(2L, "Curl Martillo", 3L, "Mancuerna", 21.3),
                     entry(3L, "Jalón al Pecho", 4L, "Polea", 73.4),
                 ),
@@ -77,7 +77,7 @@ class GetOneRmListUseCaseTest {
                 listOf("Aperturas", "Curl Martillo", "Jalón al Pecho"),
                 cards.map { it.exerciseName },
             )
-            assertEquals(listOf(3L, 5L), cards.first().equipment.map { it.equipmentTypeId })
+            assertEquals(listOf(3L, 7L), cards.first().equipment.map { it.equipmentTypeId })
         }
 
     @Test

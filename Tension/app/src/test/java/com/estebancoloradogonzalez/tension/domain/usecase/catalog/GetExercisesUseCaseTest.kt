@@ -53,7 +53,7 @@ class GetExercisesUseCaseTest {
     private fun exercise(id: Long, name: String) = Exercise(
         id = id,
         name = name,
-        equipmentOptions = listOf(EquipmentType(id = 1, name = "Máquina")),
+        equipmentOptions = listOf(EquipmentType(id = 14, name = "Máquina de Press de Pecho")),
         primaryMuscleZones = listOf("Pectoral Medio"),
         secondaryMuscleZones = emptyList(),
         muscleGroup = null,

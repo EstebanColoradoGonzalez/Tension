@@ -23,11 +23,16 @@ object ExternalLoadRule {
     /**
      * Si el ejecutante debe teclear un peso para esta serie.
      *
-     * La cuarta rama es la que cubre `Dominadas`: `Barra Fija` es la dominada estricta
-     * con el propio peso, y `Máquina` es la asistida, donde la carga puesta es un
-     * contrapeso que **resta** esfuerzo. Registrar un contrapeso como peso invertiría el
-     * significado del dato y contaminaría el tonelaje y la progresión. Sobre cualquier
-     * otro ejercicio `Máquina` sí es carga y la rama no se alcanza.
+     * The fourth branch covers `Dominadas`: `Barra Fija` is the strict pull-up with the
+     * trainee's own weight, and `Máquina de Dominadas Asistidas` is the assisted one, where the
+     * load set is a counterweight that **subtracts** effort (CA-52.11). Logging a counterweight
+     * as weight would invert the meaning of the data and pollute tonnage and progression. On
+     * any other exercise a machine is load and the branch is not reached.
+     *
+     * Equipment created by the trainee (HU-52) always falls in the last two branches: it asks
+     * for load outside bodyweight exercises and does not enable it inside them (CA-52.09). It
+     * never gets the behavior of `Peso Corporal` or `Peso Añadido`, because its name cannot
+     * match them, not even ignoring accents or case (`EquipmentNameValidator`).
      */
     fun isCaptureEnabled(
         isBodyweight: Boolean,

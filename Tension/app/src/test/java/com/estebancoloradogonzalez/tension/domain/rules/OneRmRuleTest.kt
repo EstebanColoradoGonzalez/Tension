@@ -86,7 +86,7 @@ class OneRmRuleTest {
         val options = mapOf(
             ExternalLoadRule.PESO_CORPORAL to false,
             "Barra Fija" to false,
-            "Máquina" to false,
+            "Máquina de Dominadas Asistidas" to false,
             ExternalLoadRule.PESO_ANADIDO to true,
         )
 
@@ -119,7 +119,7 @@ class OneRmRuleTest {
         val options = mapOf(
             ExternalLoadRule.PESO_CORPORAL to true,
             "Barra Fija" to true,
-            "Máquina" to false,
+            "Máquina de Dominadas Asistidas" to false,
             ExternalLoadRule.PESO_ANADIDO to true,
         )
 

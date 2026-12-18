@@ -21,6 +21,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
+import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
+import com.estebancoloradogonzalez.tension.ui.components.TensionTextKind
+import com.estebancoloradogonzalez.tension.ui.components.TensionTextRules
 
 /**
  * Implemento con el que se registra la serie (CA-39.04).
@@ -50,7 +53,7 @@ fun SetEquipmentSelector(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
+            EntityNameText(
                 text = options.firstOrNull()?.name.orEmpty(),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(top = 4.dp),
@@ -67,6 +70,8 @@ fun SetEquipmentSelector(
                 value = selectedName,
                 onValueChange = {},
                 readOnly = true,
+                // HU-28 / CA-52.08: a long equipment name wraps to two lines at most.
+                maxLines = TensionTextRules.maxLinesFor(TensionTextKind.ENTITY_NAME),
                 label = { Text(stringResource(R.string.register_set_equipment_label)) },
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
@@ -83,7 +88,7 @@ fun SetEquipmentSelector(
             ) {
                 options.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(option.name) },
+                        text = { EntityNameText(text = option.name) },
                         onClick = {
                             onSelected(option.id)
                             expanded = false

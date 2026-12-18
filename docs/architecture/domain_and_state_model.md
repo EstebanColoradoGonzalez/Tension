@@ -56,22 +56,30 @@ model muscle_zone {
 
 // ==========================================
 // ENTIDAD: equipment_type
-// PROPÓSITO: Catálogo de 15 tipos de equipamiento atómicos.
+// PROPÓSITO: Catálogo de tipos de equipamiento atómicos: 33
+// sembrados y los que cree el ejecutante (HU-52).
 // Un tipo, un implemento: el catálogo no admite disyunciones
 // ("Mancuerna o Polea" describía una alternativa, no un
-// implemento). Referenciado desde dos sitios: los implementos
-// que un ejercicio admite (exercise_equipment) y el implemento
-// con el que se ejecutó una serie (exercise_set).
+// implemento) ni un implemento genérico: desde HU-52 no existe
+// "Máquina", cada máquina se nombra por lo que es. Referenciado
+// desde dos sitios: los implementos que un ejercicio admite
+// (exercise_equipment) y el implemento con el que se ejecutó
+// una serie (exercise_set).
+//
+// Ya no es una tabla cerrada (HU-52): el ejecutante puede crear
+// un tipo desde el formulario de creación de ejercicio
+// (CreateEquipmentTypeUseCase). Editar o eliminar tipos queda
+// fuera del alcance.
 // ==========================================
 model equipment_type {
-  id    INTEGER  @id @autoincrement                 // PK. Identificador único. **Encoda el orden declarado del catálogo**, que es el orden de presentación de la lista de casillas del formulario de ejercicio: la tabla es cerrada y sembrada (no hay interfaz para crear tipos), así que ordenar por id es ordenar por el criterio del catálogo. Definido en `data/local/seed/EquipmentCatalog.kt`.
-  name  TEXT     @unique @notNull                   // Nombre del tipo: "Máquina", "Máquina Smith", "Polea", "Barra", "Mancuerna", "Peso Corporal", "Peso Añadido", etc. 15 valores seed. Los agarres no son equipamiento: cuerda y barra en V son "Polea".
+  id    INTEGER  @id @autoincrement                 // PK. Identificador único. **Encoda el orden de presentación** de la lista de casillas del formulario de ejercicio (`ORDER BY id`): los 33 sembrados llevan ids explícitos 1-33 en el orden declarado del catálogo (`data/local/seed/EquipmentCatalog.kt`), y los que crea el ejecutante reciben el siguiente id autoincremental (34, 35…), así que quedan al final, en orden de creación. Sin columna de orden ni cambio de esquema (sigue en v28).
+  name  TEXT     @unique @notNull                   // Nombre del tipo: "Máquina Hack Squat", "Máquina Contractor", "Máquina Smith", "Polea", "Barra", "Mancuerna", "Peso Corporal", "Peso Añadido", etc. 33 valores seed. Los agarres no son equipamiento: cuerda y barra en V son "Polea". Un nombre creado por el ejecutante se guarda **normalizado** (sin espacios al inicio ni al final y con los espacios repetidos reducidos a uno), con hasta 50 caracteres, y es **único sin distinguir mayúsculas, tildes ni espacios sobrantes** frente a sembrados y creados; la unicidad la valida la capa Domain (`EquipmentNameValidator`) contra la lista completa, y no un índice de SQLite, que no podría expresarla sin columna derivada.
 }
 
 // ==========================================
 // ENTIDAD: exercise
 // PROPÓSITO: Catálogo de ejercicios del sistema.
-// Contiene 37 ejercicios precargados (seed) y se extiende
+// Contiene 39 ejercicios precargados (seed) y se extiende
 // con ejercicios creados por el ejecutante (RF-62).
 // Agnóstico de rutina — se asigna libremente al plan.
 // Entidad central: referenciada por plan, sesiones,
@@ -308,7 +316,7 @@ model exercise_set {
   capture_unit         TEXT     @notNull @default("KG")                          // Unidad en la que el ejecutante capturó el peso. Ver Enum WeightUnit. Preferencia de presentación únicamente: weight_kg ya viene convertido y es el valor canónico. Siempre "KG" para ejercicios de peso corporal e isométricos. Se preselecciona a partir de la última serie registrada del mismo ejercicio.
   equipment_type_id    INTEGER  @fk(equipment_type.id) @notNull                 // FK → equipment_type. ON DELETE RESTRICT. Implemento efectivamente usado en esta serie. **Obligatorio y sin valor por defecto**: el cambio de esquema es por instalación fresca, así que no hay fila previa que rellenar, y un default permitiría escribir una serie sin el único dato que HU-39 existe para capturar. Debe estar entre los implementos que el ejercicio admite (exercise_equipment). Dos series del mismo ejercicio en la misma sesión pueden llevar implementos distintos. Se preselecciona con el de la última serie registrada del mismo ejercicio, y con la primera opción admitida si no hay ninguna.
   // CONSTRAINT: UNIQUE(session_exercise_id, set_number).
-  // REGLA DE DOMINIO (ExternalLoadRule): el implemento decide si hay carga externa que capturar. "Peso Corporal" registra 0; "Peso Añadido" es lo único que habilita la captura sobre un ejercicio de peso corporal y exige > 0; sobre un ejercicio de peso corporal, "Barra Fija" (dominada estricta) y "Máquina" (asistida, cuyo contrapeso RESTA esfuerzo) registran 0.
+  // REGLA DE DOMINIO (ExternalLoadRule): el implemento decide si hay carga externa que capturar. "Peso Corporal" registra 0; "Peso Añadido" es lo único que habilita la captura sobre un ejercicio de peso corporal y exige > 0; sobre un ejercicio de peso corporal, "Barra Fija" (dominada estricta) y "Máquina de Dominadas Asistidas" (asistida, cuyo contrapeso RESTA esfuerzo) registran 0. Un implemento creado por el ejecutante (HU-52) se comporta como cualquier implemento sin comportamiento especial: captura carga externa fuera del peso corporal y no la habilita dentro.
 }
 
 // ==========================================
@@ -469,7 +477,7 @@ model tree_state {
 model exercise_one_rm {
   exercise_id       INTEGER  @notNull @relation(exercise.id, onDelete: RESTRICT)        // PK compuesta. El ejercicio del par.
   equipment_type_id INTEGER  @notNull @relation(equipment_type.id, onDelete: RESTRICT)  // PK compuesta. El implemento del par: 20 Kg en polea y 20 Kg en mancuerna no son la misma fuerza, así que un solo número por ejercicio mezclaría magnitudes incomparables.
-  one_rm_kg         REAL     @notNull @check("> 0")                                     // El récord, en kilogramos. Fórmula 1RM = Carga real / [1.0278 − (0.0278 × Reps)], que a 10 repeticiones es Carga real × 1.3337 (HU-49: con Peso Corporal o Barra Fija la carga real es el peso corporal × porcentaje; con Peso Añadido, cuerpo + lastre; la dominada asistida en Máquina sigue sin 1RM). Una serie nueva nunca lo baja; reescribir el historial (corrección, cambio de porcentaje) sí puede bajarlo.
+  one_rm_kg         REAL     @notNull @check("> 0")                                     // El récord, en kilogramos. Fórmula 1RM = Carga real / [1.0278 − (0.0278 × Reps)], que a 10 repeticiones es Carga real × 1.3337 (HU-49: con Peso Corporal o Barra Fija la carga real es el peso corporal × porcentaje; con Peso Añadido, cuerpo + lastre; la dominada asistida en Máquina de Dominadas Asistidas sigue sin 1RM). Una serie nueva nunca lo baja; reescribir el historial (corrección, cambio de porcentaje) sí puede bajarlo.
   achieved_on       TEXT     @notNull @format("YYYY-MM-DD")                             // Fecha de la sesión de la serie que fijó el récord (HU-49, CA-49.02). En empate, la más antigua. La fuerza relativa = one_rm_kg ÷ peso corporal vigente en esta fecha (CA-49.03), calculada al leer y nunca persistida.
 }
 
@@ -748,93 +756,115 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
 
   *Tres zonas se retiraron en HU-41 por quedar cubiertas por otras más específicas, y sus identificadores quedan libres sin reutilizarse:* `4 Espalda Media` (cubierta por trapecio, romboides y espalda alta), `7 Hombro` (por los tres deltoides y el manguito rotador) y `19 Antebrazo` (por braquial y braquiorradial). *`Abductores` y `Cuello` se conservan sin ejercicio* para que el ejecutante pueda catalogar ejercicios propios de esas zonas. *`Core` no se crea:* no es un músculo sino una región, y los movimientos anti-rotación se catalogan por `Oblicuos` y `Recto Abdominal`.
 
-- **`equipment_type` (15 filas):** Catálogo completo de tipos **atómicos** precargado. Definido en `data/local/seed/EquipmentCatalog.kt`. El identificador es la posición declarada:
+- **`equipment_type` (33 filas):** Catálogo completo de tipos **atómicos** precargado. Definido en `data/local/seed/EquipmentCatalog.kt`. El identificador es la posición declarada (HU-52 renumeró el catálogo para que las 19 máquinas específicas ocupen el lugar de la antigua `Máquina`, antes de `Máquina Smith`):
 
   | id | Nombre | Origen |
   |----|--------|--------|
-  | 1 | Máquina | existente |
-  | 2 | Máquina Smith | nuevo en HU-39 |
-  | 3 | Polea | existente |
-  | 4 | Barra | renombrado desde *Barra de Pesas* |
-  | 5 | Barra Fija | existente |
-  | 6 | Mancuerna | existente (singular) |
-  | 7 | Pesa Rusa | renombrado desde *Kettlebell* |
-  | 8 | Banda Elástica | existente |
-  | 9 | Peso Corporal | renombrado desde *Cuerpo* |
-  | 10 | Peso Añadido | nuevo en HU-39 |
-  | 11 | Barra EZ | existente — sin ejercicio seed |
-  | 12 | TRX/Suspensión | existente — sin ejercicio seed |
-  | 13 | Balón Medicinal | existente — sin ejercicio seed |
-  | 14 | Rodillo de Abdomen | existente — sin ejercicio seed |
-  | 15 | Paralelas/Dip Station | existente — sin ejercicio seed |
+  | 1 | Máquina Dual de Abducción y Aducción | nuevo en HU-52 |
+  | 2 | Máquina Hack Squat | nuevo en HU-52 |
+  | 3 | Máquina Prensa de 45° | nuevo en HU-52 |
+  | 4 | Máquina Flexo-Extensión de Pierna Dual | nuevo en HU-52 |
+  | 5 | Máquina Remo T | nuevo en HU-52 |
+  | 6 | Máquina V-Squat | nuevo en HU-52 |
+  | 7 | Máquina Contractor | nuevo en HU-52 |
+  | 8 | Máquina de Vuelos Posteriores | nuevo en HU-52 |
+  | 9 | Máquina de Crunch Abdominal | nuevo en HU-52 |
+  | 10 | Máquina de Curl Predicador | nuevo en HU-52 |
+  | 11 | Máquina de Elevaciones Laterales | nuevo en HU-52 |
+  | 12 | Máquina Hip Thrust | nuevo en HU-52 |
+  | 13 | Máquina de Press Inclinado | nuevo en HU-52 |
+  | 14 | Máquina de Press de Pecho | nuevo en HU-52 |
+  | 15 | Máquina de Press de Hombro | nuevo en HU-52 |
+  | 16 | Máquina de Jalón al Pecho | nuevo en HU-52 |
+  | 17 | Máquina de Pull-Over | nuevo en HU-52 |
+  | 18 | Máquina de Remo Sentado | nuevo en HU-52 |
+  | 19 | Máquina de Dominadas Asistidas | nuevo en HU-52 |
+  | 20 | Máquina Smith | nuevo en HU-39 |
+  | 21 | Polea | existente |
+  | 22 | Barra | renombrado desde *Barra de Pesas* |
+  | 23 | Barra Fija | existente |
+  | 24 | Mancuerna | existente (singular) |
+  | 25 | Pesa Rusa | renombrado desde *Kettlebell* |
+  | 26 | Banda Elástica | existente |
+  | 27 | Peso Corporal | renombrado desde *Cuerpo* |
+  | 28 | Peso Añadido | nuevo en HU-39 |
+  | 29 | Barra EZ | existente — sin ejercicio seed |
+  | 30 | TRX/Suspensión | existente — sin ejercicio seed |
+  | 31 | Balón Medicinal | existente — sin ejercicio seed |
+  | 32 | Rodillo de Abdomen | existente — sin ejercicio seed |
+  | 33 | Paralelas/Dip Station | existente — sin ejercicio seed |
 
-  *HU-39 retiró 10 tipos por compuestos, duplicados o por no constituir maquinaria independiente:* `Mancuernas` (plural, colapsado en *Mancuerna*), `Pesa`, `Máquina Multiestación` (subsumido en *Máquina*), `Polea con Cuerda` y `Polea con Barra en V` (son agarres, no equipamiento), `Mancuerna o Polea`, `Mancuerna o Polea o Barra`, `Barra o Mancuernas`, `Mancuernas o Polea` y `Mancuerna o Pesa Rusa`. **Ningún tipo del catálogo expresa una disyunción: un tipo, un implemento.** `Máquina de Remo` y `Máquina Contractor` no son tipos propios — ambos son `Máquina`.
+  *HU-39 retiró 10 tipos por compuestos, duplicados o por no constituir maquinaria independiente:* `Mancuernas` (plural, colapsado en *Mancuerna*), `Pesa`, `Máquina Multiestación` (subsumido entonces en *Máquina*), `Polea con Cuerda` y `Polea con Barra en V` (son agarres, no equipamiento), `Mancuerna o Polea`, `Mancuerna o Polea o Barra`, `Barra o Mancuernas`, `Mancuernas o Polea` y `Mancuerna o Pesa Rusa`. **Ningún tipo del catálogo expresa una disyunción: un tipo, un implemento.**
+
+  *HU-52 retiró el implemento genérico `Máquina`* (id 1 hasta entonces): con la progresión por par ejercicio–implemento (HU-40) mezclaba en un mismo historial máquinas con palancas y pilas de peso distintas. Lo reemplazan las **19 máquinas específicas** del gimnasio del ejecutante (ids 1-19), y los otros 14 tipos conservan nombre y orden con ids 20-33. Una máquina puede servir a varios ejercicios: `Máquina Flexo-Extensión de Pierna Dual` sirve a *Extensión de Cuádriceps* y a *Curl de Isquiotibiales Sentado*, y `Máquina V-Squat` a *Sentadilla Squat* y a *Elevación de Pantorrilla de Pie*; cada ejercicio conserva su propio historial, progresión y 1RM con ella (par ejercicio–implemento). La `Máquina Contractor` no sirve para vuelos posteriores: *Vuelos Posteriores (Pájaros)* usa la `Máquina de Vuelos Posteriores`.
 
   *Los cinco últimos nacen sin ejercicio seed y quedan disponibles para los ejercicios que cree el ejecutante.*
+
+  *Implementos creados por el ejecutante (HU-52).* La tabla ya no es cerrada: desde el formulario de **creación** de ejercicio («+ Nuevo implemento») el ejecutante puede crear un tipo. Recibe el siguiente id autoincremental (34, 35…), así que se lista después de los 33 sembrados, en orden de creación; el nombre se guarda normalizado (sin espacios al inicio ni al final y con los espacios repetidos reducidos a uno), con hasta 50 caracteres, y es único sin distinguir mayúsculas, tildes ni espacios sobrantes frente a sembrados y creados (`EquipmentNameValidator`). Queda disponible para cualquier ejercicio desde que se crea, se conserva aunque se cancele el ejercicio desde el que se creó, y se respalda y restaura con su nombre como el resto de `equipment_type` (formato de respaldo sin cambios). Para la captura de carga se comporta como cualquier implemento sin comportamiento especial (`ExternalLoadRule`): pide carga fuera del peso corporal y no la habilita dentro; la normalización impide crear otro `Peso Corporal` o `Peso Añadido`. Editar o eliminar implementos queda fuera del alcance.
 
 - **`exercise` (39 filas):** Catálogo base de ejercicios precargados con sus flags correspondientes y los implementos que admiten. Definido en `data/local/seed/ExerciseCatalog.kt`:
 
   | name | equipamientos admitidos | is_bodyweight | is_isometric | is_to_technical_failure |
   |------|-------------------------|:---:|:---:|:---:|
-  | Aductores | Máquina, Polea, Banda Elástica | 0 | 0 | 0 |
+  | Aductores | Máquina Dual de Abducción y Aducción, Polea, Banda Elástica | 0 | 0 | 0 |
   | Cruce de Polea Alta | Polea | 0 | 0 | 0 |
-  | Crunch Abdominal | Peso Corporal, Polea, Máquina | 0 | 0 | 0 |
+  | Crunch Abdominal | Peso Corporal, Polea, Máquina de Crunch Abdominal | 0 | 0 | 0 |
   | Curl Bayesian en Banco Inclinado | Polea, Mancuerna | 0 | 0 | 0 |
   | Curl de Concentración | Mancuerna, Polea | 0 | 0 | 0 |
-  | Curl de Isquiotibiales Sentado | Máquina | 0 | 0 | 0 |
+  | Curl de Isquiotibiales Sentado | Máquina Flexo-Extensión de Pierna Dual | 0 | 0 | 0 |
   | Curl de Martillo Cruzado | Mancuerna, Polea | 0 | 0 | 0 |
-  | Curl de Predicador | Barra, Mancuerna, Máquina, Polea | 0 | 0 | 0 |
-  | Elevación de Pantorrilla de Pie | Máquina, Máquina Smith | 0 | 0 | 0 |
-  | Elevación Lateral | Mancuerna, Polea, Máquina | 0 | 0 | 0 |
-  | Extensión de Cuádriceps | Máquina | 0 | 0 | 0 |
+  | Curl de Predicador | Barra, Mancuerna, Máquina de Curl Predicador, Polea | 0 | 0 | 0 |
+  | Elevación de Pantorrilla de Pie | Máquina V-Squat, Máquina Smith | 0 | 0 | 0 |
+  | Elevación Lateral | Mancuerna, Polea, Máquina de Elevaciones Laterales | 0 | 0 | 0 |
+  | Extensión de Cuádriceps | Máquina Flexo-Extensión de Pierna Dual | 0 | 0 | 0 |
   | Extensión de Tríceps (Pushdown) | Polea | 0 | 0 | 0 |
   | Extensión de Tríceps sobre Cabeza | Mancuerna, Barra, Polea | 0 | 0 | 0 |
   | Face Pull | Polea, Banda Elástica | 0 | 0 | 0 |
-  | Hip Thrust | Barra, Máquina, Mancuerna, Máquina Smith | 0 | 0 | 0 |
+  | Hip Thrust | Barra, Máquina Hip Thrust, Mancuerna, Máquina Smith | 0 | 0 | 0 |
   | Peso Muerto Rumano | Barra, Mancuerna, Máquina Smith | 0 | 0 | 0 |
-  | Prensa Inclinada | Máquina | 0 | 0 | 0 |
-  | Press de Banca Inclinado | Barra, Mancuerna, Máquina, Máquina Smith | 0 | 0 | 0 |
-  | Press de Banca Plano | Barra, Mancuerna, Máquina, Máquina Smith | 0 | 0 | 0 |
+  | Prensa Inclinada | Máquina Prensa de 45° | 0 | 0 | 0 |
+  | Press de Banca Inclinado | Barra, Mancuerna, Máquina de Press Inclinado, Máquina Smith | 0 | 0 | 0 |
+  | Press de Banca Plano | Barra, Mancuerna, Máquina de Press de Pecho, Máquina Smith | 0 | 0 | 0 |
   | Press Pallof | Polea, Banda Elástica | 0 | 0 | 0 |
-  | Remo T Inclinado | Barra, Máquina | 0 | 0 | 0 |
+  | Remo T Inclinado | Barra, Máquina Remo T | 0 | 0 | 0 |
   | Sentadilla Búlgara | Peso Corporal, Mancuerna, Barra, Máquina Smith | 0 | 0 | 0 |
   | Sentadilla Sumo | Mancuerna, Pesa Rusa, Barra, Polea | 0 | 0 | 0 |
-  | Sentadilla Hack | Máquina, Barra | 0 | 0 | 0 |
-  | Jalón al Pecho | Polea, Máquina | 0 | 0 | 0 |
-  | Vuelos Posteriores (Pájaros) | Mancuerna, Polea, Máquina | 0 | 0 | 0 |
+  | Sentadilla Hack | Máquina Hack Squat, Barra | 0 | 0 | 0 |
+  | Jalón al Pecho | Polea, Máquina de Jalón al Pecho | 0 | 0 | 0 |
+  | Vuelos Posteriores (Pájaros) | Mancuerna, Polea, Máquina de Vuelos Posteriores | 0 | 0 | 0 |
   | Remo al Mentón | Barra, Polea, Mancuerna | 0 | 0 | 0 |
-  | Aperturas | Mancuerna, Polea, Máquina | 0 | 0 | 0 |
-  | Pull-Over | Mancuerna, Polea, Barra, Máquina | 0 | 0 | 0 |
+  | Aperturas | Mancuerna, Polea, Máquina Contractor | 0 | 0 | 0 |
+  | Pull-Over | Mancuerna, Polea, Barra, Máquina de Pull-Over | 0 | 0 | 0 |
   | Curl Martillo | Mancuerna, Polea | 0 | 0 | 0 |
   | Press Francés | Barra, Mancuerna, Polea | 0 | 0 | 0 |
-  | Remo Gironda | Barra, Mancuerna, Polea, Máquina | 0 | 0 | 0 |
+  | Remo Gironda | Barra, Mancuerna, Polea, Máquina de Remo Sentado | 0 | 0 | 0 |
   | Zancadas (Lunges) | Peso Corporal, Mancuerna, Barra, Máquina Smith | 0 | 0 | 0 |
-  | Press Militar | Barra, Mancuerna, Máquina, Máquina Smith | 0 | 0 | 0 |
-  | Dominadas | Barra Fija, Máquina, Peso Añadido | **1** | 0 | 0 |
-  | Remo Unilateral Polea Baja | Polea | 0 | 0 | 0 |
+  | Press Militar | Barra, Mancuerna, Máquina de Press de Hombro, Máquina Smith | 0 | 0 | 0 |
+  | Dominadas | Barra Fija, Máquina de Dominadas Asistidas, Peso Añadido | **1** | 0 | 0 |
+  | Remo Gironda Unilateral | Polea | 0 | 0 | 0 |
   | Remo Unilateral Polea Alta | Polea | 0 | 0 | 0 |
   | Trapecios con Apoyo en Banco Inclinado | Mancuerna, Barra, Máquina Smith | 0 | 0 | 0 |
-  | Sentadilla Squat | Máquina | 0 | 0 | 0 |
+  | Sentadilla Squat | Máquina V-Squat | 0 | 0 | 0 |
 
-  *Notas de identidad:* `Jalón al Pecho` es el mismo ejercicio antes llamado "Tirón de Dorsales" — renombrado en HU-29. **HU-39 renombró ocho** para quitarles el implemento del nombre, que dejó de ser parte de su identidad: *Elevación de Pantorrilla en Máquina de Pie* → **Elevación de Pantorrilla de Pie**, *Extensión de Tríceps en Polea (Pushdown)* → **Extensión de Tríceps (Pushdown)**, *Extensión de Tríceps por encima de la Cabeza* → **Extensión de Tríceps sobre Cabeza**, *Sentadilla de Zumo* → **Sentadilla Sumo**, *Vuelos Posteriores* → **Vuelos Posteriores (Pájaros)**, *Zancadas* → **Zancadas (Lunges)**, *Remo Unilateral en Polea Baja* → **Remo Unilateral Polea Baja** y *Remo Unilateral en Polea Alta* → **Remo Unilateral Polea Alta**. Cada renombrado conserva su identificador, su recurso visual, su clasificación muscular y su historial — el asset **no** se renombra, igual que en HU-29. **HU-50 renombró** *Remo Horizontal* → **Remo Gironda**, el nombre de uso de El Ejecutante para ese movimiento: mismo id (32), mismos implementos y zonas, mismo `media_resource` (`remo_horizontal_polea`) y mismo historial — no hay ejercicio duplicado.
+  *Notas de identidad:* `Jalón al Pecho` es el mismo ejercicio antes llamado "Tirón de Dorsales" — renombrado en HU-29. **HU-39 renombró ocho** para quitarles el implemento del nombre, que dejó de ser parte de su identidad: *Elevación de Pantorrilla en Máquina de Pie* → **Elevación de Pantorrilla de Pie**, *Extensión de Tríceps en Polea (Pushdown)* → **Extensión de Tríceps (Pushdown)**, *Extensión de Tríceps por encima de la Cabeza* → **Extensión de Tríceps sobre Cabeza**, *Sentadilla de Zumo* → **Sentadilla Sumo**, *Vuelos Posteriores* → **Vuelos Posteriores (Pájaros)**, *Zancadas* → **Zancadas (Lunges)**, *Remo Unilateral en Polea Baja* → **Remo Unilateral Polea Baja** y *Remo Unilateral en Polea Alta* → **Remo Unilateral Polea Alta**. Cada renombrado conserva su identificador, su recurso visual, su clasificación muscular y su historial — el asset **no** se renombra, igual que en HU-29. **HU-50 renombró** *Remo Horizontal* → **Remo Gironda**, el nombre de uso de El Ejecutante para ese movimiento: mismo id (32), mismos implementos y zonas, mismo `media_resource` (`remo_horizontal_polea`) y mismo historial — no hay ejercicio duplicado. **HU-52 renombró** *Remo Unilateral Polea Baja* → **Remo Gironda Unilateral**, con el mismo criterio: mismo id (36), mismo implemento (`Polea`), mismo `media_resource`, mismas zonas, categoría (Jalón) y dificultad, mismo puesto en el plan (Rutina 2, segundo puesto, 3 series) — no hay ejercicio duplicado.
 
   *HU-41 añadió el ejercicio 38, `Trapecios con Apoyo en Banco Inclinado`* —`Mancuerna`, `Barra` y `Máquina Smith`, dificultad media— para el cuarto puesto del viernes, del que sale *Remo Unilateral Polea Alta*. Es la única alta del catálogo desde HU-29. Su `media_resource` es `trapecios_con_apoyo_banco_inclinado_mancuernas`, **sin el «en»** que el nombre sí lleva: manda el archivo, y el asset no se renombra.
 
-  *HU-50 añadió el ejercicio 39, `Sentadilla Squat`* —la sentadilla en máquina de sentadilla— con `Máquina` como único implemento, **Cuádriceps** (principal) y **Glúteo Mayor** (secundaria), categoría **Pierna**, dificultad **baja**, sin peso corporal y `media_resource = sentadilla_squat`. Hereda la catalogación muscular y la dificultad de su hermana `Sentadilla Hack`. **No entra al plan por defecto**: queda en el Diccionario, elegible como alternativa de slot o para asignación manual en sesiones de Pierna.
+  *HU-50 añadió el ejercicio 39, `Sentadilla Squat`* —la sentadilla en máquina de sentadilla— con `Máquina` como único implemento (desde HU-52, `Máquina V-Squat`), **Cuádriceps** (principal) y **Glúteo Mayor** (secundaria), categoría **Pierna**, dificultad **baja**, sin peso corporal y `media_resource = sentadilla_squat`. Hereda la catalogación muscular y la dificultad de su hermana `Sentadilla Hack`. **No entra al plan por defecto**: queda en el Diccionario, elegible como alternativa de slot o para asignación manual en sesiones de Pierna.
 
-  *`Dominadas` es el único ejercicio seed de peso corporal.* De sus tres implementos, solo `Peso Añadido` habilita la captura de carga: `Barra Fija` es la dominada estricta con el propio peso y `Máquina` es la asistida, cuyo contrapeso resta esfuerzo (ver `ExternalLoadRule`).
+  *`Dominadas` es el único ejercicio seed de peso corporal.* De sus tres implementos, solo `Peso Añadido` habilita la captura de carga: `Barra Fija` es la dominada estricta con el propio peso y `Máquina de Dominadas Asistidas` es la asistida, cuyo contrapeso resta esfuerzo (ver `ExternalLoadRule`).
 
-  *Peso corporal movido (HU-49, CA-49.04).* `body_weight_percent` sembrado: **Dominadas 100**, **Sentadilla Búlgara 85**, **Zancadas (Lunges) 85**, **Crunch Abdominal 35**; el resto 0. Declarado en `ExerciseCatalog.kt` y verificado por `ExerciseCatalogTest` contra la tabla de la historia. Implementos que suman peso corporal (`RealLoadRule`): Peso Corporal, Barra Fija, Peso Añadido, Mancuerna, Barra, Barra EZ, Máquina Smith, Pesa Rusa, Balón Medicinal, Paralelas/Dip Station y Rodillo de Abdomen; no suman Máquina, Polea, Banda Elástica ni TRX/Suspensión.
+  *Peso corporal movido (HU-49, CA-49.04).* `body_weight_percent` sembrado: **Dominadas 100**, **Sentadilla Búlgara 85**, **Zancadas (Lunges) 85**, **Crunch Abdominal 35**; el resto 0. Declarado en `ExerciseCatalog.kt` y verificado por `ExerciseCatalogTest` contra la tabla de la historia. Implementos que suman peso corporal (`RealLoadRule`): Peso Corporal, Barra Fija, Peso Añadido, Mancuerna, Barra, Barra EZ, Máquina Smith, Pesa Rusa, Balón Medicinal, Paralelas/Dip Station y Rodillo de Abdomen; no suman las 19 máquinas específicas (incluida la Máquina de Dominadas Asistidas), Polea, Banda Elástica, TRX/Suspensión ni los implementos creados por el ejecutante (la lista es de inclusión).
 
   *Categoría de movimiento (HU-46, CA-46.08).* Cada ejercicio seed lleva **una sola** categoría, declarada en `ExerciseCatalog.kt` y verificada por `ExerciseCatalogTest` contra la tabla de la historia (no contra el código). Todo lo que trabaja el abdomen es Jalón:
 
   | Categoría | Ejercicios |
   |---|---|
   | **Empuje** (9) | Press de Banca Plano, Press de Banca Inclinado, Press Militar, Aperturas, Cruce de Polea Alta, Elevación Lateral, Extensión de Tríceps (Pushdown), Extensión de Tríceps sobre Cabeza, Press Francés |
-  | **Jalón** (18) | Jalón al Pecho, Dominadas, Remo T Inclinado, Remo Gironda, Remo Unilateral Polea Baja, Remo Unilateral Polea Alta, Pull-Over, Face Pull, Vuelos Posteriores (Pájaros), Trapecios con Apoyo en Banco Inclinado, Remo al Mentón, Curl Martillo, Curl Bayesian en Banco Inclinado, Curl de Predicador, Curl de Concentración, Curl de Martillo Cruzado, Crunch Abdominal, Press Pallof |
+  | **Jalón** (18) | Jalón al Pecho, Dominadas, Remo T Inclinado, Remo Gironda, Remo Gironda Unilateral, Remo Unilateral Polea Alta, Pull-Over, Face Pull, Vuelos Posteriores (Pájaros), Trapecios con Apoyo en Banco Inclinado, Remo al Mentón, Curl Martillo, Curl Bayesian en Banco Inclinado, Curl de Predicador, Curl de Concentración, Curl de Martillo Cruzado, Crunch Abdominal, Press Pallof |
   | **Pierna** (12) | Sentadilla Hack, Prensa Inclinada, Sentadilla Búlgara, Sentadilla Sumo, Zancadas (Lunges), Extensión de Cuádriceps, Curl de Isquiotibiales Sentado, Peso Muerto Rumano, Hip Thrust, Aductores, Elevación de Pantorrilla de Pie, Sentadilla Squat |
 
-- **`exercise_equipment` (101 filas):** Los implementos que cada uno de los 39 ejercicios seed admite, según la tabla anterior. Ningún ejercicio queda con la lista vacía. 8 ejercicios admiten un solo implemento, 10 admiten dos, 11 admiten tres y 10 admiten cuatro. De los 15 tipos del catálogo, 10 tienen al menos un ejercicio y 5 nacen sin ninguno.
+- **`exercise_equipment` (101 filas):** Los implementos que cada uno de los 39 ejercicios seed admite, según la tabla anterior. Ningún ejercicio queda con la lista vacía. 8 ejercicios admiten un solo implemento, 10 admiten dos, 11 admiten tres y 10 admiten cuatro. De los 33 tipos del catálogo, 28 tienen al menos un ejercicio y 5 nacen sin ninguno. HU-52 reemplazó `Máquina` uno a uno, en la misma posición de la lista, en los 21 ejercicios que la admitían, así que el total y la distribución no cambiaron.
 - **`exercise_muscle_zone` (89 filas):** Cada uno de los 39 ejercicios seed está vinculado a sus zonas musculares por criterio biomecánico —el músculo que ejecuta el movimiento, no la máquina ni la ubicación aparente— y **con jerarquía** desde HU-41: **53 relaciones principales y 36 secundarias** (HU-50 suma las dos de `Sentadilla Squat`). Ningún ejercicio queda sin zona principal y ninguna zona figura a la vez como principal y secundaria del mismo ejercicio. La tabla cerrada la declara CA-41.03 y la verifican `MuscleZoneCatalogTest` y `ExerciseCatalogTest`, que la transcriben desde el texto de la historia y no desde el código. *`Remo al Mentón` fue recatalogado dos veces: HU-29 lo llevó de Hombro + Trapecio a Espalda Alta porque el catálogo de entonces no tenía con qué distinguirlos, y HU-41 lo devuelve a Deltoides Lateral + Trapecio Superior (principales) con Bíceps Braquial (secundaria).*
 
 - **`rotation_state` (1 fila):** Se inicializa con `id=1, microcycle_position=1, microcycle_count=0` junto con el perfil del ejecutante al completar el onboarding.
@@ -867,13 +897,14 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
 
 - **Plan de entrenamiento predeterminado (seed, 35 asignaciones):** Plan de 6 rutinas precargado en instalación fresca. Cada rutina tiene exactamente 1 versión. Todas las asignaciones usan el rango de repeticiones 8-12. Definido en `data/local/seed/DefaultPlan.kt`. **Los nombres no nombran el día**: desde HU-36 el día es una relación (`week_day`), no un dato de texto dentro del nombre. Desde HU-41 **cada asignación lleva su equipamiento sugerido**, que preselecciona el selector al registrar la serie sin imponerlo; entre paréntesis junto a cada ejercicio.
   - **Categoría de cada rutina (HU-46, CA-46.09):** Rutinas 1 y 4 (*Push*) → **Empuje**, Rutinas 2 y 5 (*Pull*) → **Jalón**, Rutinas 3 y 6 (*Lower*) → **Pierna**. Ninguna asignación del plan por defecto mezcla categorías (`DefaultPlanTest`).
-  - **Rutina 1 — Push — Foco Deltoides Lateral y Medio (lunes):** Press de Banca Inclinado (*Mancuerna*) **o** Press Militar (*Barra*) (slot dual, 3s), Press de Banca Plano (2s, *Mancuerna*), Elevación Lateral (3s, *Mancuerna*), Aperturas (3s, *Máquina*).
-  - **Rutina 2 — Pull — Foco Dorsal Ancho (martes):** Jalón al Pecho (*Polea*) **o** Dominadas (*Barra Fija*) (slot dual, 3s — **no comparten sugerencia**: la dominada no se hace en polea), Remo Unilateral Polea Baja (3s, *Polea*), Pull-Over (3s, *Polea*), Curl Bayesian en Banco Inclinado (3s, *Mancuerna*), Curl Martillo (3s, *Mancuerna*), Crunch Abdominal (3s, *Polea*).
-  - **Rutina 3 — Lower — Foco Cuádriceps (miércoles):** Aductores (3s, *Máquina*), Sentadilla Hack (*Máquina*) **o** Prensa Inclinada (*Máquina*) (slot dual, 2s), Sentadilla Búlgara (3s, *Mancuerna*), Extensión de Cuádriceps (3s, *Máquina*), Elevación de Pantorrilla de Pie (3s, *Máquina*).
-  - **Rutina 4 — Push — Foco Tríceps (jueves):** Press de Banca Plano (3s, *Mancuerna*), Extensión de Tríceps sobre Cabeza (3s, *Mancuerna*), Press Francés (3s, *Mancuerna*), Aperturas (3s, *Máquina*), Extensión de Tríceps (Pushdown) (3s, *Polea*).
-  - **Rutina 5 — Pull — Foco Trapecios y Espalda Media (viernes):** Remo T Inclinado (2s, *Máquina*), Remo Gironda (3s, *Polea*), Face Pull (*Polea*) **o** Vuelos Posteriores (*Mancuerna*) (slot dual, 3s), Trapecios con Apoyo en Banco Inclinado (3s, *Mancuerna*), Curl de Predicador (3s, *Mancuerna*), Crunch Abdominal (3s, *Polea*).
-  - **Rutina 6 — Lower — Foco Isquiotibiales y Glúteo (sábado):** Aductores (3s, *Máquina*), Peso Muerto Rumano (2s, *Mancuerna*), Hip Thrust (3s, *Mancuerna*), Curl de Isquiotibiales Sentado (3s, *Máquina*), Elevación de Pantorrilla de Pie (3s, *Máquina*).
+  - **Rutina 1 — Push — Foco Deltoides Lateral y Medio (lunes):** Press de Banca Inclinado (*Mancuerna*) **o** Press Militar (*Barra*) (slot dual, 3s), Press de Banca Plano (2s, *Mancuerna*), Elevación Lateral (3s, *Mancuerna*), Aperturas (3s, *Máquina Contractor*).
+  - **Rutina 2 — Pull — Foco Dorsal Ancho (martes):** Jalón al Pecho (*Polea*) **o** Dominadas (*Barra Fija*) (slot dual, 3s — **no comparten sugerencia**: la dominada no se hace en polea), Remo Gironda Unilateral (3s, *Polea*), Pull-Over (3s, *Polea*), Curl Bayesian en Banco Inclinado (3s, *Mancuerna*), Curl Martillo (3s, *Mancuerna*), Crunch Abdominal (3s, *Polea*).
+  - **Rutina 3 — Lower — Foco Cuádriceps (miércoles):** Aductores (3s, *Máquina Dual de Abducción y Aducción*), Sentadilla Hack (*Máquina Hack Squat*) **o** Prensa Inclinada (*Máquina Prensa de 45°*) (slot dual, 2s), Sentadilla Búlgara (3s, *Mancuerna*), Extensión de Cuádriceps (3s, *Máquina Flexo-Extensión de Pierna Dual*), Elevación de Pantorrilla de Pie (3s, *Máquina V-Squat*).
+  - **Rutina 4 — Push — Foco Tríceps (jueves):** Press de Banca Plano (3s, *Mancuerna*), Extensión de Tríceps sobre Cabeza (3s, *Mancuerna*), Press Francés (3s, *Mancuerna*), Aperturas (3s, *Máquina Contractor*), Extensión de Tríceps (Pushdown) (3s, *Polea*).
+  - **Rutina 5 — Pull — Foco Trapecios y Espalda Media (viernes):** Remo T Inclinado (2s, *Máquina Remo T*), Remo Gironda (3s, *Polea*), Face Pull (*Polea*) **o** Vuelos Posteriores (*Mancuerna*) (slot dual, 3s), Trapecios con Apoyo en Banco Inclinado (3s, *Mancuerna*), Curl de Predicador (3s, *Mancuerna*), Crunch Abdominal (3s, *Polea*).
+  - **Rutina 6 — Lower — Foco Isquiotibiales y Glúteo (sábado):** Aductores (3s, *Máquina Dual de Abducción y Aducción*), Peso Muerto Rumano (2s, *Mancuerna*), Hip Thrust (3s, *Barra*), Curl de Isquiotibiales Sentado (3s, *Máquina Flexo-Extensión de Pierna Dual*), Elevación de Pantorrilla de Pie (3s, *Máquina V-Squat*).
   - **Delta de HU-50 sobre el plan de HU-41:** cambia el orden en las seis rutinas y las series de nueve puestos (Press de Banca Plano y Elevación Lateral del lunes; el slot Jalón/Dominadas; el slot Hack/Prensa y la Extensión de Cuádriceps; la Extensión de Tríceps sobre Cabeza; el Remo T Inclinado; el Peso Muerto Rumano y el Curl de Isquiotibiales Sentado), y *Remo Horizontal* pasa a llamarse *Remo Gironda*. No cambian el número de rutinas, sus nombres, sus categorías, el rango 8-12, la composición de los slots duales ni el equipamiento sugerido de ninguna asignación. Aplica solo a instalaciones frescas (beta sin migración).
+  - **Delta de HU-52 sobre el plan de HU-50 (CA-52.04):** cambia solo el equipamiento sugerido de estos puestos — Aperturas (Rutinas 1 y 4) pasa de *Máquina* a *Máquina Contractor*; Elevación de Pantorrilla de Pie (Rutinas 3 y 6), de *Máquina* a *Máquina V-Squat*; Hip Thrust (Rutina 6), de *Mancuerna* a *Barra*; y cada puesto que sugería la *Máquina* genérica sugiere su máquina específica: Aductores (Rutinas 3 y 6) → *Máquina Dual de Abducción y Aducción*, Sentadilla Hack (Rutina 3) → *Máquina Hack Squat*, Prensa Inclinada (Rutina 3) → *Máquina Prensa de 45°*, Extensión de Cuádriceps (Rutina 3) y Curl de Isquiotibiales Sentado (Rutina 6) → *Máquina Flexo-Extensión de Pierna Dual*, Remo T Inclinado (Rutina 5) → *Máquina Remo T*. *Remo Unilateral Polea Baja* pasa a llamarse *Remo Gironda Unilateral* (mismo ejercicio y puesto). El resto queda como lo dejó HU-50: 6 rutinas, 35 asignaciones, orden, series, rango 8-12, 4 slots duales y los demás sugeridos. Aplica solo a instalaciones frescas.
   - **Slots duales (4):** Rutina 1 **slot 1**, Rutina 2 slot 1, Rutina 3 **slot 2**, Rutina 5 **slot 3** (posiciones de HU-50). El primer ejercicio del par es el primario y el segundo la alternativa; ambos comparten series y repeticiones, **pero no el equipamiento sugerido** — son ejercicios distintos con opciones distintas.
   - **Fuera del plan por defecto pero presentes en el Diccionario (9):** Cruce de Polea Alta, Curl de Concentración, Curl de Martillo Cruzado, Press Pallof, Sentadilla Sumo, Remo al Mentón, Zancadas (Lunges), Remo Unilateral Polea Alta y Sentadilla Squat. Siguen disponibles como alternativa de slot o para asignación manual: salir del plan no es salir del catálogo.
   - **Determinación del día:** la rutina propuesta es la que `week_day` asigna al día de hoy — lunes a sábado entrenan, el domingo descansa. La secuencia Push → Pull → Lower → Push → Pull → Lower deja de ser una rotación por posición y pasa a ser la lectura del calendario.

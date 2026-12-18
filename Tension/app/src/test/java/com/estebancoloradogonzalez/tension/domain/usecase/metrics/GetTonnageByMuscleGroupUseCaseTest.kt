@@ -57,8 +57,8 @@ class GetTonnageByMuscleGroupUseCaseTest {
             // Given — QA-02: cable crunch 30 × 12 and machine crunch 25 × 12, assisted pull-up 0
             coEvery { repository.getTonnageDataBySessionIds(listOf(2L)) } returns listOf(
                 set(30.0, 12, "Abdomen", 35, "Polea"),
-                set(25.0, 12, "Abdomen", 35, "Máquina"),
-                set(0.0, 10, "Espalda", 100, "Máquina"),
+                set(25.0, 12, "Abdomen", 35, "Máquina de Crunch Abdominal"),
+                set(0.0, 10, "Espalda", 100, "Máquina de Dominadas Asistidas"),
             )
 
             // When

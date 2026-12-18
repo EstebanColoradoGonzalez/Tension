@@ -264,7 +264,7 @@ private fun EquipmentSegment(
         Spacer(modifier = Modifier.height(4.dp))
 
         if (options.size == 1) {
-            Text(
+            EntityNameText(
                 text = options.first(),
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -276,7 +276,7 @@ private fun EquipmentSegment(
                 FilterChip(
                     selected = option == selected,
                     onClick = { onSelected(option) },
-                    label = { Text(option) },
+                    label = { EntityNameText(text = option) },
                 )
             }
         }

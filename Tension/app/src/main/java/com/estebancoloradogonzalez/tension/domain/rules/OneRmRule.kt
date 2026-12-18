@@ -48,8 +48,8 @@ object OneRmRule {
      * load by [ExternalLoadRule], or the executant's body weight by [RealLoadRule] (HU-49). It
      * carries CA-42.05 and CA-49.07 together: an isometric never qualifies — its repetitions
      * are seconds held, so «ten repetitions» means nothing —, and an assisted pull-up on
-     * `Máquina` neither captures load nor adds body weight, because its counterweight
-     * subtracts effort. `Peso Corporal` and `Barra Fija` qualify once the exercise declares a
+     * `Máquina de Dominadas Asistidas` (HU-52) neither captures load nor adds body weight,
+     * because its counterweight subtracts effort. `Peso Corporal` and `Barra Fija` qualify once the exercise declares a
      * percentage, and `Peso Añadido` counts the body **plus** the ballast (CA-49.02).
      *
      * [loadKg] is the real load of the set. Its guard is not in the criteria and is

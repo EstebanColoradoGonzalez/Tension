@@ -56,7 +56,8 @@ class RegisterSetViewModelTest {
     private val barra = EquipmentType(id = 4L, name = "Barra")
     private val mancuerna = EquipmentType(id = 6L, name = "Mancuerna")
     private val barraFija = EquipmentType(id = 5L, name = "Barra Fija")
-    private val maquina = EquipmentType(id = 1L, name = "Máquina")
+    private val maquina = EquipmentType(id = 19L, name = "Máquina de Dominadas Asistidas")
+    private val maquinaElevaciones = EquipmentType(id = 11L, name = "Máquina de Elevaciones Laterales")
     private val pesoAnadido = EquipmentType(id = 10L, name = ExternalLoadRule.PESO_ANADIDO)
 
     @Before
@@ -598,15 +599,15 @@ class RegisterSetViewModelTest {
         runTest {
             // Given — mancuerna con historial, máquina nunca entrenada
             coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns
-                info(lastWeightKg = 12.5, equipmentOptions = listOf(mancuerna, maquina))
-            coEvery { getPrefilledLoadForEquipmentUseCase(sessionExerciseId, maquina.id) } returns
+                info(lastWeightKg = 12.5, equipmentOptions = listOf(mancuerna, maquinaElevaciones))
+            coEvery { getPrefilledLoadForEquipmentUseCase(sessionExerciseId, maquinaElevaciones.id) } returns
                 PrefilledLoad(weightKg = null, captureUnit = WeightUnit.KG)
 
             val viewModel = createViewModel()
             advanceUntilIdle()
 
             // When
-            viewModel.onEquipmentSelected(maquina.id)
+            viewModel.onEquipmentSelected(maquinaElevaciones.id)
             advanceUntilIdle()
 
             // Then — vacío, nunca el peso del otro implemento
@@ -620,15 +621,15 @@ class RegisterSetViewModelTest {
                 info(
                     captureUnit = WeightUnit.KG,
                     lastWeightKg = 12.5,
-                    equipmentOptions = listOf(mancuerna, maquina),
+                    equipmentOptions = listOf(mancuerna, maquinaElevaciones),
                 )
-            coEvery { getPrefilledLoadForEquipmentUseCase(sessionExerciseId, maquina.id) } returns
+            coEvery { getPrefilledLoadForEquipmentUseCase(sessionExerciseId, maquinaElevaciones.id) } returns
                 PrefilledLoad(weightKg = 20.41, captureUnit = WeightUnit.LB)
 
             val viewModel = createViewModel()
             advanceUntilIdle()
 
-            viewModel.onEquipmentSelected(maquina.id)
+            viewModel.onEquipmentSelected(maquinaElevaciones.id)
             advanceUntilIdle()
 
             val state = viewModel.uiState.value

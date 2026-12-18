@@ -18,7 +18,7 @@
 - **[RF-04] Diccionario Precargado:** El sistema debe contener precargado el Diccionario de Ejercicios con un catálogo base de ejercicios clasificados por tipo de equipo y zona muscular. El ejecutante puede ampliar el diccionario con ejercicios propios (RF-62).
 - **[RF-07] Filtros del Diccionario:** El sistema debe permitir consultar el Diccionario de Ejercicios con filtros por tipo de equipo y zona muscular.
 - **[RF-61] Imagen de Referencia de Ejercicio:** El sistema debe mostrar para cada ejercicio del Diccionario una imagen estática (PNG) que ilustre la ejecución correcta del movimiento, accesible desde la consulta del diccionario y durante el registro de series en una sesión activa. En futuras iteraciones, las imágenes estáticas podrán ser reemplazadas por videos o animaciones sin cambios en la arquitectura.
-- **[RF-62] Creación de Ejercicio Personalizado:** El sistema debe permitir al ejecutante crear un nuevo ejercicio en el Diccionario proporcionando: nombre, tipo de equipo (seleccionable de los tipos existentes), zona(s) muscular(es) objetivo (seleccionable de las zonas existentes), e indicación opcional de si es de peso corporal, isométrico o al fallo técnico. El ejercicio creado se integra al catálogo de forma permanente y queda disponible para sustitución y asignación. Opcionalmente, el ejecutante puede asociar una imagen desde la galería del dispositivo; si no selecciona imagen, se muestra un marcador de posición (placeholder).
+- **[RF-62] Creación de Ejercicio Personalizado:** El sistema debe permitir al ejecutante crear un nuevo ejercicio en el Diccionario proporcionando: nombre, tipo de equipo (seleccionable de los tipos existentes), zona(s) muscular(es) objetivo (seleccionable de las zonas existentes), e indicación opcional de si es de peso corporal, isométrico o al fallo técnico. El ejercicio creado se integra al catálogo de forma permanente y queda disponible para sustitución y asignación. Opcionalmente, el ejecutante puede asociar una imagen desde la galería del dispositivo; si no selecciona imagen, se muestra un marcador de posición (placeholder). Desde HU-52, si el implemento que usa no está entre los existentes, puede crearlo desde el mismo formulario («+ Nuevo implemento»): nombre obligatorio, de hasta 50 caracteres y único sin distinguir mayúsculas, tildes ni espacios sobrantes; el implemento creado queda disponible para cualquier ejercicio.
 
 ### Módulo: Plan de Entrenamiento
 
@@ -202,31 +202,46 @@
 
 ### Catálogo de Ejercicios Precargados (Seed Data)
 
-*26 ejercicios precargados en el Diccionario de Ejercicios. Cada uno es agnóstico de rutina y puede ser asignado libremente por el ejecutante a cualquier rutina o versión de su plan.*
+*39 ejercicios precargados en el Diccionario de Ejercicios, en orden alfabético. Cada uno es agnóstico de rutina y puede ser asignado libremente por el ejecutante a cualquier rutina o versión de su plan. Cada ejercicio admite **uno o varios implementos** (HU-39) —la serie registra con cuál se hizo— y su clasificación muscular es jerárquica: zonas principales, las que ejecutan el movimiento, y secundarias, las que asisten (HU-41). Cada ejercicio declara una sola categoría de movimiento: Empuje, Jalón o Pierna (HU-46).*
 
-- **Aductores:** Tipo — Máquina. Zona Muscular — Aductores.
-- **Cruce de Polea Alta:** Tipo — Polea. Zona Muscular — Pecho Inferior.
-- **Crunch Abdominal:** Tipo — Polea. Zona Muscular — Abdomen.
-- **Curl Bayesian en Banco Inclinado:** Tipo — Mancuernas. Zona Muscular — Bíceps.
-- **Curl de Concentración:** Tipo — Mancuerna. Zona Muscular — Bíceps.
-- **Curl de Isquiotibiales Sentado:** Tipo — Máquina. Zona Muscular — Isquiotibiales.
-- **Curl de Martillo Cruzado:** Tipo — Mancuernas. Zona Muscular — Bíceps.
-- **Curl de Predicador:** Tipo — Mancuerna. Zona Muscular — Bíceps.
-- **Elevación de Pantorrilla en Máquina de Pie:** Tipo — Máquina. Zona Muscular — Gemelos.
-- **Elevación Lateral:** Tipo — Mancuernas o Polea. Zona Muscular — Hombro.
-- **Extensión de Cuádriceps:** Tipo — Máquina. Zona Muscular — Cuádriceps.
-- **Extensión de Tríceps en Polea (Pushdown):** Tipo — Polea con Cuerda o Polea con Barra en V. Zona Muscular — Tríceps.
-- **Extensión de Tríceps por encima de la Cabeza:** Tipo — Mancuernas o Polea. Zona Muscular — Tríceps.
-- **Face Pull:** Tipo — Polea con Cuerda. Zona Muscular — Espalda Alta.
-- **Hip Thrust:** Tipo — Máquina. Zona Muscular — Glúteos.
-- **Peso Muerto Rumano:** Tipo — Barra. Zona Muscular — Isquiotibiales, Glúteos.
-- **Prensa Inclinada:** Tipo — Máquina. Zona Muscular — Cuádriceps.
-- **Press de Banca Inclinado:** Tipo — Mancuerna o Polea o Barra. Zona Muscular — Pecho Superior.
-- **Press de Banca Plano:** Tipo — Barra o Mancuernas. Zona Muscular — Pecho Medio.
-- **Press Pallof:** Tipo — Polea. Zona Muscular — Abdomen.
-- **Remo T Inclinado:** Tipo — Máquina. Zona Muscular — Espalda Media.
-- **Sentadilla Búlgara:** Tipo — Mancuernas. Zona Muscular — Cuádriceps, Glúteos.
-- **Sentadilla de Zumo:** Tipo — Mancuerna. Zona Muscular — Cuádriceps, Aductores.
-- **Sentadilla Hack:** Tipo — Máquina. Zona Muscular — Cuádriceps.
-- **Tirón de Dorsales:** Tipo — Polea. Zona Muscular — Dorsal Ancho.
-- **Vuelos Posteriores:** Tipo — Mancuernas. Zona Muscular — Hombro.
+*Desde HU-52 el catálogo no tiene un implemento genérico «Máquina»: cada máquina se nombra por lo que es (19 máquinas específicas, 33 tipos de equipamiento en total), y **Remo Unilateral Polea Baja** se llama **Remo Gironda Unilateral**, conservando su identidad. El detalle de los datos semilla (identificadores, dificultad de progresión, recursos visuales) está en `docs/architecture/domain_and_state_model.md` §6.1.*
+
+- **Aductores:** Implementos — Máquina Dual de Abducción y Aducción, Polea, Banda Elástica. Zonas principales — Aductores. Categoría — Pierna.
+- **Aperturas:** Implementos — Mancuerna, Polea, Máquina Contractor. Zonas principales — Pectoral Mayor. Zonas secundarias — Deltoides Anterior. Categoría — Empuje.
+- **Cruce de Polea Alta:** Implementos — Polea. Zonas principales — Pectoral Inferior. Zonas secundarias — Deltoides Anterior. Categoría — Empuje.
+- **Crunch Abdominal:** Implementos — Peso Corporal, Polea, Máquina de Crunch Abdominal. Zonas principales — Recto Abdominal. Categoría — Jalón.
+- **Curl Bayesian en Banco Inclinado:** Implementos — Polea, Mancuerna. Zonas principales — Bíceps — Cabeza Larga. Categoría — Jalón.
+- **Curl de Concentración:** Implementos — Mancuerna, Polea. Zonas principales — Bíceps Braquial. Categoría — Jalón.
+- **Curl de Isquiotibiales Sentado:** Implementos — Máquina Flexo-Extensión de Pierna Dual. Zonas principales — Isquiotibiales. Categoría — Pierna.
+- **Curl de Martillo Cruzado:** Implementos — Mancuerna, Polea. Zonas principales — Braquial, Braquiorradial. Zonas secundarias — Bíceps Braquial. Categoría — Jalón.
+- **Curl de Predicador:** Implementos — Barra, Mancuerna, Máquina de Curl Predicador, Polea. Zonas principales — Bíceps — Cabeza Corta. Categoría — Jalón.
+- **Curl Martillo:** Implementos — Mancuerna, Polea. Zonas principales — Braquial, Braquiorradial. Zonas secundarias — Bíceps Braquial. Categoría — Jalón.
+- **Dominadas:** Implementos — Barra Fija, Máquina de Dominadas Asistidas, Peso Añadido. Zonas principales — Dorsal Ancho. Zonas secundarias — Bíceps Braquial, Trapecio Inferior. Categoría — Jalón. De peso corporal.
+- **Elevación de Pantorrilla de Pie:** Implementos — Máquina V-Squat, Máquina Smith. Zonas principales — Gastrocnemio. Categoría — Pierna.
+- **Elevación Lateral:** Implementos — Mancuerna, Polea, Máquina de Elevaciones Laterales. Zonas principales — Deltoides Lateral. Categoría — Empuje.
+- **Extensión de Cuádriceps:** Implementos — Máquina Flexo-Extensión de Pierna Dual. Zonas principales — Cuádriceps. Categoría — Pierna.
+- **Extensión de Tríceps (Pushdown):** Implementos — Polea. Zonas principales — Tríceps — Cabeza Lateral, Tríceps — Cabeza Medial. Categoría — Empuje.
+- **Extensión de Tríceps sobre Cabeza:** Implementos — Mancuerna, Barra, Polea. Zonas principales — Tríceps — Cabeza Larga. Categoría — Empuje.
+- **Face Pull:** Implementos — Polea, Banda Elástica. Zonas principales — Deltoides Posterior, Trapecio. Zonas secundarias — Manguito Rotador. Categoría — Jalón.
+- **Hip Thrust:** Implementos — Barra, Máquina Hip Thrust, Mancuerna, Máquina Smith. Zonas principales — Glúteo Mayor. Zonas secundarias — Isquiotibiales, Cuádriceps. Categoría — Pierna.
+- **Jalón al Pecho:** Implementos — Polea, Máquina de Jalón al Pecho. Zonas principales — Dorsal Ancho. Zonas secundarias — Bíceps Braquial, Espalda Alta. Categoría — Jalón.
+- **Peso Muerto Rumano:** Implementos — Barra, Mancuerna, Máquina Smith. Zonas principales — Isquiotibiales, Glúteo Mayor. Zonas secundarias — Erectores Espinales. Categoría — Pierna.
+- **Prensa Inclinada:** Implementos — Máquina Prensa de 45°. Zonas principales — Cuádriceps, Glúteo Mayor. Zonas secundarias — Isquiotibiales. Categoría — Pierna.
+- **Press de Banca Inclinado:** Implementos — Barra, Mancuerna, Máquina de Press Inclinado, Máquina Smith. Zonas principales — Pectoral Superior. Zonas secundarias — Deltoides Anterior, Tríceps Braquial. Categoría — Empuje.
+- **Press de Banca Plano:** Implementos — Barra, Mancuerna, Máquina de Press de Pecho, Máquina Smith. Zonas principales — Pectoral Medio. Zonas secundarias — Deltoides Anterior, Tríceps Braquial. Categoría — Empuje.
+- **Press Francés:** Implementos — Barra, Mancuerna, Polea. Zonas principales — Tríceps Braquial. Categoría — Empuje.
+- **Press Militar:** Implementos — Barra, Mancuerna, Máquina de Press de Hombro, Máquina Smith. Zonas principales — Deltoides Anterior, Deltoides Lateral. Zonas secundarias — Tríceps Braquial. Categoría — Empuje.
+- **Press Pallof:** Implementos — Polea, Banda Elástica. Zonas principales — Oblicuos. Zonas secundarias — Recto Abdominal. Categoría — Jalón.
+- **Pull-Over:** Implementos — Mancuerna, Polea, Barra, Máquina de Pull-Over. Zonas principales — Dorsal Ancho. Zonas secundarias — Pectoral Inferior. Categoría — Jalón.
+- **Remo al Mentón:** Implementos — Barra, Polea, Mancuerna. Zonas principales — Deltoides Lateral, Trapecio Superior. Zonas secundarias — Bíceps Braquial. Categoría — Jalón.
+- **Remo Gironda:** Implementos — Barra, Mancuerna, Polea, Máquina de Remo Sentado. Zonas principales — Dorsal Ancho. Zonas secundarias — Trapecio, Romboides, Bíceps Braquial. Categoría — Jalón.
+- **Remo Gironda Unilateral:** Implementos — Polea. Zonas principales — Dorsal Ancho. Zonas secundarias — Bíceps Braquial, Romboides. Categoría — Jalón.
+- **Remo T Inclinado:** Implementos — Barra, Máquina Remo T. Zonas principales — Dorsal Ancho, Trapecio. Zonas secundarias — Bíceps Braquial, Romboides. Categoría — Jalón.
+- **Remo Unilateral Polea Alta:** Implementos — Polea. Zonas principales — Dorsal Ancho, Espalda Alta. Zonas secundarias — Bíceps Braquial. Categoría — Jalón.
+- **Sentadilla Búlgara:** Implementos — Peso Corporal, Mancuerna, Barra, Máquina Smith. Zonas principales — Cuádriceps, Glúteo Mayor. Categoría — Pierna.
+- **Sentadilla Hack:** Implementos — Máquina Hack Squat, Barra. Zonas principales — Cuádriceps. Zonas secundarias — Glúteo Mayor. Categoría — Pierna.
+- **Sentadilla Squat:** Implementos — Máquina V-Squat. Zonas principales — Cuádriceps. Zonas secundarias — Glúteo Mayor. Categoría — Pierna.
+- **Sentadilla Sumo:** Implementos — Mancuerna, Pesa Rusa, Barra, Polea. Zonas principales — Glúteo Mayor, Cuádriceps. Zonas secundarias — Aductores. Categoría — Pierna.
+- **Trapecios con Apoyo en Banco Inclinado:** Implementos — Mancuerna, Barra, Máquina Smith. Zonas principales — Trapecio, Trapecio Inferior. Zonas secundarias — Romboides, Deltoides Posterior. Categoría — Jalón.
+- **Vuelos Posteriores (Pájaros):** Implementos — Mancuerna, Polea, Máquina de Vuelos Posteriores. Zonas principales — Deltoides Posterior. Zonas secundarias — Trapecio, Romboides. Categoría — Jalón.
+- **Zancadas (Lunges):** Implementos — Peso Corporal, Mancuerna, Barra, Máquina Smith. Zonas principales — Cuádriceps, Glúteo Mayor. Categoría — Pierna.

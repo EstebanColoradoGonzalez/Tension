@@ -9,6 +9,7 @@ import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseSetDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseWithDetails
 import com.estebancoloradogonzalez.tension.data.local.dao.MuscleZoneDao
 import com.estebancoloradogonzalez.tension.data.local.database.TensionDatabase
+import com.estebancoloradogonzalez.tension.data.local.entity.EquipmentTypeEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseEquipmentEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseMuscleZoneEntity
@@ -51,6 +52,13 @@ class ExerciseRepositoryImpl @Inject constructor(
                     name = entity.name,
                 )
             }
+        }
+
+    override suspend fun createEquipmentType(name: String): Result<Long> =
+        try {
+            Result.success(equipmentTypeDao.insert(EquipmentTypeEntity(name = name)))
+        } catch (e: Exception) {
+            Result.failure(e)
         }
 
     override fun getAllMuscleZones(): Flow<List<MuscleZone>> =

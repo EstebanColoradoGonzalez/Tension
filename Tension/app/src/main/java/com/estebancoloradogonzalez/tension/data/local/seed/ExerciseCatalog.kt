@@ -29,6 +29,10 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
  * Pierna—, la que acota en qué sesiones y en qué rutinas puede aparecer: 9 de Empuje, 18 de
  * Jalón y 12 de Pierna. Todo lo que trabaja el abdomen es Jalón (RN-10).
  *
+ * Since HU-52 no exercise admits the generic `Máquina`: each one admits its specific machine in
+ * the same position of its list, one to one, and the relations still total 101. The
+ * Contractor cannot do rear flyes (RN-3): `Vuelos Posteriores` has its own machine.
+ *
  * Ningún ejercicio se elimina jamás del catálogo. Los que no forman parte del plan
  * predeterminado siguen disponibles como alternativa de slot o para asignación manual, y
  * hoy son nueve. Un ejercicio renombrado conserva su identificador, su recurso visual, su
@@ -75,7 +79,25 @@ object ExerciseCatalog {
     private val LEGS = MovementCategory.LEGS
 
     // Tipos de equipamiento (equipment_type.id) — ver EquipmentCatalog
-    private const val MAQUINA = EquipmentCatalog.MAQUINA
+    private const val MAQUINA_ABDUCCION_ADUCCION = EquipmentCatalog.MAQUINA_ABDUCCION_ADUCCION
+    private const val MAQUINA_HACK_SQUAT = EquipmentCatalog.MAQUINA_HACK_SQUAT
+    private const val MAQUINA_PRENSA_45 = EquipmentCatalog.MAQUINA_PRENSA_45
+    private const val MAQUINA_FLEXO_EXTENSION = EquipmentCatalog.MAQUINA_FLEXO_EXTENSION
+    private const val MAQUINA_REMO_T = EquipmentCatalog.MAQUINA_REMO_T
+    private const val MAQUINA_V_SQUAT = EquipmentCatalog.MAQUINA_V_SQUAT
+    private const val MAQUINA_CONTRACTOR = EquipmentCatalog.MAQUINA_CONTRACTOR
+    private const val MAQUINA_VUELOS_POSTERIORES = EquipmentCatalog.MAQUINA_VUELOS_POSTERIORES
+    private const val MAQUINA_CRUNCH_ABDOMINAL = EquipmentCatalog.MAQUINA_CRUNCH_ABDOMINAL
+    private const val MAQUINA_CURL_PREDICADOR = EquipmentCatalog.MAQUINA_CURL_PREDICADOR
+    private const val MAQUINA_ELEVACIONES_LATERALES = EquipmentCatalog.MAQUINA_ELEVACIONES_LATERALES
+    private const val MAQUINA_HIP_THRUST = EquipmentCatalog.MAQUINA_HIP_THRUST
+    private const val MAQUINA_PRESS_INCLINADO = EquipmentCatalog.MAQUINA_PRESS_INCLINADO
+    private const val MAQUINA_PRESS_PECHO = EquipmentCatalog.MAQUINA_PRESS_PECHO
+    private const val MAQUINA_PRESS_HOMBRO = EquipmentCatalog.MAQUINA_PRESS_HOMBRO
+    private const val MAQUINA_JALON_PECHO = EquipmentCatalog.MAQUINA_JALON_PECHO
+    private const val MAQUINA_PULL_OVER = EquipmentCatalog.MAQUINA_PULL_OVER
+    private const val MAQUINA_REMO_SENTADO = EquipmentCatalog.MAQUINA_REMO_SENTADO
+    private const val MAQUINA_DOMINADAS_ASISTIDAS = EquipmentCatalog.MAQUINA_DOMINADAS_ASISTIDAS
     private const val MAQUINA_SMITH = EquipmentCatalog.MAQUINA_SMITH
     private const val POLEA = EquipmentCatalog.POLEA
     private const val BARRA = EquipmentCatalog.BARRA
@@ -90,7 +112,7 @@ object ExerciseCatalog {
         SeedExercise(
             1,
             "Aductores",
-            listOf(MAQUINA, POLEA, BANDA_ELASTICA),
+            listOf(MAQUINA_ABDUCCION_ADUCCION, POLEA, BANDA_ELASTICA),
             primaryMuscleZoneIds = listOf(ADUCTORES),
             secondaryMuscleZoneIds = emptyList(),
             movementCategory = LEGS,
@@ -109,7 +131,7 @@ object ExerciseCatalog {
         SeedExercise(
             3,
             "Crunch Abdominal",
-            listOf(PESO_CORPORAL, POLEA, MAQUINA),
+            listOf(PESO_CORPORAL, POLEA, MAQUINA_CRUNCH_ABDOMINAL),
             primaryMuscleZoneIds = listOf(RECTO_ABDOMINAL),
             secondaryMuscleZoneIds = emptyList(),
             movementCategory = PULL,
@@ -139,7 +161,7 @@ object ExerciseCatalog {
         SeedExercise(
             6,
             "Curl de Isquiotibiales Sentado",
-            listOf(MAQUINA),
+            listOf(MAQUINA_FLEXO_EXTENSION),
             primaryMuscleZoneIds = listOf(ISQUIOTIBIALES),
             secondaryMuscleZoneIds = emptyList(),
             movementCategory = LEGS,
@@ -158,7 +180,7 @@ object ExerciseCatalog {
         SeedExercise(
             8,
             "Curl de Predicador",
-            listOf(BARRA, MANCUERNA, MAQUINA, POLEA),
+            listOf(BARRA, MANCUERNA, MAQUINA_CURL_PREDICADOR, POLEA),
             primaryMuscleZoneIds = listOf(BICEPS_CABEZA_CORTA),
             secondaryMuscleZoneIds = emptyList(),
             movementCategory = PULL,
@@ -170,7 +192,7 @@ object ExerciseCatalog {
         SeedExercise(
             9,
             "Elevación de Pantorrilla de Pie",
-            listOf(MAQUINA, MAQUINA_SMITH),
+            listOf(MAQUINA_V_SQUAT, MAQUINA_SMITH),
             primaryMuscleZoneIds = listOf(GASTROCNEMIO),
             secondaryMuscleZoneIds = emptyList(),
             movementCategory = LEGS,
@@ -179,7 +201,7 @@ object ExerciseCatalog {
         SeedExercise(
             10,
             "Elevación Lateral",
-            listOf(MANCUERNA, POLEA, MAQUINA),
+            listOf(MANCUERNA, POLEA, MAQUINA_ELEVACIONES_LATERALES),
             primaryMuscleZoneIds = listOf(DELTOIDES_LATERAL),
             secondaryMuscleZoneIds = emptyList(),
             movementCategory = PUSH,
@@ -189,7 +211,7 @@ object ExerciseCatalog {
         SeedExercise(
             11,
             "Extensión de Cuádriceps",
-            listOf(MAQUINA),
+            listOf(MAQUINA_FLEXO_EXTENSION),
             primaryMuscleZoneIds = listOf(CUADRICEPS),
             secondaryMuscleZoneIds = emptyList(),
             movementCategory = LEGS,
@@ -231,7 +253,7 @@ object ExerciseCatalog {
         SeedExercise(
             15,
             "Hip Thrust",
-            listOf(BARRA, MAQUINA, MANCUERNA, MAQUINA_SMITH),
+            listOf(BARRA, MAQUINA_HIP_THRUST, MANCUERNA, MAQUINA_SMITH),
             primaryMuscleZoneIds = listOf(GLUTEO_MAYOR),
             secondaryMuscleZoneIds = listOf(ISQUIOTIBIALES, CUADRICEPS),
             movementCategory = LEGS,
@@ -251,7 +273,7 @@ object ExerciseCatalog {
         SeedExercise(
             17,
             "Prensa Inclinada",
-            listOf(MAQUINA),
+            listOf(MAQUINA_PRENSA_45),
             primaryMuscleZoneIds = listOf(CUADRICEPS, GLUTEO_MAYOR),
             secondaryMuscleZoneIds = listOf(ISQUIOTIBIALES),
             movementCategory = LEGS,
@@ -261,7 +283,7 @@ object ExerciseCatalog {
         SeedExercise(
             18,
             "Press de Banca Inclinado",
-            listOf(BARRA, MANCUERNA, MAQUINA, MAQUINA_SMITH),
+            listOf(BARRA, MANCUERNA, MAQUINA_PRESS_INCLINADO, MAQUINA_SMITH),
             primaryMuscleZoneIds = listOf(PECTORAL_SUPERIOR),
             secondaryMuscleZoneIds = listOf(DELTOIDES_ANTERIOR, TRICEPS_BRAQUIAL),
             movementCategory = PUSH,
@@ -271,7 +293,7 @@ object ExerciseCatalog {
         SeedExercise(
             19,
             "Press de Banca Plano",
-            listOf(BARRA, MANCUERNA, MAQUINA, MAQUINA_SMITH),
+            listOf(BARRA, MANCUERNA, MAQUINA_PRESS_PECHO, MAQUINA_SMITH),
             primaryMuscleZoneIds = listOf(PECTORAL_MEDIO),
             secondaryMuscleZoneIds = listOf(DELTOIDES_ANTERIOR, TRICEPS_BRAQUIAL),
             movementCategory = PUSH,
@@ -292,7 +314,7 @@ object ExerciseCatalog {
         SeedExercise(
             21,
             "Remo T Inclinado",
-            listOf(BARRA, MAQUINA),
+            listOf(BARRA, MAQUINA_REMO_T),
             primaryMuscleZoneIds = listOf(DORSAL_ANCHO, TRAPECIO),
             secondaryMuscleZoneIds = listOf(BICEPS_BRAQUIAL, ROMBOIDES),
             movementCategory = PULL,
@@ -323,7 +345,7 @@ object ExerciseCatalog {
         SeedExercise(
             24,
             "Sentadilla Hack",
-            listOf(MAQUINA, BARRA),
+            listOf(MAQUINA_HACK_SQUAT, BARRA),
             primaryMuscleZoneIds = listOf(CUADRICEPS),
             secondaryMuscleZoneIds = listOf(GLUTEO_MAYOR),
             movementCategory = LEGS,
@@ -335,7 +357,7 @@ object ExerciseCatalog {
         SeedExercise(
             25,
             "Jalón al Pecho",
-            listOf(POLEA, MAQUINA),
+            listOf(POLEA, MAQUINA_JALON_PECHO),
             primaryMuscleZoneIds = listOf(DORSAL_ANCHO),
             secondaryMuscleZoneIds = listOf(BICEPS_BRAQUIAL, ESPALDA_ALTA),
             movementCategory = PULL,
@@ -345,7 +367,7 @@ object ExerciseCatalog {
         SeedExercise(
             26,
             "Vuelos Posteriores (Pájaros)",
-            listOf(MANCUERNA, POLEA, MAQUINA),
+            listOf(MANCUERNA, POLEA, MAQUINA_VUELOS_POSTERIORES),
             primaryMuscleZoneIds = listOf(DELTOIDES_POSTERIOR),
             secondaryMuscleZoneIds = listOf(TRAPECIO, ROMBOIDES),
             movementCategory = PULL,
@@ -368,7 +390,7 @@ object ExerciseCatalog {
         SeedExercise(
             28,
             "Aperturas",
-            listOf(MANCUERNA, POLEA, MAQUINA),
+            listOf(MANCUERNA, POLEA, MAQUINA_CONTRACTOR),
             primaryMuscleZoneIds = listOf(PECTORAL_MAYOR),
             secondaryMuscleZoneIds = listOf(DELTOIDES_ANTERIOR),
             movementCategory = PUSH,
@@ -378,7 +400,7 @@ object ExerciseCatalog {
         SeedExercise(
             29,
             "Pull-Over",
-            listOf(MANCUERNA, POLEA, BARRA, MAQUINA),
+            listOf(MANCUERNA, POLEA, BARRA, MAQUINA_PULL_OVER),
             primaryMuscleZoneIds = listOf(DORSAL_ANCHO),
             secondaryMuscleZoneIds = listOf(PECTORAL_INFERIOR),
             movementCategory = PULL,
@@ -411,7 +433,7 @@ object ExerciseCatalog {
         SeedExercise(
             32,
             "Remo Gironda",
-            listOf(BARRA, MANCUERNA, POLEA, MAQUINA),
+            listOf(BARRA, MANCUERNA, POLEA, MAQUINA_REMO_SENTADO),
             primaryMuscleZoneIds = listOf(DORSAL_ANCHO),
             secondaryMuscleZoneIds = listOf(TRAPECIO, ROMBOIDES, BICEPS_BRAQUIAL),
             movementCategory = PULL,
@@ -431,20 +453,20 @@ object ExerciseCatalog {
         SeedExercise(
             34,
             "Press Militar",
-            listOf(BARRA, MANCUERNA, MAQUINA, MAQUINA_SMITH),
+            listOf(BARRA, MANCUERNA, MAQUINA_PRESS_HOMBRO, MAQUINA_SMITH),
             primaryMuscleZoneIds = listOf(DELTOIDES_ANTERIOR, DELTOIDES_LATERAL),
             secondaryMuscleZoneIds = listOf(TRICEPS_BRAQUIAL),
             movementCategory = PUSH,
             mediaResource = "press_militar_mancuernas",
             progressionDifficulty = ProgressionDifficulty.LOW,
         ),
-        // Único ejercicio semilla de peso corporal. De sus tres opciones solo
-        // `Peso Añadido` habilita la captura de carga: `Barra Fija` es la dominada
-        // estricta y `Máquina` la asistida, cuyo contrapeso resta esfuerzo (CA-39.05).
+        // The only bodyweight seed exercise. Of its three options only `Peso Añadido` enables
+        // load capture: `Barra Fija` is the strict pull-up and `Máquina de Dominadas Asistidas`
+        // the assisted one, whose counterweight subtracts effort (CA-39.05, CA-52.11).
         SeedExercise(
             35,
             "Dominadas",
-            listOf(BARRA_FIJA, MAQUINA, PESO_ANADIDO),
+            listOf(BARRA_FIJA, MAQUINA_DOMINADAS_ASISTIDAS, PESO_ANADIDO),
             primaryMuscleZoneIds = listOf(DORSAL_ANCHO),
             secondaryMuscleZoneIds = listOf(BICEPS_BRAQUIAL, TRAPECIO_INFERIOR),
             movementCategory = PULL,
@@ -452,10 +474,12 @@ object ExerciseCatalog {
             isBodyweight = true,
             bodyWeightPercent = 100,
         ),
-        // Renombrado en HU-39 desde "Remo Unilateral en Polea Baja".
+        // Renamed in HU-39 from "Remo Unilateral en Polea Baja", and in HU-52 from "Remo Unilateral
+        // Polea Baja" to the trainee's name for the movement. Keeps its id, equipment, muscle
+        // zones, media resource and history (CA-52.03).
         SeedExercise(
             36,
-            "Remo Unilateral Polea Baja",
+            "Remo Gironda Unilateral",
             listOf(POLEA),
             primaryMuscleZoneIds = listOf(DORSAL_ANCHO),
             secondaryMuscleZoneIds = listOf(BICEPS_BRAQUIAL, ROMBOIDES),
@@ -490,7 +514,7 @@ object ExerciseCatalog {
         SeedExercise(
             39,
             "Sentadilla Squat",
-            listOf(MAQUINA),
+            listOf(MAQUINA_V_SQUAT),
             primaryMuscleZoneIds = listOf(CUADRICEPS),
             secondaryMuscleZoneIds = listOf(GLUTEO_MAYOR),
             movementCategory = LEGS,

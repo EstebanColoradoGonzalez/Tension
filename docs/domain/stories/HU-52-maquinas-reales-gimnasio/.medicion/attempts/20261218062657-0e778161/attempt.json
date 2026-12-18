@@ -1,0 +1,12 @@
+{
+  "attempt_id": "20261218062657-0e778161",
+  "story_id": "HU-52",
+  "status": "PENDING_STRATEGY",
+  "started_at": "2026-12-18T06:26:57.491Z",
+  "updated_at": "2026-12-18T06:26:57.603Z",
+  "rieles": 1,
+  "work_dir": "D:\\Users\\Esteban\\Repositories\\Tension\\docs\\domain\\stories\\HU-52-maquinas-reales-gimnasio\\.medicion\\attempts\\20261218062657-0e778161\\work",
+  "official_artifacts_modified": false,
+  "reason_code": "STRATEGY_NOT_APPROVED",
+  "detail": "No existe measurement-strategy.json"
+}

@@ -49,7 +49,7 @@ class MiUnRmEstimadoTest {
     private val mancuerna = EquipmentCatalog.MANCUERNA
     private val polea = EquipmentCatalog.POLEA
     private val barraFija = EquipmentCatalog.BARRA_FIJA
-    private val maquina = EquipmentCatalog.MAQUINA
+    private val maquina = EquipmentCatalog.MAQUINA_DOMINADAS_ASISTIDAS
     private val pesoAnadido = EquipmentCatalog.PESO_ANADIDO
     private val pesoCorporal = EquipmentCatalog.PESO_CORPORAL
 

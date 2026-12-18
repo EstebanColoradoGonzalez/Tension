@@ -4,6 +4,23 @@ import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.MuscleZone
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
+import com.estebancoloradogonzalez.tension.domain.util.EquipmentNameError
+
+/**
+ * The "Nuevo implemento" dialog of the exercise form (HU-52, CA-52.05).
+ *
+ * [error] is the domain reason, not a text: the screen translates it next to the field, so the
+ * ViewModel needs no `Context` for it. It is cleared as soon as the name is edited (CA-52.07).
+ * [isCreating] blocks a second "Crear" while the first one is in flight (QA-08).
+ * [storageFailed] reports a write that failed for a reason other than the name; the dialog stays
+ * open with the typed name so it can be retried.
+ */
+data class NewEquipmentDialogState(
+    val name: String = "",
+    val error: EquipmentNameError? = null,
+    val isCreating: Boolean = false,
+    val storageFailed: Boolean = false,
+)
 
 data class CreateExerciseUiState(
     val isLoading: Boolean = true,
@@ -39,6 +56,8 @@ data class CreateExerciseUiState(
      * Diccionario **y** añadido a la sesión, en un solo gesto (CA-43.02).
      */
     val isFromSession: Boolean = false,
+    /** Open "Nuevo implemento" dialog, or null when closed (HU-52). */
+    val newEquipmentDialog: NewEquipmentDialogState? = null,
 ) {
     /**
      * El botón permanece deshabilitado mientras no haya una zona principal (CA-41.09).

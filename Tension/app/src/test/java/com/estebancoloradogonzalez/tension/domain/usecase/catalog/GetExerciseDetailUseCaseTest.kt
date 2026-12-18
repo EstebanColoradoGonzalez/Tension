@@ -32,8 +32,8 @@ class GetExerciseDetailUseCaseTest {
             id = 1,
             name = "Press de banca",
             equipmentOptions = listOf(
-                EquipmentType(id = 1, name = "Máquina"),
-                EquipmentType(id = 4, name = "Barra"),
+                EquipmentType(id = 14, name = "Máquina de Press de Pecho"),
+                EquipmentType(id = 22, name = "Barra"),
             ),
             primaryMuscleZones = listOf("Pectoral Medio"),
             secondaryMuscleZones = emptyList(),

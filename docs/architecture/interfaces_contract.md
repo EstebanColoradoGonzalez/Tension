@@ -468,7 +468,7 @@
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: marca o desmarca una casilla de la lista de equipamiento admitido en D2.`
 - **Descripción:** El sistema persiste la relación `exercise_equipment` de inmediato, **sin botón de guardado** — mismo patrón que el cambio de imagen (`D2-T2`) y el de dificultad de progresión. Marcar añade la fila; desmarcar **valida antes de escribir** y, si el motivo lo impide, no escribe nada y la casilla vuelve a su sitio, porque el estado se deriva del flujo de Room y ese flujo no cambió.
-- **Aplica igual** a los 37 ejercicios seed y a los creados por el ejecutante.
+- **Aplica igual** a los 39 ejercicios seed y a los creados por el ejecutante.
 
 **Payload / Parámetros (Input):**
 
@@ -494,7 +494,7 @@
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca el botón "Crear" en D5 (Crear Ejercicio) con datos válidos.`
 - **Descripción:** El sistema valida la unicidad de `name` —el nombre es único **por sí solo** desde HU-39: el implemento no forma parte de la identidad del ejercicio— y persiste el nuevo ejercicio con `is_custom = 1`. Crea las entradas correspondientes en `exercise_muscle_zone` y en `exercise_equipment`, en la misma transacción. Si se seleccionó imagen, la copia al almacenamiento interno.
-- **El equipamiento se elige en una lista de casillas** con los 15 tipos del catálogo, en su orden declarado, con un contador de seleccionados al pie. Se exige **al menos uno** para poder guardar, y el botón permanece deshabilitado mientras la selección esté vacía.
+- **El equipamiento se elige en una lista de casillas** con todos los tipos de equipamiento —los 33 del catálogo en su orden declarado y, después, los creados por el ejecutante en orden de creación (HU-52)—, con un contador de seleccionados al pie. Al final de la lista, la acción **«+ Nuevo implemento»** crea un implemento que no esté en ella (`D5-T2`). Se exige **al menos uno** para poder guardar, y el botón permanece deshabilitado mientras la selección esté vacía.
 - **Las zonas musculares se eligen en dos campos separados** (HU-41): *Zonas principales*, obligatorio, y *Zonas secundarias*, opcional. Cada uno lista lo ya elegido como filas con acción de quitar, más un botón **«+ Añadir zona»** que abre un diálogo con las **33 zonas agrupadas por sus 14 grupos musculares**, en orden anatómico y con buscador. Son dos campos y no una lista única con marca porque **la obligatoriedad se lee donde se incumple**: el aviso de «al menos una principal» vive en el campo que lo exige, y con 33 zonas un error al pie del formulario quedaría lejos del sitio donde hay que arreglarlo.
 - **Una zona no puede ser principal y secundaria a la vez.** El diálogo muestra las ya elegidas en el otro campo marcadas y no seleccionables —esconderlas dejaría al ejecutante buscando una zona que parece no existir— y la clave primaria de `exercise_muscle_zone` hace el estado contradictorio irrepresentable.
 - El botón de guardar permanece **deshabilitado** mientras no haya al menos una zona principal.
@@ -536,6 +536,43 @@
 > `equipment_type_ids` es obligatorio y no vacío. Los identificadores repetidos se colapsan.
 
 > **HU-46.** Nuevo campo **obligatorio** `movement_category` (Empuje / Jalón / Pierna), con selector segmentado de 48 dp **sin preselección** (CA-46.13). Guardar sin elegirla no persiste nada y muestra «Elige la categoría: Empuje, Jalón o Pierna». El botón no se deshabilita por la categoría, para que el mensaje llegue. **Invocado desde la sesión** (`E1-T2`, CA-46.11), la categoría llega **fijada y deshabilitada** con la línea «Categoría del día». `CreateAndAddExerciseToSessionUseCase` la toma de la sesión y no del formulario.
+
+---
+
+#### `D5-T2`: Crear Implemento desde el Formulario de Ejercicio
+
+- **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca «+ Nuevo implemento» al final de la lista de casillas de equipamiento de D5, escribe el nombre en el diálogo «Nuevo implemento» y toca «Crear».`
+- **Descripción (HU-52):** Sin un implemento genérico «Máquina», una máquina que no está en el catálogo se crea en el momento en lugar de registrar con un implemento equivocado. La acción **«+ Nuevo implemento»** va al final de la lista de casillas, con estilo de acción secundaria (área táctil ≥ 48 dp), y abre un diálogo con el título **«Nuevo implemento»**, un campo de texto **«Nombre del implemento»** y los botones **«Crear»** y **«Cancelar»**. El sistema valida el nombre en la capa Domain (`CreateEquipmentTypeUseCase` → `EquipmentNameValidator`) y persiste una fila nueva en `equipment_type` con el nombre **normalizado**: sin espacios al inicio ni al final y con los espacios repetidos reducidos a uno.
+- **Solo existe en el formulario de creación de ejercicio** (D5, también cuando se abre desde la sesión activa con `E1-T2`, porque es el mismo formulario). La ficha del ejercicio (`D2-T3`) reutiliza la misma lista de casillas **sin** la acción, y ninguna otra pantalla la ofrece. Editar o eliminar implementos queda fuera del alcance.
+- **Al crear**, el diálogo se cierra y el implemento aparece **al final de la lista, marcado** en el ejercicio que se está creando, sin tocar el resto de la selección; el ejecutante puede seguir marcando o desmarcando y guarda el ejercicio con las reglas de `D5-T1`. El implemento recibe el siguiente id autoincremental, así que en adelante se lista después de los 33 sembrados, en orden de creación, y queda disponible para cualquier ejercicio.
+- **El implemento ya está persistido** cuando se cierra el diálogo: cancelar después la creación del ejercicio lo conserva. **«Cancelar» en el diálogo no crea nada** y deja la selección como estaba. Un segundo «Crear» mientras la creación está en curso se ignora (los botones se deshabilitan).
+- **Comportamiento de carga:** como cualquier implemento sin comportamiento especial (`ExternalLoadRule`, ver `E2-T1`): pide carga externa en un ejercicio que no es de peso corporal y no habilita la captura en uno que sí lo es. Nunca adquiere el comportamiento de «Peso Corporal» ni de «Peso Añadido», porque la unicidad impide repetir esos nombres. Su historial, progresión, métricas y 1RM van por par ejercicio–implemento como los de cualquier otro, y el respaldo lo incluye y la restauración lo recupera con su nombre.
+
+**Payload / Parámetros (Input):**
+
+```json
+{
+  "name": "TEXT // Obligatorio. Se normaliza (trim y espacios repetidos reducidos a uno) antes de validar y guardar. Hasta 50 caracteres contados sobre el nombre normalizado. Único frente a todos los implementos, sembrados y creados, sin distinguir mayúsculas, tildes ni espacios sobrantes."
+}
+```
+
+**Respuesta / Salida (Output Esperado):**
+
+- **Estado de Éxito:** `Fila nueva en equipment_type con el nombre normalizado. El diálogo se cierra y la casilla nueva aparece al final de la lista de D5, marcada.`
+
+```json
+{
+  "equipment_type_id": "INTEGER // Siguiente id autoincremental (34 en adelante)",
+  "name": "TEXT // Nombre normalizado, tal como se guarda y se muestra"
+}
+```
+
+- **Estado de Error (nombre vacío):** `ERR_EQUIPMENT_NAME_REQUIRED. No se persiste. Mensaje bajo el campo: «Escribe el nombre del implemento». El diálogo sigue abierto.`
+- **Estado de Error (nombre largo):** `ERR_EQUIPMENT_NAME_TOO_LONG. El nombre normalizado supera 50 caracteres (con 50 exactos sí se crea). No se persiste. Mensaje bajo el campo: «El nombre no puede superar 50 caracteres». El diálogo sigue abierto.`
+- **Estado de Error (nombre repetido):** `ERR_EQUIPMENT_NAME_DUPLICATE. Ya existe un implemento con el mismo nombre ignorando mayúsculas, tildes y espacios sobrantes ("maquina  contractor", "MÁQUINA CONTRACTOR" o " Máquina Contractor " frente a "Máquina Contractor"). No se persiste. Mensaje bajo el campo: «Ese implemento ya existe». El diálogo sigue abierto.`
+- **Estado de Error (almacenamiento):** `No se persiste. Mensaje bajo el campo: «No se pudo crear el implemento. Inténtalo de nuevo.». El diálogo sigue abierto.`
+
+> Los mensajes de error **desaparecen en cuanto el ejecutante edita el campo**. No se restringe crear un implemento con un nombre genérico: el ejecutante decide cómo lo nombra. El nombre se muestra según la regla de legibilidad de HU-28 (hasta 2 líneas antes de la elipsis) en el formulario, en la ficha del ejercicio, en el selector de implemento de la serie y en el historial.
 
 ---
 
@@ -842,9 +879,9 @@
 
   **Efecto colateral persistido, sin nada visible (HU-42).** Si la serie es la **de referencia** —exactamente 10 repeticiones, RIR exactamente 1, sobre carga externa y con peso mayor que 0—, el sistema calcula `1RM = Peso / [1.0278 − (0.0278 × Reps)]`, que a 10 repeticiones equivale a `Peso × 1.3337`, y lo persiste en `exercise_one_rm` para el **par** de la serie, **solo si supera el valor guardado**. El cálculo corre **dentro de la misma transacción** que inserta la serie, y no como un paso posterior best-effort al modo del árbol (`N1-T1`): el 1RM es un récord acumulado que no se puede reconstruir —no hay retro-cálculo y el respaldo lo restaura sin recalcularlo—, así que una escritura perdida sería un máximo perdido para siempre. E2 **no cambia**: no se avisa, no se navega y no se muestra el resultado; el ejecutante lo consulta en `O1` cuando quiere. Nada de lo que este trigger decide depende del 1RM, que se escribe y no se lee.
 
-  **Desde HU-49 el 1RM es de carga real y se reconstruye** (CA-49.02). Si la serie tiene 10 repeticiones y RIR 1, el sistema reconstruye el récord del par desde todas sus series de referencia (`OneRmRecordWriter`): carga real = carga externa persistida + peso corporal vigente en la fecha de la sesión × porcentaje del ejercicio, si el implemento suma peso corporal. Califica si la carga real es mayor que 0 y el implemento captura carga externa o suma peso corporal: `Peso Corporal` y `Barra Fija` producen 1RM, `Peso Añadido` cuenta cuerpo + lastre, la dominada asistida en `Máquina` sigue sin 1RM (CA-49.07). El récord guarda la **fecha** de la sesión que lo alcanzó (`achieved_on`; en empate, la más antigua). **La serie persiste la carga externa tecleada, y la carga precargada y prescrita siguen siendo externas** (CA-49.09).
+  **Desde HU-49 el 1RM es de carga real y se reconstruye** (CA-49.02). Si la serie tiene 10 repeticiones y RIR 1, el sistema reconstruye el récord del par desde todas sus series de referencia (`OneRmRecordWriter`): carga real = carga externa persistida + peso corporal vigente en la fecha de la sesión × porcentaje del ejercicio, si el implemento suma peso corporal. Califica si la carga real es mayor que 0 y el implemento captura carga externa o suma peso corporal: `Peso Corporal` y `Barra Fija` producen 1RM, `Peso Añadido` cuenta cuerpo + lastre, la dominada asistida en `Máquina de Dominadas Asistidas` sigue sin 1RM (CA-49.07). El récord guarda la **fecha** de la sesión que lo alcanzó (`achieved_on`; en empate, la más antigua). **La serie persiste la carga externa tecleada, y la carga precargada y prescrita siguen siendo externas** (CA-49.09).
 
-  **El implemento decide si hay carga externa que capturar** (`ExternalLoadRule`), y lo decide él y no solo la marca del ejercicio: `Peso Corporal` registra 0 en cualquier ejercicio; `Peso Añadido` es lo único que habilita la captura sobre un ejercicio de peso corporal, y exige un valor **estrictamente mayor que 0** porque representa exclusivamente la carga externa; sobre un ejercicio de peso corporal, `Barra Fija` —la dominada estricta— y `Máquina` —la asistida, cuya carga es un contrapeso que **resta** esfuerzo y que registrado como peso invertiría el significado del dato— registran 0. Sobre cualquier otro ejercicio, `Máquina` sí es carga. Cuando la captura está deshabilitada, el campo de peso permanece visible y bloqueado en 0 y el selector de unidad se oculta.
+  **El implemento decide si hay carga externa que capturar** (`ExternalLoadRule`), y lo decide él y no solo la marca del ejercicio: `Peso Corporal` registra 0 en cualquier ejercicio; `Peso Añadido` es lo único que habilita la captura sobre un ejercicio de peso corporal, y exige un valor **estrictamente mayor que 0** porque representa exclusivamente la carga externa; sobre un ejercicio de peso corporal, `Barra Fija` —la dominada estricta— y `Máquina de Dominadas Asistidas` —la asistida (HU-52; antes, la `Máquina` genérica), cuya carga es un contrapeso que **resta** esfuerzo y que registrado como peso invertiría el significado del dato— registran 0. Sobre cualquier otro ejercicio, una máquina sí es carga. Un implemento creado por el ejecutante (`D5-T2`) se comporta igual que cualquier implemento sin comportamiento especial: pide carga fuera del peso corporal y no la habilita dentro. Cuando la captura está deshabilitada, el campo de peso permanece visible y bloqueado en 0 y el selector de unidad se oculta.
 
 **Payload / Parámetros (Input):**
 
@@ -1973,6 +2010,9 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 | `ERR_EQUIPMENT_SUGGESTED_BY_PLAN` | Se intenta retirar de un ejercicio una opción de equipamiento que alguna asignación del plan tiene como sugerencia (`D2-T1`) | Impedir mientras esa asignación exista, y **nombrar la rutina**: un «no se puede» sin decir dónde obliga a buscar a mano. Se comprueba después de la última opción y de las series registradas, por orden de coste de reparación. |
 | `ERR_EQUIPMENT_REQUIRED` | Se intenta guardar un ejercicio sin equipamiento (`D5-T1`), retirar la última opción de uno existente (`D2-T3`) o registrar una serie sin implemento (`E2-T1`) | El botón correspondiente ya está deshabilitado con la selección vacía. Si llega a la capa de datos, mostrar error inline en el campo de equipamiento: el atributo es obligatorio y no admite lista vacía. |
 | `ERR_EQUIPMENT_HAS_SETS` | Se intenta retirar de un ejercicio un equipamiento con el que ya hay series registradas (`D2-T3`) | La casilla se presenta con candado. Mostrar mensaje inline que nombra el implemento: la serie es inmutable y no puede quedar apuntando a un equipamiento que el ejercicio dejó de admitir. |
+| `ERR_EQUIPMENT_NAME_REQUIRED` | Se intenta crear un implemento con el nombre vacío o solo con espacios (`D5-T2`) | Mostrar «Escribe el nombre del implemento» bajo el campo, sin cerrar el diálogo. Desaparece al editar el campo. |
+| `ERR_EQUIPMENT_NAME_TOO_LONG` | Se intenta crear un implemento cuyo nombre normalizado supera 50 caracteres (`D5-T2`) | Mostrar «El nombre no puede superar 50 caracteres» bajo el campo, sin cerrar el diálogo. Desaparece al editar el campo. |
+| `ERR_EQUIPMENT_NAME_DUPLICATE` | Se intenta crear un implemento con el nombre de otro ya existente, sembrado o creado, ignorando mayúsculas, tildes y espacios sobrantes (`D5-T2`) | Mostrar «Ese implemento ya existe» bajo el campo, sin cerrar el diálogo. Desaparece al editar el campo. |
 | `ERR_BACKUP_NO_EQUIPMENT` | El respaldo seleccionado se generó con un formato anterior a 13 y no incluye el equipamiento de las series | Mostrar mensaje explícito en J3 nombrando la causa. No ejecutar restauración, ni total ni parcial. |
 
 ---
@@ -1999,7 +2039,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 - **El presupuesto de render manda sobre la fidelidad visual:** `Si el dispositivo no completa la carga y el render inicial del arbol 3D en menos de 1 segundo, o no sostiene la fluidez del gesto, el sistema degrada los graficos por codigo -sombras, luego esferas de la copa, luego segmentos del tronco, luego poligonos por primitiva- hasta cumplirlo. La degradacion es automatica y no se ofrece como ajuste al ejecutante. Ante conflicto entre fluidez y fidelidad, gana la fluidez (CA-38.06).`
 - **La representación nativa del árbol no se elimina:** `El icono vectorial de HU-37 se conserva en el codigo de forma permanente como fallback de N1. Un dispositivo sin WebView, con WebView desactualizado o incapaz de renderizar contenido 3D presenta el icono sin mensaje de error, sin pantalla en blanco y sin perder ninguna informacion de la pantalla (CA-38.05, RNF-20).`
 - **El árbol no tiene pestaña propia:** `N1 es una ruta nueva alcanzable solo desde la tarjeta de B1 (B1-T8). No se añade a la barra de navegacion inferior, que permanece visible durante la pantalla.`
-- **Un tipo, un implemento:** `El catálogo equipment_type no admite valores compuestos ni disyunciones: cada fila nombra un implemento y no una alternativa entre varios. La alternativa vive en exercise_equipment —los implementos que el ejercicio admite— y la elección en exercise_set.equipment_type_id. Los agarres no son equipamiento: cuerda y barra en V son Polea. No existe interfaz para crear, renombrar ni eliminar tipos de equipamiento: la tabla es cerrada y sembrada.`
+- **Un tipo, un implemento:** `El catálogo equipment_type no admite valores compuestos ni disyunciones: cada fila nombra un implemento y no una alternativa entre varios. La alternativa vive en exercise_equipment —los implementos que el ejercicio admite— y la elección en exercise_set.equipment_type_id. Los agarres no son equipamiento: cuerda y barra en V son Polea. Tampoco hay un implemento genérico: desde HU-52 no existe «Máquina» y cada máquina se nombra por lo que es. La única interfaz para crear tipos de equipamiento es «+ Nuevo implemento» del formulario de creación de ejercicio (D5-T2), con nombre normalizado, de hasta 50 caracteres y único sin distinguir mayúsculas, tildes ni espacios sobrantes; no existe interfaz para renombrar ni eliminar tipos.`
 - **Ningún ejercicio sin equipamiento:** `Todo ejercicio declara al menos un implemento admitido, en la creación y en la edición. La validación vive en la capa Domain, la interfaz deshabilita el guardado con la selección vacía y la relación no se puede dejar vacía retirando opciones una a una.`
 - **El equipamiento de la serie no se corrige:** `exercise_set es inmutable tras su creación —salvo la ventana de HU-47, que solo abre peso, repeticiones, RIR y unidad—, y el implemento registrado no es la excepción en ningún caso. Ninguna interfaz expone su edición. Por eso tampoco se puede retirar de un ejercicio un implemento con el que ya se registró una serie: la fila quedaría apuntando a algo que el ejercicio dejó de admitir.`
 - **Idioma único:** `Toda la interfaz opera exclusivamente en español. No existe selector de idioma ni soporte para internacionalización (RNF-08).`

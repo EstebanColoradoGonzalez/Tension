@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.domain.util.EquipmentNameError
 import com.estebancoloradogonzalez.tension.ui.catalog.components.EquipmentMultiSelector
 import com.estebancoloradogonzalez.tension.ui.catalog.components.MovementCategorySelector
 import com.estebancoloradogonzalez.tension.ui.catalog.components.MuscleZoneHierarchySelector
@@ -187,6 +190,7 @@ fun CreateExerciseScreen(
                         selectedIds = uiState.selectedEquipmentTypeIds,
                         onToggle = viewModel::onEquipmentTypeToggled,
                         error = uiState.equipmentError,
+                        onCreateNew = viewModel::onNewEquipmentClicked,
                     )
 
                     // Zonas musculares con jerarquía: dos campos, el error donde se incumple
@@ -294,4 +298,72 @@ fun CreateExerciseScreen(
             }
         }
     }
+
+    uiState.newEquipmentDialog?.let { dialog ->
+        NewEquipmentDialog(
+            state = dialog,
+            onNameChanged = viewModel::onNewEquipmentNameChanged,
+            onConfirm = viewModel::onConfirmNewEquipment,
+            onDismiss = viewModel::onDismissNewEquipment,
+        )
+    }
+}
+
+/**
+ * "Nuevo implemento" (HU-52, CA-52.05 to CA-52.07).
+ *
+ * Validation messages go under the field and keep the dialog open; editing the name clears
+ * them (the ViewModel resets the error). "Crear" stays enabled with an empty name on purpose:
+ * pressing it has to say "Escribe el nombre del implemento" next to the field (CA-52.06), and a
+ * disabled button explains nothing.
+ */
+@Composable
+private fun NewEquipmentDialog(
+    state: NewEquipmentDialogState,
+    onNameChanged: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val message = when {
+        state.error != null -> stringResource(state.error.messageRes())
+        state.storageFailed -> stringResource(R.string.new_equipment_error_storage)
+        else -> null
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.new_equipment_title)) },
+        text = {
+            OutlinedTextField(
+                value = state.name,
+                onValueChange = onNameChanged,
+                label = { Text(stringResource(R.string.new_equipment_name_label)) },
+                isError = message != null,
+                supportingText = message?.let { text -> { Text(text) } },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                enabled = !state.isCreating,
+            ) {
+                Text(stringResource(R.string.new_equipment_create))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !state.isCreating,
+            ) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
+private fun EquipmentNameError.messageRes(): Int = when (this) {
+    EquipmentNameError.Blank -> R.string.new_equipment_error_blank
+    EquipmentNameError.TooLong -> R.string.new_equipment_error_too_long
+    EquipmentNameError.Duplicate -> R.string.new_equipment_error_duplicate
 }

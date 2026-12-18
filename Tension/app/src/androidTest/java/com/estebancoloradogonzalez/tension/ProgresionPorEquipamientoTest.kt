@@ -172,7 +172,7 @@ class ProgresionPorEquipamientoTest {
         // CA-40.01
         entrenar(fecha = "2026-08-28", equipamiento = mancuerna, pesoKg = 12.0)
         entrenar(fecha = "2026-08-30", equipamiento = polea, pesoKg = 8.0)
-        entrenar(fecha = "2026-09-01", equipamiento = EquipmentCatalog.MAQUINA, pesoKg = 20.0)
+        entrenar(fecha = "2026-09-01", equipamiento = EquipmentCatalog.MAQUINA_ELEVACIONES_LATERALES, pesoKg = 20.0)
 
         assertEquals(
             3L,

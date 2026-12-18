@@ -165,7 +165,8 @@ class ExerciseCatalogTest {
                 (listOf("Deltoides Anterior", "Deltoides Lateral") to listOf("Tríceps Braquial")),
             "Dominadas" to
                 (listOf("Dorsal Ancho") to listOf("Bíceps Braquial", "Trapecio Inferior")),
-            "Remo Unilateral Polea Baja" to
+            // Renamed by HU-52 from "Remo Unilateral Polea Baja": same classification.
+            "Remo Gironda Unilateral" to
                 (listOf("Dorsal Ancho") to listOf("Bíceps Braquial", "Romboides")),
             "Remo Unilateral Polea Alta" to
                 (listOf("Dorsal Ancho", "Espalda Alta") to listOf("Bíceps Braquial")),
@@ -199,14 +200,33 @@ class ExerciseCatalogTest {
     }
 
     // ============================================================
-    // CA-39.01 — Catálogo de equipamiento normalizado
+    // CA-39.01 / CA-52.01 — Normalized equipment catalog, without the generic «Máquina»
     // ============================================================
 
     @Test
-    fun `equipment catalog contains exactly 15 atomic types in declared order`() {
+    fun `given the seed catalog, when listing equipment, then there are 33 atomic types in declared order`() {
         assertEquals(
             listOf(
-                "Máquina",
+                // HU-52: the 19 specific machines take the place of the generic one.
+                "Máquina Dual de Abducción y Aducción",
+                "Máquina Hack Squat",
+                "Máquina Prensa de 45°",
+                "Máquina Flexo-Extensión de Pierna Dual",
+                "Máquina Remo T",
+                "Máquina V-Squat",
+                "Máquina Contractor",
+                "Máquina de Vuelos Posteriores",
+                "Máquina de Crunch Abdominal",
+                "Máquina de Curl Predicador",
+                "Máquina de Elevaciones Laterales",
+                "Máquina Hip Thrust",
+                "Máquina de Press Inclinado",
+                "Máquina de Press de Pecho",
+                "Máquina de Press de Hombro",
+                "Máquina de Jalón al Pecho",
+                "Máquina de Pull-Over",
+                "Máquina de Remo Sentado",
+                "Máquina de Dominadas Asistidas",
                 "Máquina Smith",
                 "Polea",
                 "Barra",
@@ -228,8 +248,41 @@ class ExerciseCatalogTest {
 
     /** El identificador encoda el orden declarado: es el que la interfaz presenta. */
     @Test
-    fun `equipment ids are the declared positions, one to fifteen`() {
-        assertEquals((1L..15L).toList(), EquipmentCatalog.ALL.map { it.id })
+    fun `given the seed catalog, when reading equipment ids, then they are the positions one to 33`() {
+        // Given
+        val catalog = EquipmentCatalog.ALL
+
+        // When
+        val ids = catalog.map { it.id }
+
+        // Then
+        assertEquals((1L..33L).toList(), ids)
+    }
+
+    @Test
+    fun `given the seed catalog, when looking for the generic machine, then it does not exist`() {
+        // Given
+        val names = EquipmentCatalog.ALL.map { it.name }
+
+        // When
+        val generic = names.filter { it == "Máquina" }
+
+        // Then
+        assertTrue(generic.isEmpty())
+    }
+
+    /** CA-52.01: the 19 machines sit right before Máquina Smith, the rest keep their order. */
+    @Test
+    fun `given the seed catalog, when locating maquina smith, then the 19 specific machines precede it`() {
+        // Given
+        val names = EquipmentCatalog.ALL.map { it.name }
+
+        // When
+        val smithIndex = names.indexOf("Máquina Smith")
+
+        // Then
+        assertEquals(19, smithIndex)
+        assertEquals(EquipmentCatalog.MAQUINA_SMITH, EquipmentCatalog.ALL[smithIndex].id)
     }
 
     @Test
@@ -272,12 +325,20 @@ class ExerciseCatalogTest {
         assertEquals(names.size, names.distinct().size)
     }
 
-    /** `Máquina de Remo` y `Máquina Contractor` no son tipos propios: ambos son `Máquina`. */
+    /** HU-52 (RN-1): each machine is named for what it is; the generic name is gone. */
     @Test
-    fun `machine variants are not their own types`() {
+    fun `given the seed catalog, when reading machine names, then each one is specific`() {
+        // Given
         val current = EquipmentCatalog.ALL.map { it.name }
+
+        // When
+        val machines = current.filter { it.startsWith("Máquina") }
+
+        // Then
+        assertEquals(20, machines.size) // 19 specific machines + Máquina Smith
+        assertFalse("Máquina" in current)
         assertFalse("Máquina de Remo" in current)
-        assertFalse("Máquina Contractor" in current)
+        assertTrue("Máquina Contractor" in current)
     }
 
     // ============================================================
@@ -326,45 +387,45 @@ class ExerciseCatalogTest {
     @Test
     fun `given the acceptance table, when reading the equipment of every exercise, then the 39 match exactly`() {
         val expected = mapOf(
-            1L to listOf("Máquina", "Polea", "Banda Elástica"),
+            1L to listOf("Máquina Dual de Abducción y Aducción", "Polea", "Banda Elástica"),
             2L to listOf("Polea"),
-            3L to listOf("Peso Corporal", "Polea", "Máquina"),
+            3L to listOf("Peso Corporal", "Polea", "Máquina de Crunch Abdominal"),
             4L to listOf("Polea", "Mancuerna"),
             5L to listOf("Mancuerna", "Polea"),
-            6L to listOf("Máquina"),
+            6L to listOf("Máquina Flexo-Extensión de Pierna Dual"),
             7L to listOf("Mancuerna", "Polea"),
-            8L to listOf("Barra", "Mancuerna", "Máquina", "Polea"),
-            9L to listOf("Máquina", "Máquina Smith"),
-            10L to listOf("Mancuerna", "Polea", "Máquina"),
-            11L to listOf("Máquina"),
+            8L to listOf("Barra", "Mancuerna", "Máquina de Curl Predicador", "Polea"),
+            9L to listOf("Máquina V-Squat", "Máquina Smith"),
+            10L to listOf("Mancuerna", "Polea", "Máquina de Elevaciones Laterales"),
+            11L to listOf("Máquina Flexo-Extensión de Pierna Dual"),
             12L to listOf("Polea"),
             13L to listOf("Mancuerna", "Barra", "Polea"),
             14L to listOf("Polea", "Banda Elástica"),
-            15L to listOf("Barra", "Máquina", "Mancuerna", "Máquina Smith"),
+            15L to listOf("Barra", "Máquina Hip Thrust", "Mancuerna", "Máquina Smith"),
             16L to listOf("Barra", "Mancuerna", "Máquina Smith"),
-            17L to listOf("Máquina"),
-            18L to listOf("Barra", "Mancuerna", "Máquina", "Máquina Smith"),
-            19L to listOf("Barra", "Mancuerna", "Máquina", "Máquina Smith"),
+            17L to listOf("Máquina Prensa de 45°"),
+            18L to listOf("Barra", "Mancuerna", "Máquina de Press Inclinado", "Máquina Smith"),
+            19L to listOf("Barra", "Mancuerna", "Máquina de Press de Pecho", "Máquina Smith"),
             20L to listOf("Polea", "Banda Elástica"),
-            21L to listOf("Barra", "Máquina"),
+            21L to listOf("Barra", "Máquina Remo T"),
             22L to listOf("Peso Corporal", "Mancuerna", "Barra", "Máquina Smith"),
             23L to listOf("Mancuerna", "Pesa Rusa", "Barra", "Polea"),
-            24L to listOf("Máquina", "Barra"),
-            25L to listOf("Polea", "Máquina"),
-            26L to listOf("Mancuerna", "Polea", "Máquina"),
+            24L to listOf("Máquina Hack Squat", "Barra"),
+            25L to listOf("Polea", "Máquina de Jalón al Pecho"),
+            26L to listOf("Mancuerna", "Polea", "Máquina de Vuelos Posteriores"),
             27L to listOf("Barra", "Polea", "Mancuerna"),
-            28L to listOf("Mancuerna", "Polea", "Máquina"),
-            29L to listOf("Mancuerna", "Polea", "Barra", "Máquina"),
+            28L to listOf("Mancuerna", "Polea", "Máquina Contractor"),
+            29L to listOf("Mancuerna", "Polea", "Barra", "Máquina de Pull-Over"),
             30L to listOf("Mancuerna", "Polea"),
             31L to listOf("Barra", "Mancuerna", "Polea"),
-            32L to listOf("Barra", "Mancuerna", "Polea", "Máquina"),
+            32L to listOf("Barra", "Mancuerna", "Polea", "Máquina de Remo Sentado"),
             33L to listOf("Peso Corporal", "Mancuerna", "Barra", "Máquina Smith"),
-            34L to listOf("Barra", "Mancuerna", "Máquina", "Máquina Smith"),
-            35L to listOf("Barra Fija", "Máquina", "Peso Añadido"),
+            34L to listOf("Barra", "Mancuerna", "Máquina de Press de Hombro", "Máquina Smith"),
+            35L to listOf("Barra Fija", "Máquina de Dominadas Asistidas", "Peso Añadido"),
             36L to listOf("Polea"),
             37L to listOf("Polea"),
             38L to listOf("Mancuerna", "Barra", "Máquina Smith"),
-            39L to listOf("Máquina"), // HU-50, CA-50.03
+            39L to listOf("Máquina V-Squat"), // HU-50 (CA-50.03), HU-52 (CA-52.02)
         )
 
         assertEquals(39, expected.size)
@@ -407,7 +468,7 @@ class ExerciseCatalogTest {
             23L to "Sentadilla Sumo",
             26L to "Vuelos Posteriores (Pájaros)",
             33L to "Zancadas (Lunges)",
-            36L to "Remo Unilateral Polea Baja",
+            36L to "Remo Gironda Unilateral", // renamed again by HU-52
             37L to "Remo Unilateral Polea Alta",
         )
         renamed.forEach { (id, name) ->
@@ -505,7 +566,7 @@ class ExerciseCatalogTest {
         // Then
         assertEquals("Remo Gironda", exercise.name)
         assertEquals("remo_horizontal_polea", exercise.mediaResource)
-        assertEquals(listOf("Barra", "Mancuerna", "Polea", "Máquina"), equipmentNamesOf(id))
+        assertEquals(listOf("Barra", "Mancuerna", "Polea", "Máquina de Remo Sentado"), equipmentNamesOf(id))
         assertEquals(listOf(MuscleZoneCatalog.DORSAL_ANCHO), exercise.primaryMuscleZoneIds)
         assertEquals(
             listOf(MuscleZoneCatalog.TRAPECIO, MuscleZoneCatalog.ROMBOIDES, MuscleZoneCatalog.BICEPS_BRAQUIAL),
@@ -541,7 +602,7 @@ class ExerciseCatalogTest {
 
         // Then
         assertEquals(39L, exercise.id)
-        assertEquals(listOf("Máquina"), equipmentNamesOf(exercise.id))
+        assertEquals(listOf("Máquina V-Squat"), equipmentNamesOf(exercise.id))
         assertEquals(listOf("Cuádriceps"), zoneNamesOf(exercise.primaryMuscleZoneIds))
         assertEquals(listOf("Glúteo Mayor"), zoneNamesOf(exercise.secondaryMuscleZoneIds))
         assertEquals(MovementCategory.LEGS, exercise.movementCategory)
@@ -576,7 +637,7 @@ class ExerciseCatalogTest {
         val exercise = ExerciseCatalog.byId(34)!!
         assertEquals("Press Militar", exercise.name)
         assertEquals(
-            listOf("Barra", "Mancuerna", "Máquina", "Máquina Smith"),
+            listOf("Barra", "Mancuerna", "Máquina de Press de Hombro", "Máquina Smith"),
             equipmentNamesOf(34),
         )
         // HU-41 reemplazó la zona genérica «Hombro» por los deltoides que ejecutan el
@@ -596,7 +657,7 @@ class ExerciseCatalogTest {
     fun `dominadas keeps its bodyweight mark and offers peso anadido`() {
         val exercise = ExerciseCatalog.byId(35)!!
         assertEquals("Dominadas", exercise.name)
-        assertEquals(listOf("Barra Fija", "Máquina", "Peso Añadido"), equipmentNamesOf(35))
+        assertEquals(listOf("Barra Fija", "Máquina de Dominadas Asistidas", "Peso Añadido"), equipmentNamesOf(35))
         assertEquals(listOf(MuscleZoneCatalog.DORSAL_ANCHO), exercise.primaryMuscleZoneIds)
         assertEquals("dominadas_barra_fija", exercise.mediaResource)
         assertTrue(exercise.isBodyweight)
@@ -800,7 +861,7 @@ class ExerciseCatalogTest {
 
     private val pullFromStory = setOf(
         "Jalón al Pecho", "Dominadas", "Remo T Inclinado", "Remo Gironda",
-        "Remo Unilateral Polea Baja", "Remo Unilateral Polea Alta", "Pull-Over", "Face Pull",
+        "Remo Gironda Unilateral", "Remo Unilateral Polea Alta", "Pull-Over", "Face Pull",
         "Vuelos Posteriores (Pájaros)", "Trapecios con Apoyo en Banco Inclinado", "Remo al Mentón",
         "Curl Martillo", "Curl Bayesian en Banco Inclinado", "Curl de Predicador",
         "Curl de Concentración", "Curl de Martillo Cruzado", "Crunch Abdominal", "Press Pallof",
@@ -869,5 +930,135 @@ class ExerciseCatalogTest {
         // Then
         expected.forEach { (name, percent) -> assertEquals(name, percent, actual[name]) }
         actual.filterKeys { it !in expected }.forEach { (name, percent) -> assertEquals(name, 0, percent) }
+    }
+
+    // ============================================================
+    // HU-52 — The real machines of the trainee's gym
+    // ============================================================
+
+    /** CA-52.02: the 21 exercises that admitted "Máquina" and the machine that replaces it. */
+    private val machineByExercise = mapOf(
+        "Aductores" to "Máquina Dual de Abducción y Aducción",
+        "Sentadilla Hack" to "Máquina Hack Squat",
+        "Prensa Inclinada" to "Máquina Prensa de 45°",
+        "Extensión de Cuádriceps" to "Máquina Flexo-Extensión de Pierna Dual",
+        "Curl de Isquiotibiales Sentado" to "Máquina Flexo-Extensión de Pierna Dual",
+        "Remo T Inclinado" to "Máquina Remo T",
+        "Sentadilla Squat" to "Máquina V-Squat",
+        "Elevación de Pantorrilla de Pie" to "Máquina V-Squat",
+        "Aperturas" to "Máquina Contractor",
+        "Vuelos Posteriores (Pájaros)" to "Máquina de Vuelos Posteriores",
+        "Crunch Abdominal" to "Máquina de Crunch Abdominal",
+        "Curl de Predicador" to "Máquina de Curl Predicador",
+        "Elevación Lateral" to "Máquina de Elevaciones Laterales",
+        "Hip Thrust" to "Máquina Hip Thrust",
+        "Press de Banca Inclinado" to "Máquina de Press Inclinado",
+        "Press de Banca Plano" to "Máquina de Press de Pecho",
+        "Press Militar" to "Máquina de Press de Hombro",
+        "Jalón al Pecho" to "Máquina de Jalón al Pecho",
+        "Pull-Over" to "Máquina de Pull-Over",
+        "Remo Gironda" to "Máquina de Remo Sentado",
+        "Dominadas" to "Máquina de Dominadas Asistidas",
+    )
+
+    @Test
+    fun `given the 21 exercises that admitted maquina, when reading their equipment, then each admits its machine`() {
+        // Given
+        assertEquals(21, machineByExercise.size)
+
+        machineByExercise.forEach { (exerciseName, machine) ->
+            // When
+            val exercise = ExerciseCatalog.ALL.single { it.name == exerciseName }
+
+            // Then
+            assertTrue("$exerciseName no admite $machine", machine in equipmentNamesOf(exercise.id))
+        }
+    }
+
+    /** RN-4: one to one — the machine is the only machine-specific option each one gained. */
+    @Test
+    fun `given the specific machines, when counting the exercises that admit them, then only the mapped ones do`() {
+        // Given
+        val specificMachines = EquipmentCatalog.ALL.take(19).map { it.name }
+
+        // When
+        val admittedBy = specificMachines.associateWith { machine ->
+            ExerciseCatalog.ALL.filter { machine in equipmentNamesOf(it.id) }.map { it.name }.toSet()
+        }
+
+        // Then
+        specificMachines.forEach { machine ->
+            val expected = machineByExercise.filterValues { it == machine }.keys
+            assertEquals("Ejercicios de $machine", expected, admittedBy.getValue(machine))
+        }
+    }
+
+    /** RN-2: a shared machine is a single equipment serving two exercises. */
+    @Test
+    fun `given the shared machines, when reading their exercises, then each one serves exactly two`() {
+        // Given
+        val flexoExtension = EquipmentCatalog.MAQUINA_FLEXO_EXTENSION
+        val vSquat = EquipmentCatalog.MAQUINA_V_SQUAT
+
+        // When
+        val flexoExercises = ExerciseCatalog.ALL.filter { flexoExtension in it.equipmentTypeIds }.map { it.name }
+        val vSquatExercises = ExerciseCatalog.ALL.filter { vSquat in it.equipmentTypeIds }.map { it.name }
+
+        // Then
+        assertEquals(listOf("Curl de Isquiotibiales Sentado", "Extensión de Cuádriceps"), flexoExercises)
+        assertEquals(listOf("Elevación de Pantorrilla de Pie", "Sentadilla Squat"), vSquatExercises)
+    }
+
+    /** RN-3: the trainee's Contractor has fixed arms and cannot do rear flyes. */
+    @Test
+    fun `given the contractor, when reading vuelos posteriores, then it uses its own machine instead`() {
+        // Given
+        val flyes = ExerciseCatalog.ALL.single { it.name == "Vuelos Posteriores (Pájaros)" }
+        val aperturas = ExerciseCatalog.ALL.single { it.name == "Aperturas" }
+
+        // When
+        val flyesEquipment = equipmentNamesOf(flyes.id)
+
+        // Then
+        assertFalse("Máquina Contractor" in flyesEquipment)
+        assertTrue("Máquina de Vuelos Posteriores" in flyesEquipment)
+        assertTrue("Máquina Contractor" in equipmentNamesOf(aperturas.id))
+    }
+
+    /** CA-52.03: renaming is not duplicating — id, implement, asset, zones, category, difficulty. */
+    @Test
+    fun `given exercise 36, when reading it, then it is remo gironda unilateral with its identity intact`() {
+        // Given
+        val id = 36L
+
+        // When
+        val exercise = ExerciseCatalog.byId(id)!!
+
+        // Then
+        assertEquals("Remo Gironda Unilateral", exercise.name)
+        assertEquals("remo_unilateral_en_polea_baja_polea", exercise.mediaResource)
+        assertEquals(listOf("Polea"), equipmentNamesOf(id))
+        assertEquals(listOf(MuscleZoneCatalog.DORSAL_ANCHO), exercise.primaryMuscleZoneIds)
+        assertEquals(
+            listOf(MuscleZoneCatalog.BICEPS_BRAQUIAL, MuscleZoneCatalog.ROMBOIDES),
+            exercise.secondaryMuscleZoneIds,
+        )
+        assertEquals(MovementCategory.PULL, exercise.movementCategory)
+        assertEquals(ProgressionDifficulty.MEDIUM, exercise.progressionDifficulty)
+    }
+
+    @Test
+    fun `given the seed catalog, when looking for remo unilateral polea baja, then it is not duplicated`() {
+        // Given
+        val catalog = ExerciseCatalog.ALL
+
+        // When
+        val formerName = catalog.firstOrNull { it.name == "Remo Unilateral Polea Baja" }
+        val sharingTheAsset = catalog.count { it.mediaResource == "remo_unilateral_en_polea_baja_polea" }
+
+        // Then
+        assertNull(formerName)
+        assertEquals(1, sharingTheAsset)
+        assertEquals(1, catalog.count { it.name == "Remo Gironda" })
     }
 }

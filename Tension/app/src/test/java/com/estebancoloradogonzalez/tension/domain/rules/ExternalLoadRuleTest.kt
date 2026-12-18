@@ -4,7 +4,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private const val MAQUINA = "Máquina"
+// HU-52: the assisted pull-up machine is a specific machine, no longer the generic "Máquina".
+private const val MAQUINA = "Máquina de Dominadas Asistidas"
 private const val BARRA_FIJA = "Barra Fija"
 private const val POLEA = "Polea"
 
@@ -140,5 +141,66 @@ class ExternalLoadRuleTest {
         listOf(POLEA, MAQUINA, BARRA_FIJA, ExternalLoadRule.PESO_CORPORAL, null).forEach {
             assertFalse("$it no debería exigir carga positiva", ExternalLoadRule.requiresPositiveLoad(it))
         }
+    }
+
+    // HU-52 — equipment created by the trainee (CA-52.09) and the assisted machine (CA-52.11)
+
+    @Test
+    fun `given a created equipment on a regular exercise, when evaluated, then capture is enabled`() {
+        // Given — QA-18: «Máquina Glúteo Patada» on «Patada de Glúteo»
+        val created = "Máquina Glúteo Patada"
+
+        // When
+        val enabled = ExternalLoadRule.isCaptureEnabled(
+            isBodyweight = false,
+            isIsometric = false,
+            equipmentName = created,
+        )
+
+        // Then
+        assertTrue(enabled)
+        assertFalse(ExternalLoadRule.requiresPositiveLoad(created))
+    }
+
+    @Test
+    fun `given created equipment on a bodyweight exercise, when evaluated, then capture stays disabled`() {
+        // Given — QA-19: even a name that suggests ballast does not behave like Peso Añadido
+        val created = listOf("Cajón de Step", "Chaleco Lastrado")
+
+        created.forEach { name ->
+            // When
+            val enabled = ExternalLoadRule.isCaptureEnabled(
+                isBodyweight = true,
+                isIsometric = false,
+                equipmentName = name,
+            )
+
+            // Then
+            assertFalse(name, enabled)
+            assertFalse(name, ExternalLoadRule.requiresPositiveLoad(name))
+        }
+    }
+
+    @Test
+    fun `given dominadas on the assisted pull-up machine, when evaluated, then capture is disabled`() {
+        // Given — QA-22
+        val machine = "Máquina de Dominadas Asistidas"
+
+        // When
+        val enabled = ExternalLoadRule.isCaptureEnabled(
+            isBodyweight = true,
+            isIsometric = false,
+            equipmentName = machine,
+        )
+
+        // Then
+        assertFalse(enabled)
+        assertTrue(
+            ExternalLoadRule.isCaptureEnabled(
+                isBodyweight = true,
+                isIsometric = false,
+                equipmentName = ExternalLoadRule.PESO_ANADIDO,
+            ),
+        )
     }
 }

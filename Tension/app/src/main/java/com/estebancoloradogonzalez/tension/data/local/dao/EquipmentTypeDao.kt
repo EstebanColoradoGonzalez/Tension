@@ -14,9 +14,9 @@ interface EquipmentTypeDao {
      * Ordenado por `id`, no por nombre.
      *
      * El identificador encoda el orden declarado del catálogo (ver `EquipmentCatalog`), que
-     * es el que presenta la lista de casillas del formulario de ejercicio. La tabla es
-     * cerrada y sembrada —no hay interfaz para crear tipos de equipamiento— así que su id
-     * es su posición y no un accidente de inserción.
+     * es el que presenta la lista de casillas del formulario de ejercicio. Equipment created by
+     * the trainee (HU-52) gets the next autoincrement id, so it lists after the catalog, in
+     * creation order: the id is still the position.
      */
     @Query("SELECT * FROM equipment_type ORDER BY id ASC")
     fun getAll(): Flow<List<EquipmentTypeEntity>>
@@ -36,4 +36,11 @@ interface EquipmentTypeDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(types: List<EquipmentTypeEntity>)
+
+    /**
+     * Inserts an equipment created by the trainee (HU-52) and returns its id. No `REPLACE`: a
+     * new row must never overwrite an existing one.
+     */
+    @Insert
+    suspend fun insert(type: EquipmentTypeEntity): Long
 }

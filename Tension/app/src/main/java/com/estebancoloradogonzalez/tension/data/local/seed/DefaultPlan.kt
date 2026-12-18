@@ -37,12 +37,23 @@ import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
  * (same exercise, id 32). The number of routines, their names and categories, the 8-12
  * range, the composition of the four dual slots and every suggested equipment stay as they
  * were.
+ *
+ * HU-52 replaces the generic `Máquina` with the trainee's specific machines: every position
+ * that suggested `Máquina` now suggests its own machine, Aperturas suggests the Contractor,
+ * Elevación de Pantorrilla de Pie the V-Squat and Hip Thrust the barbell (CA-52.04). Row 36
+ * is renamed `Remo Gironda Unilateral` (same exercise). Everything else stays as HU-50 left it.
  */
 object DefaultPlan {
 
     const val REPS_8_12 = "8-12"
 
-    private const val MAQUINA = EquipmentCatalog.MAQUINA
+    private const val MAQUINA_ABDUCCION_ADUCCION = EquipmentCatalog.MAQUINA_ABDUCCION_ADUCCION
+    private const val MAQUINA_HACK_SQUAT = EquipmentCatalog.MAQUINA_HACK_SQUAT
+    private const val MAQUINA_PRENSA_45 = EquipmentCatalog.MAQUINA_PRENSA_45
+    private const val MAQUINA_FLEXO_EXTENSION = EquipmentCatalog.MAQUINA_FLEXO_EXTENSION
+    private const val MAQUINA_REMO_T = EquipmentCatalog.MAQUINA_REMO_T
+    private const val MAQUINA_V_SQUAT = EquipmentCatalog.MAQUINA_V_SQUAT
+    private const val MAQUINA_CONTRACTOR = EquipmentCatalog.MAQUINA_CONTRACTOR
     private const val POLEA = EquipmentCatalog.POLEA
     private const val BARRA = EquipmentCatalog.BARRA
     private const val BARRA_FIJA = EquipmentCatalog.BARRA_FIJA
@@ -65,13 +76,13 @@ object DefaultPlan {
         pa(rv = 1, exerciseId = 34, sets = 3, sortOrder = 2, slot = 1, eq = BARRA), // Press Militar (alternativa)
         pa(rv = 1, exerciseId = 19, sets = 2, sortOrder = 3, slot = 2, eq = MANCUERNA), // Press de Banca Plano
         pa(rv = 1, exerciseId = 10, sets = 3, sortOrder = 4, slot = 3, eq = MANCUERNA), // Elevación Lateral
-        pa(rv = 1, exerciseId = 28, sets = 3, sortOrder = 5, slot = 4, eq = MAQUINA), // Aperturas
+        pa(rv = 1, exerciseId = 28, sets = 3, sortOrder = 5, slot = 4, eq = MAQUINA_CONTRACTOR), // Aperturas
 
         // ===== Rutina 2 — Pull Foco Dorsal Ancho =====
         // El slot dual no comparte sugerencia: la dominada no se hace en polea.
         pa(rv = 2, exerciseId = 25, sets = 3, sortOrder = 1, slot = 1, eq = POLEA), // Jalón al Pecho (primario)
         pa(rv = 2, exerciseId = 35, sets = 3, sortOrder = 2, slot = 1, eq = BARRA_FIJA), // Dominadas (alternativa)
-        pa(rv = 2, exerciseId = 36, sets = 3, sortOrder = 3, slot = 2, eq = POLEA), // Remo Unilateral Polea Baja
+        pa(rv = 2, exerciseId = 36, sets = 3, sortOrder = 3, slot = 2, eq = POLEA), // Remo Gironda Unilateral
         pa(rv = 2, exerciseId = 29, sets = 3, sortOrder = 4, slot = 3, eq = POLEA), // Pull-Over
         // Curl Bayesian en Banco Inclinado
         pa(rv = 2, exerciseId = 4, sets = 3, sortOrder = 5, slot = 4, eq = MANCUERNA),
@@ -80,12 +91,15 @@ object DefaultPlan {
 
         // ===== Rutina 3 — Lower Foco Cuádriceps =====
         // HU-50: the dual Hack/Prensa slot moves up to second, with 2 sets.
-        pa(rv = 3, exerciseId = 1, sets = 3, sortOrder = 1, slot = 1, eq = MAQUINA), // Aductores
-        pa(rv = 3, exerciseId = 24, sets = 2, sortOrder = 2, slot = 2, eq = MAQUINA), // Sentadilla Hack (primario)
-        pa(rv = 3, exerciseId = 17, sets = 2, sortOrder = 3, slot = 2, eq = MAQUINA), // Prensa Inclinada (alternativa)
+        pa(rv = 3, exerciseId = 1, sets = 3, sortOrder = 1, slot = 1, eq = MAQUINA_ABDUCCION_ADUCCION), // Aductores
+        // Sentadilla Hack (primario)
+        pa(rv = 3, exerciseId = 24, sets = 2, sortOrder = 2, slot = 2, eq = MAQUINA_HACK_SQUAT),
+        // Prensa Inclinada (alternativa)
+        pa(rv = 3, exerciseId = 17, sets = 2, sortOrder = 3, slot = 2, eq = MAQUINA_PRENSA_45),
         pa(rv = 3, exerciseId = 22, sets = 3, sortOrder = 4, slot = 3, eq = MANCUERNA), // Sentadilla Búlgara
-        pa(rv = 3, exerciseId = 11, sets = 3, sortOrder = 5, slot = 4, eq = MAQUINA), // Extensión de Cuádriceps
-        pa(rv = 3, exerciseId = 9, sets = 3, sortOrder = 6, slot = 5, eq = MAQUINA), // Elevación de Pantorrilla
+        // Extensión de Cuádriceps
+        pa(rv = 3, exerciseId = 11, sets = 3, sortOrder = 5, slot = 4, eq = MAQUINA_FLEXO_EXTENSION),
+        pa(rv = 3, exerciseId = 9, sets = 3, sortOrder = 6, slot = 5, eq = MAQUINA_V_SQUAT), // Elevación de Pantorrilla
 
         // ===== Rutina 4 — Push Foco Tríceps =====
         // HU-50: Press de Banca Plano opens the routine and Press Francés moves to third.
@@ -93,13 +107,13 @@ object DefaultPlan {
         // Extensión de Tríceps sobre Cabeza
         pa(rv = 4, exerciseId = 13, sets = 3, sortOrder = 2, slot = 2, eq = MANCUERNA),
         pa(rv = 4, exerciseId = 31, sets = 3, sortOrder = 3, slot = 3, eq = MANCUERNA), // Press Francés
-        pa(rv = 4, exerciseId = 28, sets = 3, sortOrder = 4, slot = 4, eq = MAQUINA), // Aperturas
+        pa(rv = 4, exerciseId = 28, sets = 3, sortOrder = 4, slot = 4, eq = MAQUINA_CONTRACTOR), // Aperturas
         pa(rv = 4, exerciseId = 12, sets = 3, sortOrder = 5, slot = 5, eq = POLEA), // Extensión de Tríceps (Pushdown)
 
         // ===== Rutina 5 — Pull Foco Trapecios y Espalda Media =====
         // HU-50: Remo T Inclinado opens with 2 sets and Remo Gironda (formerly Remo Horizontal)
         // moves up to second, ahead of the dual Face Pull slot.
-        pa(rv = 5, exerciseId = 21, sets = 2, sortOrder = 1, slot = 1, eq = MAQUINA), // Remo T Inclinado
+        pa(rv = 5, exerciseId = 21, sets = 2, sortOrder = 1, slot = 1, eq = MAQUINA_REMO_T), // Remo T Inclinado
         pa(rv = 5, exerciseId = 32, sets = 3, sortOrder = 2, slot = 2, eq = POLEA), // Remo Gironda
         pa(rv = 5, exerciseId = 14, sets = 3, sortOrder = 3, slot = 3, eq = POLEA), // Face Pull (primario)
         // Vuelos Posteriores (alternativa)
@@ -111,11 +125,12 @@ object DefaultPlan {
 
         // ===== Rutina 6 — Lower Foco Isquiotibiales y Glúteo =====
         // HU-50: Peso Muerto Rumano moves up to second with 2 sets; the seated curl drops to fourth.
-        pa(rv = 6, exerciseId = 1, sets = 3, sortOrder = 1, slot = 1, eq = MAQUINA), // Aductores
+        pa(rv = 6, exerciseId = 1, sets = 3, sortOrder = 1, slot = 1, eq = MAQUINA_ABDUCCION_ADUCCION), // Aductores
         pa(rv = 6, exerciseId = 16, sets = 2, sortOrder = 2, slot = 2, eq = MANCUERNA), // Peso Muerto Rumano
-        pa(rv = 6, exerciseId = 15, sets = 3, sortOrder = 3, slot = 3, eq = MANCUERNA), // Hip Thrust
-        pa(rv = 6, exerciseId = 6, sets = 3, sortOrder = 4, slot = 4, eq = MAQUINA), // Curl de Isquiotibiales Sentado
-        pa(rv = 6, exerciseId = 9, sets = 3, sortOrder = 5, slot = 5, eq = MAQUINA), // Elevación de Pantorrilla
+        pa(rv = 6, exerciseId = 15, sets = 3, sortOrder = 3, slot = 3, eq = BARRA), // Hip Thrust
+        // Curl de Isquiotibiales Sentado
+        pa(rv = 6, exerciseId = 6, sets = 3, sortOrder = 4, slot = 4, eq = MAQUINA_FLEXO_EXTENSION),
+        pa(rv = 6, exerciseId = 9, sets = 3, sortOrder = 5, slot = 5, eq = MAQUINA_V_SQUAT), // Elevación de Pantorrilla
     )
 
     private fun pa(

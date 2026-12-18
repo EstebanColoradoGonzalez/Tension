@@ -26,8 +26,8 @@ class GetAllFilterOptionsUseCaseTest {
     @Test
     fun `invoke combines all equipment types and all muscle zones`() = runTest {
         val equipmentTypes = listOf(
-            EquipmentType(id = 1, name = "Máquina"),
-            EquipmentType(id = 16, name = "Banda Elástica"),
+            EquipmentType(id = 1, name = "Máquina Dual de Abducción y Aducción"),
+            EquipmentType(id = 26, name = "Banda Elástica"),
         )
         val muscleZones = listOf(
             MuscleZone(id = 1, name = "Pecho Medio", muscleGroup = "Pecho", sortOrder = 1),
@@ -40,7 +40,7 @@ class GetAllFilterOptionsUseCaseTest {
         val result = useCase().first()
 
         assertEquals(2, result.equipmentTypes.size)
-        assertEquals("Máquina", result.equipmentTypes[0].name)
+        assertEquals("Máquina Dual de Abducción y Aducción", result.equipmentTypes[0].name)
         assertEquals("Banda Elástica", result.equipmentTypes[1].name)
         assertEquals(2, result.muscleZones.size)
         assertEquals("Pecho Medio", result.muscleZones[0].name)

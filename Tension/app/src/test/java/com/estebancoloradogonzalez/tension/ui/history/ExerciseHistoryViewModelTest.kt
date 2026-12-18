@@ -227,8 +227,8 @@ class ExerciseHistoryViewModelTest {
             progressionStatusByEquipment = mapOf("Barra" to "IN_PROGRESSION"),
             isBodyweight = false,
             isIsometric = false,
-            equipmentOptions = listOf("Máquina"),
-            entries = createEntries(2, equipment = "Máquina"),
+            equipmentOptions = listOf("Máquina Flexo-Extensión de Pierna Dual"),
+            entries = createEntries(2, equipment = "Máquina Flexo-Extensión de Pierna Dual"),
         )
         coEvery { getExerciseHistoryUseCase(6L) } returns data
 
@@ -239,7 +239,7 @@ class ExerciseHistoryViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.uiState.value as ExerciseHistoryUiState.Loaded
-        assertEquals(listOf("Máquina"), state.equipmentOptions)
+        assertEquals(listOf("Máquina Flexo-Extensión de Pierna Dual"), state.equipmentOptions)
         assertEquals(2, state.data.entries.size)
     }
 

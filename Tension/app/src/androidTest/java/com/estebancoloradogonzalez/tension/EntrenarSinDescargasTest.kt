@@ -126,9 +126,9 @@ class EntrenarSinDescargasTest {
                 reps = 10,
                 rir = 1,
                 captureUnit = WeightUnit.KG,
-                equipmentTypeId = EquipmentCatalog.MAQUINA,
+                equipmentTypeId = EquipmentCatalog.MAQUINA_HACK_SQUAT,
             )
-            val prefilled = repository.getPrefilledLoadForPair(sessionExerciseId, EquipmentCatalog.MAQUINA)
+            val prefilled = repository.getPrefilledLoadForPair(sessionExerciseId, EquipmentCatalog.MAQUINA_HACK_SQUAT)
 
             // Then — never 60% (75 / 72 kg) nor 90% (112.5 / 108 kg) of it
             assertEquals(typedKg, prefilled!!.weightKg!!, 0.001)
@@ -210,7 +210,7 @@ class EntrenarSinDescargasTest {
             "INNER JOIN plan_assignment pa ON pa.routine_version_id = s.routine_version_id " +
             "AND pa.exercise_id = se.exercise_id " +
             "WHERE se.session_id = $sessionId AND pa.suggested_equipment_type_id IN " +
-            "(${EquipmentCatalog.MANCUERNA}, ${EquipmentCatalog.MAQUINA}, ${EquipmentCatalog.POLEA}) " +
+            "(${EquipmentCatalog.MANCUERNA}, ${EquipmentCatalog.MAQUINA_CONTRACTOR}, ${EquipmentCatalog.POLEA}) " +
             "ORDER BY se.id LIMIT 1",
         null,
     ).use { cursor ->

@@ -80,7 +80,16 @@ class RealLoadRuleTest {
     @Test
     fun `given machines bands and suspension, when asked, then they do not add body weight`() {
         // Given
-        val nonAdders = listOf("Máquina", "Polea", "Banda Elástica", "TRX/Suspensión", null, "Desconocido")
+        val nonAdders = listOf(
+            "Máquina Hack Squat",
+            "Máquina de Dominadas Asistidas",
+            "Polea",
+            "Banda Elástica",
+            "TRX/Suspensión",
+            "Máquina Glúteo Patada", // created by the trainee (HU-52)
+            null,
+            "Desconocido",
+        )
 
         // When / Then
         nonAdders.forEach { assertFalse(it.toString(), RealLoadRule.addsBodyWeight(it)) }
@@ -90,13 +99,13 @@ class RealLoadRuleTest {
     fun `given a crunch on cable and on machine, when calculated, then only the external load counts`() {
         // Given / When / Then — QA-02: 30 × 12 = 360 and 25 × 12 = 300
         assertEquals(360.0, realLoad(30.0, 35, "Polea") * 12, TOLERANCE)
-        assertEquals(300.0, realLoad(25.0, 35, "Máquina") * 12, TOLERANCE)
+        assertEquals(300.0, realLoad(25.0, 35, "Máquina de Crunch Abdominal") * 12, TOLERANCE)
     }
 
     @Test
     fun `given an assisted pull-up on machine, when calculated, then it still weighs zero`() {
         // Given / When
-        val load = realLoad(externalKg = 0.0, percent = 100, equipment = "Máquina")
+        val load = realLoad(externalKg = 0.0, percent = 100, equipment = "Máquina de Dominadas Asistidas")
 
         // Then — CA-49.07
         assertEquals(0.0, load, TOLERANCE)

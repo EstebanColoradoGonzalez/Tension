@@ -125,16 +125,39 @@ class CatalogoSembradoTest {
     }
 
     /**
-     * El catálogo de equipamiento es una tabla cerrada de 15 tipos atómicos (HU-39). Un tipo
-     * de más o de menos significa que el sembrado y la tabla de aceptación divergieron.
+     * The seeded equipment catalog has 33 atomic types (HU-39, HU-52). One more or one less
+     * means the seed and the acceptance table diverged.
+     *
+     * Snake case instead of backticks with spaces: test names in `androidTest` are dexed, and
+     * D8 rejects spaces in method names below API 30 (minSdk is 26).
      */
     @Test
-    fun el_catalogo_de_equipamiento_tiene_quince_tipos() {
-        assertEquals(
-            "El catálogo de equipamiento debe tener 15 tipos atómicos",
-            15,
-            contar("SELECT COUNT(*) FROM equipment_type"),
-        )
+    fun given_a_fresh_install_when_counting_equipment_then_there_are_33_types() {
+        // Given
+        val sql = "SELECT COUNT(*) FROM equipment_type"
+
+        // When
+        val count = contar(sql)
+
+        // Then
+        assertEquals("El catálogo de equipamiento debe tener 33 tipos atómicos", 33, count)
+    }
+
+    /** HU-52 (CA-52.01): no generic «Máquina»; the 19 specific machines come before the Smith. */
+    @Test
+    fun given_a_fresh_install_when_reading_machines_then_no_generic_one_and_19_precede_smith() {
+        // Given
+        val genericSql = "SELECT COUNT(*) FROM equipment_type WHERE name = 'Máquina'"
+        val beforeSmithSql = "SELECT COUNT(*) FROM equipment_type WHERE name LIKE 'Máquina%' AND id < " +
+            "(SELECT id FROM equipment_type WHERE name = 'Máquina Smith')"
+
+        // When
+        val generic = contar(genericSql)
+        val beforeSmith = contar(beforeSmithSql)
+
+        // Then
+        assertEquals(0, generic)
+        assertEquals(19, beforeSmith)
     }
 
     /**

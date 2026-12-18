@@ -89,7 +89,7 @@ class DefaultPlanTest {
             listOf(
                 Triple(25L, 3, 1), // Jalón al Pecho — HU-50: 4 → 3 sets
                 Triple(35L, 3, 1), // Dominadas
-                Triple(36L, 3, 2), // Remo Unilateral Polea Baja
+                Triple(36L, 3, 2), // Remo Gironda Unilateral
                 Triple(29L, 3, 3), // Pull-Over
                 Triple(4L, 3, 4), // Curl Bayesian en Banco Inclinado
                 Triple(30L, 3, 5), // Curl Martillo
@@ -244,30 +244,30 @@ class DefaultPlanTest {
             Triple(1L, "Press Militar", "Barra"),
             Triple(1L, "Press de Banca Plano", "Mancuerna"),
             Triple(1L, "Elevación Lateral", "Mancuerna"),
-            Triple(1L, "Aperturas", "Máquina"),
+            Triple(1L, "Aperturas", "Máquina Contractor"), // HU-52
             // Martes — Pull Dorsal Ancho
             Triple(2L, "Jalón al Pecho", "Polea"),
             Triple(2L, "Dominadas", "Barra Fija"),
-            Triple(2L, "Remo Unilateral Polea Baja", "Polea"),
+            Triple(2L, "Remo Gironda Unilateral", "Polea"),
             Triple(2L, "Pull-Over", "Polea"),
             Triple(2L, "Curl Bayesian en Banco Inclinado", "Mancuerna"),
             Triple(2L, "Curl Martillo", "Mancuerna"),
             Triple(2L, "Crunch Abdominal", "Polea"),
             // Miércoles — Lower Cuádriceps
-            Triple(3L, "Aductores", "Máquina"),
-            Triple(3L, "Sentadilla Hack", "Máquina"),
-            Triple(3L, "Prensa Inclinada", "Máquina"),
+            Triple(3L, "Aductores", "Máquina Dual de Abducción y Aducción"),
+            Triple(3L, "Sentadilla Hack", "Máquina Hack Squat"),
+            Triple(3L, "Prensa Inclinada", "Máquina Prensa de 45°"),
             Triple(3L, "Sentadilla Búlgara", "Mancuerna"),
-            Triple(3L, "Extensión de Cuádriceps", "Máquina"),
-            Triple(3L, "Elevación de Pantorrilla de Pie", "Máquina"),
+            Triple(3L, "Extensión de Cuádriceps", "Máquina Flexo-Extensión de Pierna Dual"),
+            Triple(3L, "Elevación de Pantorrilla de Pie", "Máquina V-Squat"), // HU-52
             // Jueves — Push Tríceps
             Triple(4L, "Press de Banca Plano", "Mancuerna"),
             Triple(4L, "Extensión de Tríceps sobre Cabeza", "Mancuerna"),
             Triple(4L, "Press Francés", "Mancuerna"),
-            Triple(4L, "Aperturas", "Máquina"),
+            Triple(4L, "Aperturas", "Máquina Contractor"), // HU-52
             Triple(4L, "Extensión de Tríceps (Pushdown)", "Polea"),
             // Viernes — Pull Trapecios y Espalda Media
-            Triple(5L, "Remo T Inclinado", "Máquina"),
+            Triple(5L, "Remo T Inclinado", "Máquina Remo T"),
             Triple(5L, "Remo Gironda", "Polea"),
             Triple(5L, "Face Pull", "Polea"),
             Triple(5L, "Vuelos Posteriores (Pájaros)", "Mancuerna"),
@@ -275,11 +275,11 @@ class DefaultPlanTest {
             Triple(5L, "Curl de Predicador", "Mancuerna"),
             Triple(5L, "Crunch Abdominal", "Polea"),
             // Sábado — Lower Isquiotibiales y Glúteo
-            Triple(6L, "Aductores", "Máquina"),
+            Triple(6L, "Aductores", "Máquina Dual de Abducción y Aducción"),
             Triple(6L, "Peso Muerto Rumano", "Mancuerna"),
-            Triple(6L, "Hip Thrust", "Mancuerna"),
-            Triple(6L, "Curl de Isquiotibiales Sentado", "Máquina"),
-            Triple(6L, "Elevación de Pantorrilla de Pie", "Máquina"),
+            Triple(6L, "Hip Thrust", "Barra"), // HU-52
+            Triple(6L, "Curl de Isquiotibiales Sentado", "Máquina Flexo-Extensión de Pierna Dual"),
+            Triple(6L, "Elevación de Pantorrilla de Pie", "Máquina V-Squat"), // HU-52
         )
 
         assertEquals(35, expected.size)
@@ -295,6 +295,54 @@ class DefaultPlanTest {
                     )
                 },
         )
+    }
+
+    /** CA-52.04 (RN-1): no position of the default plan suggests the generic machine. */
+    @Test
+    fun `given the default plan, when reading every suggestion, then none is the generic machine`() {
+        // Given
+        val suggestions = DefaultPlan.ASSIGNMENTS.map { EquipmentCatalog.byId(it.suggestedEquipmentTypeId)!!.name }
+
+        // When
+        val generic = suggestions.filter { it == "Máquina" }
+
+        // Then
+        assertEquals(35, suggestions.size)
+        assertTrue(generic.isEmpty())
+    }
+
+    /** CA-52.04: the nine positions HU-52 changes, by routine and exercise name. */
+    @Test
+    fun `given the positions changed by hu-52, when reading their suggestion, then each one is the new one`() {
+        // Given
+        val expected = listOf(
+            Triple(1L, "Aperturas", "Máquina Contractor"),
+            Triple(4L, "Aperturas", "Máquina Contractor"),
+            Triple(3L, "Elevación de Pantorrilla de Pie", "Máquina V-Squat"),
+            Triple(6L, "Elevación de Pantorrilla de Pie", "Máquina V-Squat"),
+            Triple(6L, "Hip Thrust", "Barra"),
+            Triple(3L, "Aductores", "Máquina Dual de Abducción y Aducción"),
+            Triple(6L, "Aductores", "Máquina Dual de Abducción y Aducción"),
+            Triple(3L, "Sentadilla Hack", "Máquina Hack Squat"),
+            Triple(3L, "Prensa Inclinada", "Máquina Prensa de 45°"),
+            Triple(3L, "Extensión de Cuádriceps", "Máquina Flexo-Extensión de Pierna Dual"),
+            Triple(6L, "Curl de Isquiotibiales Sentado", "Máquina Flexo-Extensión de Pierna Dual"),
+            Triple(5L, "Remo T Inclinado", "Máquina Remo T"),
+        )
+
+        expected.forEach { (routine, exerciseName, equipmentName) ->
+            // When
+            val assignment = DefaultPlan.ASSIGNMENTS.single {
+                it.routineVersionId == routine && ExerciseCatalog.byId(it.exerciseId)!!.name == exerciseName
+            }
+
+            // Then
+            assertEquals(
+                "Sugerido de $exerciseName en la rutina $routine",
+                equipmentName,
+                EquipmentCatalog.byId(assignment.suggestedEquipmentTypeId)!!.name,
+            )
+        }
     }
 
     /**

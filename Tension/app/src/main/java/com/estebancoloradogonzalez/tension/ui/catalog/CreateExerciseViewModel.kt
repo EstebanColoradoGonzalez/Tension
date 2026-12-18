@@ -10,8 +10,10 @@ import com.estebancoloradogonzalez.tension.data.local.storage.ImageStorageHelper
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
 import com.estebancoloradogonzalez.tension.domain.usecase.catalog.CreateAndAddExerciseToSessionUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.catalog.CreateEquipmentTypeUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.catalog.CreateExerciseUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.catalog.GetAllFilterOptionsUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.catalog.InvalidEquipmentNameException
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetSessionMovementCategoryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,6 +31,7 @@ class CreateExerciseViewModel @Inject constructor(
     private val createExerciseUseCase: CreateExerciseUseCase,
     private val createAndAddExerciseToSessionUseCase: CreateAndAddExerciseToSessionUseCase,
     private val getSessionMovementCategoryUseCase: GetSessionMovementCategoryUseCase,
+    private val createEquipmentTypeUseCase: CreateEquipmentTypeUseCase,
     private val imageStorageHelper: ImageStorageHelper,
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
@@ -82,6 +85,61 @@ class CreateExerciseViewModel @Inject constructor(
             val newSet = state.selectedEquipmentTypeIds.toMutableSet()
             if (newSet.contains(id)) newSet.remove(id) else newSet.add(id)
             state.copy(selectedEquipmentTypeIds = newSet, equipmentError = null)
+        }
+    }
+
+    fun onNewEquipmentClicked() {
+        _uiState.update { it.copy(newEquipmentDialog = NewEquipmentDialogState()) }
+    }
+
+    /** Any edit hides the previous validation message (CA-52.07). */
+    fun onNewEquipmentNameChanged(name: String) {
+        _uiState.update { state ->
+            val dialog = state.newEquipmentDialog ?: return@update state
+            state.copy(newEquipmentDialog = dialog.copy(name = name, error = null, storageFailed = false))
+        }
+    }
+
+    /** Closing the dialog creates nothing and leaves the checked equipment as it was (CA-52.10). */
+    fun onDismissNewEquipment() {
+        _uiState.update { state ->
+            if (state.newEquipmentDialog?.isCreating == true) state else state.copy(newEquipmentDialog = null)
+        }
+    }
+
+    /**
+     * Creates the typed equipment (CA-52.05). On success the dialog closes and the equipment is
+     * appended at the end of the list —its id is the highest, which is where the persisted
+     * order puts it— already checked, without touching the rest of the selection. It is
+     * persisted right away, so cancelling the exercise afterwards keeps it (CA-52.10).
+     */
+    fun onConfirmNewEquipment() {
+        val dialog = _uiState.value.newEquipmentDialog ?: return
+        if (dialog.isCreating) return
+        _uiState.update { it.copy(newEquipmentDialog = dialog.copy(isCreating = true)) }
+
+        viewModelScope.launch {
+            createEquipmentTypeUseCase(dialog.name)
+                .onSuccess { created ->
+                    _uiState.update { state ->
+                        state.copy(
+                            equipmentTypes = state.equipmentTypes + created,
+                            selectedEquipmentTypeIds = state.selectedEquipmentTypeIds + created.id,
+                            equipmentError = null,
+                            newEquipmentDialog = null,
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.update { state ->
+                        val current = state.newEquipmentDialog ?: return@update state
+                        if (error is InvalidEquipmentNameException) {
+                            state.copy(newEquipmentDialog = current.copy(isCreating = false, error = error.error))
+                        } else {
+                            state.copy(newEquipmentDialog = current.copy(isCreating = false, storageFailed = true))
+                        }
+                    }
+                }
         }
     }
 

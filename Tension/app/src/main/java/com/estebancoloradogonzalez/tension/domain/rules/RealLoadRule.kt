@@ -29,12 +29,12 @@ object RealLoadRule {
      * Implements that add body weight: free weights and the executant's own body (Rule 3).
      *
      * An **allow-list**, not a deny-list, compared against the seed catalog name like
-     * [ExternalLoadRule] does. An implement that is not here — `Máquina`, `Polea`,
-     * `Banda Elástica`, `TRX/Suspensión` or any unknown name — does not add body weight, which
-     * leaves its tonnage exactly as it was: the machine guides or supports the body, the band's
-     * resistance is not a weight, and on a suspension trainer the body is assisted at a varying
-     * angle. That includes the assisted pull-up on `Máquina`, whose counterweight subtracts
-     * effort.
+     * [ExternalLoadRule] does. An implement that is not here — any of the specific machines
+     * (HU-52), `Polea`, `Banda Elástica`, `TRX/Suspensión`, an implement created by the trainee
+     * or any unknown name — does not add body weight, which leaves its tonnage exactly as it was:
+     * the machine guides or supports the body, the band's resistance is not a weight, and on a
+     * suspension trainer the body is assisted at a varying angle. That includes the assisted
+     * pull-up on `Máquina de Dominadas Asistidas`, whose counterweight subtracts effort.
      */
     private val IMPLEMENTS_ADDING_BODY_WEIGHT = setOf(
         ExternalLoadRule.PESO_CORPORAL,

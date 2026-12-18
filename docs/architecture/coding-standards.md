@@ -307,6 +307,7 @@ Formato: `` `given <condición>, when <acción>, then <resultado esperado>` ``
 
 - Describe el escenario en el nombre — sin ambigüedad.
 - Usa backticks para permitir espacios en el nombre de la función de test.
+- **Excepción en `androidTest/`:** los tests instrumentados se compilan a DEX, y D8 rechaza espacios en nombres de método por debajo de API 30 (minSdk del proyecto: 26). Ahí el mismo formato va en snake case, sin backticks: `given_<condición>_when_<acción>_then_<resultado>` (p. ej. `given_a_fresh_install_when_counting_equipment_then_there_are_33_types`).
 
 ### 5.4. Cobertura mínima por capa
 
@@ -314,14 +315,14 @@ Formato: `` `given <condición>, when <acción>, then <resultado esperado>` ``
 |------|--------------------|--------------------|
 | Motor de Reglas (R1-R7) | Alta — casos exitoso, frontera, datos insuficientes por regla | Sin mocks — funciones puras |
 | Use Cases | Media-alta | Repository interfaces mockeadas |
-| ViewModels | Media | `TestCoroutineDispatcher` + Use Cases mockeados |
+| ViewModels | Media | `StandardTestDispatcher` + Use Cases mockeados |
 | UI | Flows críticos | Compose UI Test instrumentado |
 
 ### 5.5. Reglas adicionales
 
 - Los tests del motor de reglas residen en `test/` (no `androidTest/`) — se ejecutan en JVM sin emulador (RNF30).
 - Cada regla (R1-R7) tiene su propio archivo de tests.
-- Los ViewModels se testean con `TestCoroutineDispatcher` y mocks de Use Cases.
+- Los ViewModels se testean con `StandardTestDispatcher` (de `kotlinx-coroutines-test`) y mocks de Use Cases: `Dispatchers.setMain(testDispatcher)` en `@Before`, `Dispatchers.resetMain()` en `@After`, y `advanceUntilIdle()` para ejecutar las coroutines lanzadas en `viewModelScope` antes de verificar el estado. `TestCoroutineDispatcher` está deprecado y no se usa.
 - `!!` está permitido únicamente en código de test.
 
 ---

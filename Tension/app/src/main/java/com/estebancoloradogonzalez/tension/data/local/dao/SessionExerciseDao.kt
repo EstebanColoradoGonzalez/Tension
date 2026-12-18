@@ -57,7 +57,6 @@ data class SetExerciseInfo(
     val isToTechnicalFailure: Int,
     val totalSets: Int,
     val reps: String,
-    val deloadId: Long?,
 )
 
 data class SessionExerciseForProgression(
@@ -88,7 +87,6 @@ data class ExerciseSummaryDto(
     val isMastered: Int,
     val muscleGroup: String?,
     val previousTotalReps: Int?,
-    val isDeload: Int,
 )
 
 data class SessionDetailExerciseDto(
@@ -97,7 +95,6 @@ data class SessionDetailExerciseDto(
     val exerciseName: String,
     val classification: String?,
     val setCount: Int,
-    val isDeload: Boolean,
     /** Añadido a aquella sesión, no traído por el plan (HU-43). */
     val isExtra: Boolean,
 )
@@ -111,7 +108,6 @@ data class ExerciseHistoryEntryDto(
     val totalReps: Int,
     val avgRir: Double,
     val classification: String?,
-    val isDeload: Boolean,
 )
 
 @Dao
@@ -119,9 +115,6 @@ interface SessionExerciseDao {
 
     @Insert
     suspend fun insertAll(exercises: List<SessionExerciseEntity>)
-
-    @Query("SELECT DISTINCT exercise_id FROM session_exercise WHERE session_id = :sessionId")
-    suspend fun getExerciseIdsBySessionId(sessionId: Long): List<Long>
 
     @Query("SELECT * FROM session_exercise WHERE session_id = :sessionId")
     fun getBySessionId(sessionId: Long): Flow<List<SessionExerciseEntity>>
@@ -284,8 +277,7 @@ interface SessionExerciseDao {
             e.is_isometric AS isIsometric,
             e.is_to_technical_failure AS isToTechnicalFailure,
             COALESCE(se.prescribed_sets, pa.sets, 4) AS totalSets,
-            COALESCE(se.prescribed_reps, pa.reps, '8-12') AS reps,
-            s.deload_id AS deloadId
+            COALESCE(se.prescribed_reps, pa.reps, '8-12') AS reps
         FROM session_exercise se
         INNER JOIN exercise e ON se.exercise_id = e.id
         INNER JOIN session s ON se.session_id = s.id
@@ -426,12 +418,10 @@ interface SessionExerciseDao {
                  WHERE se3.exercise_id = se.exercise_id
                    AND s3.id != :sessionId
                    AND s3.status IN ('COMPLETED', 'INCOMPLETE')
-                   AND s3.deload_id IS NULL
                  ORDER BY s3.date DESC, s3.id DESC
                  LIMIT 1
              )
-            ) AS previousTotalReps,
-            CASE WHEN s.deload_id IS NOT NULL THEN 1 ELSE 0 END AS isDeload
+            ) AS previousTotalReps
         FROM session_exercise se
         INNER JOIN exercise e ON se.exercise_id = e.id
         INNER JOIN session s ON se.session_id = s.id
@@ -461,7 +451,6 @@ interface SessionExerciseDao {
         INNER JOIN session s ON se.session_id = s.id
         INNER JOIN exercise e ON se.exercise_id = e.id
         WHERE s.status IN ('COMPLETED', 'INCOMPLETE')
-          AND s.deload_id IS NULL
           AND s.date >= :startDate
           AND se.progression_classification IS NOT NULL
         GROUP BY se.exercise_id
@@ -513,7 +502,6 @@ interface SessionExerciseDao {
         INNER JOIN exercise_set es ON es.session_exercise_id = se.id
         INNER JOIN equipment_type et ON es.equipment_type_id = et.id
         WHERE s.status IN ('COMPLETED', 'INCOMPLETE')
-          AND s.deload_id IS NULL
           AND s.date >= :startDate
         GROUP BY se.exercise_id, es.equipment_type_id
         """,
@@ -538,7 +526,6 @@ interface SessionExerciseDao {
         INNER JOIN exercise_muscle_zone emz ON se.exercise_id = emz.exercise_id
         INNER JOIN muscle_zone mz ON emz.muscle_zone_id = mz.id
         WHERE se.session_id IN (:sessionIds)
-          AND s.deload_id IS NULL
           AND se.progression_classification IS NOT NULL
         GROUP BY mz.muscle_group
         """,
@@ -555,7 +542,6 @@ interface SessionExerciseDao {
             e.name AS exerciseName,
             se.progression_classification AS classification,
             (SELECT COUNT(*) FROM exercise_set es WHERE es.session_exercise_id = se.id) AS setCount,
-            CASE WHEN s.deload_id IS NOT NULL THEN 1 ELSE 0 END AS isDeload,
             se.is_extra AS isExtra
         FROM session_exercise se
         INNER JOIN exercise e ON se.exercise_id = e.id
@@ -592,7 +578,6 @@ interface SessionExerciseDao {
             COALESCE(SUM(es.reps), 0) AS totalReps,
             COALESCE(AVG(es.rir), 0.0) AS avgRir,
             se.progression_classification AS classification,
-            CASE WHEN s.deload_id IS NOT NULL THEN 1 ELSE 0 END AS isDeload,
             et.name AS equipmentTypeName
         FROM session_exercise se
         INNER JOIN session s ON se.session_id = s.id

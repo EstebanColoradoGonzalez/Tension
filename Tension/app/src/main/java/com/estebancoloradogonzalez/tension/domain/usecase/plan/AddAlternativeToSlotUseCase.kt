@@ -18,9 +18,6 @@ class AddAlternativeToSlotUseCase @Inject constructor(
         exerciseId: Long,
         suggestedEquipmentTypeId: Long,
     ) {
-        require(!sessionRepository.hasActiveDeload()) {
-            "No se puede modificar el plan durante una descarga activa"
-        }
         require(!sessionRepository.hasActiveSessionForVersion(routineVersionId)) {
             "No se puede modificar el plan mientras hay una sesión activa de esta versión"
         }

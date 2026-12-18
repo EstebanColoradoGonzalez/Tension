@@ -147,25 +147,16 @@ class ActionSignalRuleTest {
         )
     }
 
-    // --- Escenario 13: estándar regresión + routineRequiresDeload ---
+    // --- Scenario 14: standard regression ---
     @Test
-    fun `resolve — standard regression + routine requires deload → ConsiderDeload`() {
+    fun `given a standard regression, when resolving, then the load is maintained`() {
+        // Given / When
         val result = resolve(
             classification = ProgressionClassification.REGRESSION,
-            routineRequiresDeload = true,
             avgWeightKg = 60.0,
         )
-        assertEquals(ActionSignal.ConsiderDeload, result)
-    }
 
-    // --- Escenario 14: estándar regresión aislada ---
-    @Test
-    fun `resolve — standard regression isolated → MaintainLoad`() {
-        val result = resolve(
-            classification = ProgressionClassification.REGRESSION,
-            routineRequiresDeload = false,
-            avgWeightKg = 60.0,
-        )
+        // Then
         assertEquals(ActionSignal.MaintainLoad("Mantener carga"), result)
     }
 
@@ -217,36 +208,49 @@ class ActionSignalRuleTest {
         assertEquals(ActionSignal.FirstSession, result)
     }
 
-    // --- Escenario 19: bodyweight regresión + routineRequiresDeload → BodyweightSignal (NOT ConsiderDeload) ---
+    // --- Scenario 19: bodyweight regression ---
     @Test
-    fun `resolve — bodyweight regression + routine deload → BodyweightSignal (not ConsiderDeload)`() {
+    fun `given a bodyweight regression, when resolving, then the bodyweight signal is shown`() {
+        // Given / When
         val result = resolve(
             classification = ProgressionClassification.REGRESSION,
             isBodyweight = true,
-            routineRequiresDeload = true,
             totalReps = 40,
             previousTotalReps = 45,
         )
+
+        // Then
         assertEquals(ActionSignal.BodyweightSignal(40, -5), result)
     }
 
-    // --- Escenario: isDeload = true → DeloadSession ---
+    // ----- HU-51: the summary never suggests a deload (CA-51.03, QA-05) -----
+
     @Test
-    fun `resolve — isDeload true → DeloadSession regardless of classification`() {
-        val result = resolve(
-            classification = ProgressionClassification.REGRESSION,
-            isDeload = true,
-        )
-        assertEquals(ActionSignal.DeloadSession, result)
+    fun `given a regression in a stalled routine, when resolving, then the current regression signal is shown`() {
+        // Given — Sentadilla Hack 120 kg 10·9 after 11·10: the session regressed
+        val classification = ProgressionClassification.REGRESSION
+
+        // When
+        val result = resolve(classification = classification, avgWeightKg = 120.0)
+
+        // Then — the signal it always showed for a regression, never a deload suggestion
+        assertEquals(ActionSignal.MaintainLoad("Mantener carga"), result)
     }
 
     @Test
-    fun `resolve — isDeload true with null classification → DeloadSession`() {
+    fun `given a regression read below the range, when resolving, then the range signal prevails as today`() {
+        // Given
+        val rangeSignal = RangeSignal.Decrease
+
+        // When
         val result = resolve(
-            classification = null,
-            isDeload = true,
+            classification = ProgressionClassification.REGRESSION,
+            avgWeightKg = 120.0,
+            rangeSignal = rangeSignal,
         )
-        assertEquals(ActionSignal.DeloadSession, result)
+
+        // Then
+        assertEquals(ActionSignal.DecreaseLoad, result)
     }
 
     // --- Helper factory ---
@@ -254,28 +258,24 @@ class ActionSignalRuleTest {
         classification: ProgressionClassification? = ProgressionClassification.MAINTENANCE,
         prescribedLoadKg: Double? = null,
         avgWeightKg: Double = 0.0,
-        routineRequiresDeload: Boolean = false,
         isBodyweight: Boolean = false,
         isIsometric: Boolean = false,
         totalReps: Int = 0,
         previousTotalReps: Int? = null,
         setCount: Int = 4,
         isMastered: Boolean = false,
-        isDeload: Boolean = false,
         rangeSignal: RangeSignal? = null,
     ): ActionSignal {
         return ActionSignalRule.resolve(
             classification = classification,
             prescribedLoadKg = prescribedLoadKg,
             avgWeightKg = avgWeightKg,
-            routineRequiresDeload = routineRequiresDeload,
             isBodyweight = isBodyweight,
             isIsometric = isIsometric,
             totalReps = totalReps,
             previousTotalReps = previousTotalReps,
             setCount = setCount,
             isMastered = isMastered,
-            isDeload = isDeload,
             rangeSignal = rangeSignal,
         )
     }
@@ -297,13 +297,6 @@ class ActionSignalRuleTest {
             rangeSignal = RangeSignal.Increase(4),
         )
         assertEquals(ActionSignal.IncreaseLoad(62.5, 4), result)
-    }
-
-    @Test
-    fun `given a deload session, when resolving, then the range signal is not shown`() {
-        // CA-46.18
-        val result = resolve(isDeload = true, rangeSignal = RangeSignal.Decrease)
-        assertEquals(ActionSignal.DeloadSession, result)
     }
 
     @Test

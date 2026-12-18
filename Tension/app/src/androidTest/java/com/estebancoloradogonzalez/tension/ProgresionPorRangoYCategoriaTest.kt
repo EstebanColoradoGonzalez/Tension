@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
  * - que el cierre **persista** el conteo y la prescripción del par;
  * - que un ejercicio de **3 series** reciba la subida, que es el defecto silencioso que la
  *   historia corrige;
- * - que la descarga no toque el conteo;
  * - que las consultas filtren por categoría;
  * - que el perfil nuevo nazca con el umbral 10.
  */
@@ -65,7 +64,6 @@ class ProgresionPorRangoYCategoriaTest {
             weekDayDao = db.weekDayDao(),
             dailyRoutineOverrideDao = db.dailyRoutineOverrideDao(),
             daySkipDao = db.daySkipDao(),
-            deloadFrozenVersionDao = db.deloadFrozenVersionDao(),
             exerciseSetDao = db.exerciseSetDao(),
             exerciseProgressionDao = db.exerciseProgressionDao(),
             exerciseOneRmDao = db.exerciseOneRmDao(),
@@ -73,7 +71,6 @@ class ProgresionPorRangoYCategoriaTest {
             sessionWithdrawalDao = db.sessionWithdrawalDao(),
             alertDao = db.alertDao(),
             database = db,
-            deloadDao = db.deloadDao(),
             exerciseDao = db.exerciseDao(),
             equipmentTypeDao = db.equipmentTypeDao(),
             profileDao = db.profileDao(),
@@ -126,19 +123,6 @@ class ProgresionPorRangoYCategoriaTest {
         assertEquals(0L, conteo())
         assertEquals("BELOW", leerTexto(sqlPar("last_range_reading")))
         assertEquals(60.0, cargaPrescrita(), 0.001)
-    }
-
-    // ----- CA-46.18: la descarga no suma ni reinicia -----
-
-    @Test
-    fun la_descarga_congela_el_conteo() = runBlocking {
-        // QA-32
-        repeat(3) { cerrarSesion(reps = listOf(12, 12, 12)) }
-
-        repository.activateDeload()
-        cerrarSesion(reps = listOf(6, 12, 6))
-
-        assertEquals(3L, conteo())
     }
 
     // ----- CA-46.05: aviso en directo -----
@@ -207,8 +191,8 @@ class ProgresionPorRangoYCategoriaTest {
         val sessionId = repository.startSession(
             leerLong(
                 "SELECT rv.id FROM routine_version rv WHERE rv.routine_id = 1 " +
-                    "AND rv.version_number = COALESCE((SELECT frozen_version_number " +
-                    "FROM deload_frozen_version WHERE routine_id = 1), 1)",
+                    "AND rv.version_number = COALESCE((SELECT current_version_number " +
+                    "FROM routine_current_version WHERE routine_id = 1), 1)",
             )!!,
         )
         val sessionExerciseId = sessionExerciseDe(sessionId)

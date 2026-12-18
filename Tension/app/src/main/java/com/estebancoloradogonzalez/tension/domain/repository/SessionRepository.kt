@@ -4,7 +4,6 @@ import com.estebancoloradogonzalez.tension.data.repository.model.SessionSummaryD
 import com.estebancoloradogonzalez.tension.domain.model.ActiveSession
 import com.estebancoloradogonzalez.tension.domain.model.AddableExercise
 import com.estebancoloradogonzalez.tension.domain.model.CorrectableSet
-import com.estebancoloradogonzalez.tension.domain.model.DeloadState
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseHistoryData
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.PrefilledLoad
@@ -118,15 +117,11 @@ interface SessionRepository {
     fun getSessionAdjustment(sessionId: Long): Flow<SessionAdjustment>
     suspend fun closeSession(sessionId: Long)
     suspend fun getSessionSummaryData(sessionId: Long): SessionSummaryData
-    suspend fun activateDeload()
-    suspend fun getDeloadState(): DeloadState
-    suspend fun getDeloadIdBySessionId(sessionId: Long): Long?
     suspend fun getRoutineVersionIdBySessionId(sessionId: Long): Long
     suspend fun getSessionHistory(): List<SessionHistoryItem>
     suspend fun getSessionDetail(sessionId: Long): SessionDetail
     suspend fun getExerciseHistory(exerciseId: Long): ExerciseHistoryData
     fun getSessionPreviewExercises(routineVersionId: Long): Flow<List<SessionPreviewExercise>>
-    suspend fun hasActiveDeload(): Boolean
     /**
      * Declara que hoy no se entrena. Resuelve el día sin dejar sesión alguna: si había una en
      * curso sin series, se descarta.

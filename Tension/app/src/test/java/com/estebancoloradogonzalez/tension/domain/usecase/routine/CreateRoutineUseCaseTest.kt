@@ -27,7 +27,6 @@ class CreateRoutineUseCaseTest {
     fun setUp() {
         coEvery { routineRepository.routineNameExists(any()) } returns false
         every { sessionRepository.getActiveSession() } returns flowOf(null)
-        coEvery { sessionRepository.hasActiveDeload() } returns false
         coEvery { routineRepository.createRoutine(any(), any()) } just runs
     }
 

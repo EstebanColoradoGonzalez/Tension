@@ -103,32 +103,6 @@ interface SessionDao {
     @Query("SELECT routine_version_id FROM session WHERE id = :sessionId")
     suspend fun getRoutineVersionIdBySessionId(sessionId: Long): Long
 
-    @Query("SELECT deload_id FROM session WHERE id = :sessionId")
-    suspend fun getDeloadIdBySessionId(sessionId: Long): Long?
-
-    @Query(
-        """
-        SELECT COUNT(*) FROM session
-        WHERE deload_id = :deloadId AND status IN ('COMPLETED', 'INCOMPLETE')
-        """,
-    )
-    suspend fun countDeloadSessions(deloadId: Long): Int
-
-    @Query("SELECT id FROM session WHERE deload_id = :deloadId AND status IN ('COMPLETED', 'INCOMPLETE')")
-    suspend fun getSessionIdsByDeloadId(deloadId: Long): List<Long>
-
-    @Query(
-        """
-        SELECT EXISTS(
-            SELECT 1 FROM session
-            WHERE deload_id IS NULL
-              AND status IN ('COMPLETED', 'INCOMPLETE')
-              AND id > (SELECT MAX(id) FROM session WHERE deload_id = :deloadId)
-        )
-        """,
-    )
-    suspend fun hasSessionAfterDeload(deloadId: Long): Boolean
-
     @Query(
         """
         SELECT
@@ -157,7 +131,7 @@ interface SessionDao {
 
     @Query(
         """
-        SELECT id, routine_version_id, deload_id, date, status
+        SELECT id, routine_version_id, date, status
         FROM session
         WHERE status IN ('COMPLETED', 'INCOMPLETE')
         ORDER BY date ASC, id ASC
@@ -184,8 +158,6 @@ interface SessionDao {
      * Cuenta el esfuerzo real: `COMPLETED` e `INCOMPLETE`, nunca `IN_PROGRESS`. Cerrar una
      * sesión sin ninguna serie la descarta en lugar de persistirla, así que toda fila contada
      * aquí implica al menos una serie registrada.
-     *
-     * Incluye las sesiones de descarga: una descarga es entrenamiento registrado.
      */
     @Query("SELECT COUNT(*) FROM session WHERE status IN ('COMPLETED', 'INCOMPLETE')")
     suspend fun countClosedSessions(): Int
@@ -227,7 +199,6 @@ interface SessionDao {
         INNER JOIN routine_version rv ON s.routine_version_id = rv.id
         WHERE rv.routine_id = :routineId
           AND s.status IN ('COMPLETED', 'INCOMPLETE')
-          AND s.deload_id IS NULL
         ORDER BY s.date DESC, s.id DESC
         LIMIT :limit
         """,

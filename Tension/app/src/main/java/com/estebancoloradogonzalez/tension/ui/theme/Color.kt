@@ -116,10 +116,6 @@ val SessionCompletedDark = Color(0xFF81C784)
 val SessionIncompleteLight = Color(0xFFE65100)
 val SessionIncompleteDark = Color(0xFFFFB74D)
 
-// Semantic Domain Colors — Deload (B1, E1, I1)
-val DeloadActiveLight = Color(0xFF1565C0)
-val DeloadActiveDark = Color(0xFF64B5F6)
-
 // Semantic Domain Colors — Analytics Charts (G1, G2, G3)
 val ChartSeriesLight = listOf(
     Color(0xFF8B1A1A),

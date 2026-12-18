@@ -42,10 +42,10 @@
   - Prescripción de la rutina, versión, ejercicios y cargas objetivo para cada sesión.
   - Registro de datos por serie: fecha, rutina, versión, ejercicio, número de serie, peso, repeticiones y reserva de esfuerzo percibida.
   - Cálculos de progresión: tonelaje, tendencias de carga, detección de mesetas y clasificación de resultados.
-  - Reglas de decisión: cuándo subir carga, cuándo mantener, cuándo ejecutar un protocolo de descarga y cuándo rotar versión de rutina.
+  - Reglas de decisión: cuándo subir carga, cuándo mantener y cuándo rotar versión de rutina.
   - Rotación cíclica de rutinas y secuenciación de versiones, persistente e inmune al calendario.
   - Sustitución puntual de ejercicios dentro de una sesión por indisponibilidad de equipo, sin alterar el plan original.
-  - Emisión de alertas: estancamiento, fatiga acumulada, baja adherencia, inactividad por zona muscular.
+  - Emisión de alertas: estancamiento, baja adherencia, inactividad por zona muscular.
   - Exportación e importación de datos de respaldo con formato versionado.
 
 - **Fuera del sistema (Out-of-Scope):**
@@ -105,8 +105,7 @@
 *Cómo circulan la información y las acciones para generar crecimiento o mantener el equilibrio.*
 
 - **Bucle de Refuerzo (Progresión):** El ejecutante entrena y registra datos → el sistema analiza los registros y calcula la progresión → el sistema prescribe la carga objetivo para la próxima sesión (incrementada si se cumplió el Doble Umbral) → el ejecutante entrena con mayor carga → genera nuevos registros con mayor tonelaje → el sistema confirma la progresión y vuelve a prescribir. Cada ciclo refuerza el anterior, produciendo acumulación de estímulo creciente.
-- **Bucle de Balance (Descarga y Supercompensación):** Cuando el sistema detecta fatiga acumulada (regresión simultánea en ≥ 50% de los ejercicios de una rutina o estancamiento generalizado), prescribe un microciclo de descarga con carga reducida al 60% → el ejecutante se recupera → el sistema reinicia al 90% de la última carga pre-descarga, capturando la supercompensación → el ejecutante supera su marca anterior en 1-2 sesiones. Este bucle previene el sobreentrenamiento y mantiene la progresión sostenible a largo plazo.
-- **Bucle de Corrección de Meseta:** Tres sesiones consecutivas sin progresión en un ejercicio activan el estado de meseta → el sistema diagnostica la causa probable (límite de carga, carga conservadora, fatiga sistémica) → prescribe acciones correctivas escalonadas (microincremento, extensión de repeticiones, rotación de versión, descarga) → el estímulo cambia → el ejercicio retoma progresión positiva.
+- **Bucle de Corrección de Meseta:** Tres sesiones consecutivas sin progresión en un ejercicio activan el estado de meseta → el sistema diagnostica la causa probable (límite de carga, carga conservadora, fatiga sistémica) → prescribe acciones correctivas escalonadas (microincremento, extensión de repeticiones, rotación de versión) → el estímulo cambia → el ejercicio retoma progresión positiva.
 
 ### 4.2. Absorción de Anomalías (Resiliencia)
 
@@ -142,7 +141,7 @@
 - **Restricción 1 — Rango de esfuerzo percibido:** El sistema opera con una escala de reserva de esfuerzo de tres valores enteros: 0 (al fallo técnico), 1 (una repetición en reserva) y 2 (dos o más repeticiones en reserva). La escala no es continua ni admite valores decimales.
 - **Restricción 2 — Umbral de progresión de carga:** El incremento mínimo de carga al cumplirse el Doble Umbral está fijado en +2.5 Kg para ejercicios de tren superior y +5 Kg para ejercicios de tren inferior. El sistema no permite incrementos menores a estos valores dentro de la lógica automática de progresión.
 - **Restricción 3 — Umbral de detección de meseta:** El sistema no puede declarar meseta antes de la tercera sesión consecutiva sin progresión del mismo ejercicio. Dos sesiones sin progresión son insuficientes para clasificar el estado.
-- **Restricción 4 — Parámetros de descarga:** Durante un microciclo de descarga, la carga de trabajo se reduce obligatoriamente al 60% de la carga habitual y la carga de reinicio post-descarga se establece al 90% de la última carga pre-descarga. Estos porcentajes son fijos; no son configurables por el ejecutante.
+- **Restricción 4 — Retirada (HU-51).** Sin contenido vigente; se conserva el número para no romper referencias.
 - **Restricción 5 — Funcionamiento sin conectividad:** El sistema opera en su totalidad de forma local en el dispositivo del ejecutante. No existe ninguna funcionalidad que requiera conexión a redes externas o servicios remotos.
 - **Restricción 6 — Orientación y plataforma:** El sistema está diseñado exclusivamente para ser operado en posición vertical (retrato) sobre dispositivos móviles. No soporta orientación horizontal ni pantallas de escritorio o tableta.
 - **Restricción 7 — Idioma único:** El sistema opera exclusivamente en español. No existe soporte para otros idiomas.

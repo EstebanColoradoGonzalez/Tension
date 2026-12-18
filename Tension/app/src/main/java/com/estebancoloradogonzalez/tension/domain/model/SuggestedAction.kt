@@ -19,7 +19,5 @@ sealed interface SuggestedActionTarget {
 
     data class ExerciseHistory(val exerciseId: Long) : SuggestedActionTarget
 
-    data object DeloadManagement : SuggestedActionTarget
-
     data object TrainingPlan : SuggestedActionTarget
 }

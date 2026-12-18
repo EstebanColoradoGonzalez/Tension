@@ -58,9 +58,6 @@ object AlertNarrativeRule {
     fun inactivityHeadline(routineName: String, days: Long): String =
         "No has entrenado $routineName desde hace $days días"
 
-    fun deloadHeadline(routineName: String): String =
-        "Casi toda la rutina $routineName dejó de avanzar a la vez"
-
     // ------------------------------------------------------------- explanations
 
     /**
@@ -130,20 +127,10 @@ object AlertNarrativeRule {
         }
     }
 
-    fun tonnageExplanation(
-        muscleGroup: String,
-        dropPercentage: Int,
-        isDeload: Boolean,
-    ): String {
-        return if (isDeload) {
-            "Estás en una descarga planificada: que el volumen de $muscleGroup baje un " +
-                "$dropPercentage% es justo lo que se espera y está bajo control."
-        } else {
-            "El volumen que moviste en $muscleGroup cayó un $dropPercentage% sin que lo " +
-                "hayas planificado. Puede venir de menos series, menos repeticiones o " +
-                "menos carga."
-        }
-    }
+    fun tonnageExplanation(muscleGroup: String, dropPercentage: Int): String =
+        "El volumen que moviste en $muscleGroup cayó un $dropPercentage% sin que lo " +
+            "hayas planificado. Puede venir de menos series, menos repeticiones o " +
+            "menos carga."
 
     fun inactivityExplanation(
         routineName: String,
@@ -155,11 +142,6 @@ object AlertNarrativeRule {
         return "$opening Lo que trabajas ahí (${muscleGroups.joinToString(", ")}) empieza " +
             "a perder lo que ya habías ganado."
     }
-
-    fun deloadExplanation(routineName: String, regressionPercentage: Int): String =
-        "En $routineName, el $regressionPercentage% de los ejercicios se quedó parado o " +
-            "retrocedió en las sesiones recientes. Cuando cae tanto a la vez, no es el " +
-            "ejercicio: es la fatiga acumulada."
 
     // ---------------------------------------------------------- suggested action
 
@@ -183,9 +165,6 @@ object AlertNarrativeRule {
         SuggestedActionKind.ROTATE_ROUTINE_VERSION ->
             "Rota a otra versión de $routineName. Cambiar el orden y la selección de " +
                 "ejercicios rompe la adaptación que te tiene parado."
-        SuggestedActionKind.START_DELOAD ->
-            "Activa la descarga y entrena el próximo microciclo al 60% de tus cargas. " +
-                "Bajar una semana ahora te devuelve varias de progreso después."
         SuggestedActionKind.REDUCE_VOLUME ->
             "Revisa cuántas series estás haciendo en $routineName. Si recortaste sin " +
                 "querer, vuelve a las que tenías; si el recorte fue por fatiga, mantenlo " +

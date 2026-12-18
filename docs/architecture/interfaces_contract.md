@@ -2,7 +2,7 @@
 
 > Este documento define los "puertos" de comunicación del sistema. Detalla estrictamente cómo el entorno interactúa con el sistema (entradas) y cómo el sistema responde (salidas). **Se mantiene agnóstico a la implementación visual**, enfocándose en la estructura de los datos, eventos, comandos y reglas de validación que gobiernan cada interacción.
 >
-> **Alcance:** 26 vistas distribuidas en 10 flujos funcionales. Cada vista define sus triggers de entrada (acciones del ejecutante o eventos del sistema), su payload de datos y su respuesta esperada.
+> **Alcance:** 25 vistas distribuidas en 11 flujos funcionales. Cada vista define sus triggers de entrada (acciones del ejecutante o eventos del sistema), su payload de datos y su respuesta esperada.
 
 ---
 
@@ -64,7 +64,7 @@
 #### `B1-T1`: Iniciar Nueva Sesión
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca el botón "Iniciar Sesión" en la vista B1 (Home). Solo disponible si no hay sesión IN_PROGRESS existente y si el día de hoy tiene rutina resuelta.`
-- **Descripción:** El sistema determina la rutina por el **día de la semana** — `week_day.routine_id` del día de hoy, sustituido por `daily_routine_override.routine_id` si existe una reasignación cuya fecha es hoy (`B1-T3`) —, resuelve su versión vigente (o la congelada si hay descarga activa), crea una nueva sesión con status `IN_PROGRESS`, crea una fila `session_exercise` por cada slot del plan de la rutina-versión asignada con el ejercicio primario de cada slot, y navega a E1.
+- **Descripción:** El sistema determina la rutina por el **día de la semana** — `week_day.routine_id` del día de hoy, sustituido por `daily_routine_override.routine_id` si existe una reasignación cuya fecha es hoy (`B1-T3`) —, resuelve su versión vigente, crea una nueva sesión con status `IN_PROGRESS`, crea una fila `session_exercise` por cada slot del plan de la rutina-versión asignada con el ejercicio primario de cada slot, y navega a E1.
 - **Determinación sin propuesta:** si el día no tiene rutina asignada y no hay reasignación vigente, B1 presenta la tarjeta de **día de descanso** en lugar del botón de inicio, con la acción de reasignación como única vía para entrenar (`B1-T3`).
 - **Día ya resuelto:** si existe una sesión cerrada con la fecha de hoy o el día está registrado en `day_skip`, B1 **no ofrece nada iniciable**. Presenta la sesión del siguiente día con rutina —saltando los de descanso— con el botón de inicio deshabilitado y la indicación de cuándo estará disponible. Ni el inicio, ni la reasignación temporal (`B1-T3`), ni la omisión (`B1-T5`) se ofrecen: es lo que impide ejecutar varias sesiones el mismo día. El preview (B2) aplica el mismo bloqueo.
 - **Frontera con la rotación:** la reasignación se agota en la determinación. El inicio de sesión no distingue si la rutina vino del día o de la reasignación, y `rotation_state` no participa en esta resolución — su avance ocurre íntegramente en `E4-T1`.
@@ -140,7 +140,7 @@
 {
   "week_day": "TEXT // Día de hoy — conserva su relación permanente intacta",
   "routine_id": "INTEGER // Rutina que se ejecutará hoy",
-  "routine_version_id": "INTEGER // Versión vigente de la rutina reasignada, o la congelada si hay descarga activa",
+  "routine_version_id": "INTEGER // Versión vigente de la rutina reasignada",
   "is_temporary_override": 1,
   "navigation": "ninguna — se resuelve sobre la pantalla actual"
 }
@@ -541,7 +541,7 @@
 
 #### `D3-T1`: Consultar Plan de Entrenamiento
 
-> **Conteo de ejercicios:** la cifra que acompaña a cada versión cuenta **slots**, no asignaciones. Un slot dual son dos ejercicios que se alternan y **un** ejercicio de la sesión: o se hace uno o se hace el otro. Es la misma unidad que usan el preview de sesión, la creación de `session_exercise` al iniciar y el protocolo de descarga.
+> **Conteo de ejercicios:** la cifra que acompaña a cada versión cuenta **slots**, no asignaciones. Un slot dual son dos ejercicios que se alternan y **un** ejercicio de la sesión: o se hace uno o se hace el otro. Es la misma unidad que usan el preview de sesión y la creación de `session_exercise` al iniciar.
 
 
 - **Tipo de Trigger (Entrada):** `Evento de sistema: carga de la vista D3 (Plan de Entrenamiento) al acceder desde la pestaña "Plan".`
@@ -695,7 +695,6 @@
 - **Descripción:** El ejecutante marca los días que ejecutan esa rutina y confirma. El sistema fija `week_day.routine_id` de cada día seleccionado a esa rutina, y libera los días que la rutina tenía y ya no están marcados. Es la edición **permanente** de la relación, distinta de la reasignación temporal de una sesión (`B1-T3`).
 - **Cardinalidad:** una rutina puede ocupar **varios días**; un día ocupa **una sola rutina**. Marcar un día que pertenece a otra rutina lo **mueve**: aquella rutina lo pierde. El selector lo advierte antes de confirmar.
 - **Días liberados:** un día que deja de tener rutina queda de descanso y así se presenta en el plan y en el inicio.
-- **Restricción:** no disponible durante una descarga activa. La descarga cierra al ejecutar tantas sesiones como versiones congeladas, y dejar sin días a una rutina congelada haría que su sesión no se propusiera nunca.
 
 **Payload / Parámetros (Input):**
 
@@ -718,8 +717,6 @@
   "navigation": "ninguna — se resuelve sobre la pantalla actual"
 }
 ```
-
-- **Estado de Error:** `ERR_WEEK_DAYS_DELOAD_ACTIVE` — se intenta cambiar los días durante una descarga activa.
 
 ---
 
@@ -778,7 +775,7 @@
 - **Estado de Éxito:** `session_exercise creado con is_extra = 1. E1 lo muestra al final de la lista, con su marca de añadido, sin número de puesto y sin ícono de intercambio. El presupuesto de retiro sube en uno.`
 - **Estados de Error:** `ERR_EXERCISE_ALREADY_IN_SESSION`, `ERR_SESSION_NOT_IN_PROGRESS`.
 
-> **HU-46.** El listado y la búsqueda muestran **solo** los ejercicios de la **categoría del día**, que es la de la rutina de la sesión, también cuando esa rutina llegó por una reasignación temporal (CA-46.09, CA-46.10). La hoja dice «Solo ejercicios de {categoría}», y su estado vacío, «Ningún ejercicio de {categoría} coincide.». Se conservan las reglas de HU-43. `addExerciseToSession` rechaza otra categoría dentro de su transacción. La cabecera de `E1` lleva la etiqueta de la categoría y cada ejercicio, junto al peso propuesto, la indicación del último cierre: «▼ bajar peso», «▲ subida», «▲ añadir peso extra» o «· N de 4 en el tope» (CA-46.02, CA-46.04). En descarga no se muestra ninguna.
+> **HU-46.** El listado y la búsqueda muestran **solo** los ejercicios de la **categoría del día**, que es la de la rutina de la sesión, también cuando esa rutina llegó por una reasignación temporal (CA-46.09, CA-46.10). La hoja dice «Solo ejercicios de {categoría}», y su estado vacío, «Ningún ejercicio de {categoría} coincide.». Se conservan las reglas de HU-43. `addExerciseToSession` rechaza otra categoría dentro de su transacción. La cabecera de `E1` lleva la etiqueta de la categoría y cada ejercicio, junto al peso propuesto, la indicación del último cierre: «▼ bajar peso», «▲ subida», «▲ añadir peso extra» o «· N de 4 en el tope» (CA-46.02, CA-46.04).
 
 ---
 
@@ -831,7 +828,7 @@
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: completa el formulario E2 (Registro de Serie) y toca el botón de confirmar.`
 - **Descripción:** El sistema valida los datos y persiste un nuevo `exercise_set`. Asigna automáticamente `set_number = COUNT(series previas del ejercicio en la sesión) + 1`. Si es la primera serie **del par `(ejercicio, equipamiento)`**, crea su `exercise_progression` si no existe: un ejercicio entrenado con tres implementos mantiene tres estados de progresión independientes (CA-40.01).
 
-  El **valor precargado** en el campo de peso se resuelve con una precedencia estricta, y **desde HU-40 cada uno de sus términos se resuelve sobre el par `(ejercicio, equipamiento)`**: (1) la carga prescrita por el motor de progresión **para ese par** —desde HU-46 la progresión por rango 8–12— mientras siga **activa**, (2) el peso de la serie anterior **del mismo par** en la sesión actual, (3) el peso de la última serie **del mismo par** en su sesión cerrada más reciente, (4) campo vacío. Una prescripción está *activa* mientras supere el último peso efectivamente manejado por más de 0.01 Kg: representa un aumento que el ejecutante aún no ha alcanzado. Una vez alcanzada o superada, la prescripción queda consumida y la memoria del último peso toma el relevo, de modo que la precarga acompaña la progresión en lugar de volver a un valor obsoleto. La memoria se resuelve sobre el **ejercicio efectivamente ejecutado** (`session_exercise.exercise_id`) y excluye las sesiones de descarga. En un microciclo de descarga, la carga de descarga calculada **del par** conserva su prioridad sobre la memoria. El valor precargado es siempre editable: el sistema sugiere, no impone.
+  El **valor precargado** en el campo de peso se resuelve con una precedencia estricta, y **desde HU-40 cada uno de sus términos se resuelve sobre el par `(ejercicio, equipamiento)`**: (1) la carga prescrita por el motor de progresión **para ese par** —desde HU-46 la progresión por rango 8–12— mientras siga **activa**, (2) el peso de la serie anterior **del mismo par** en la sesión actual, (3) el peso de la última serie **del mismo par** en su sesión cerrada más reciente, (4) campo vacío. Una prescripción está *activa* mientras supere el último peso efectivamente manejado por más de 0.01 Kg: representa un aumento que el ejecutante aún no ha alcanzado. Una vez alcanzada o superada, la prescripción queda consumida y la memoria del último peso toma el relevo, de modo que la precarga acompaña la progresión en lugar de volver a un valor obsoleto. La memoria se resuelve sobre el **ejercicio efectivamente ejecutado** (`session_exercise.exercise_id`). El valor precargado es siempre editable: el sistema sugiere, no impone.
 
   **Al cambiar de implemento en el selector, el peso precargado y la unidad se recalculan para el par nuevo.** Si el par no tiene historial, el campo queda **vacío**: nunca se hereda el peso de otro equipamiento, porque es el peso de otra cosa. El recálculo se cancela en cuanto el ejecutante toca el campo — una sugerencia que llega tarde y pisa lo ya tecleado impondría en vez de sugerir.
 
@@ -886,7 +883,7 @@
 > - 12 o más con la subida ya alcanzada y el mismo peso → «Ya toca subir el peso» (o «Ya toca añadir peso extra» en un par sin carga externa);
 > - entre 8 y 11 → nada.
 >
-> No hay aviso en descarga, en isométricos ni en pares sin carga externa que no admitan «Peso Añadido». Un par sin carga externa nunca recibe el de bajar (CA-46.15, CA-46.16, CA-46.18). El aviso **no bloquea ni modifica** la serie. La pantalla vuelve a `E1` al guardar, así que el aviso viaja como resultado de navegación y se muestra en el `Snackbar` de la sesión activa. El formulario de la serie siguiente lo repite en una tarjeta sobre el formulario.
+> No hay aviso en isométricos ni en pares sin carga externa que no admitan «Peso Añadido». Un par sin carga externa nunca recibe el de bajar (CA-46.15, CA-46.16). El aviso **no bloquea ni modifica** la serie. La pantalla vuelve a `E1` al guardar, así que el aviso viaja como resultado de navegación y se muestra en el `Snackbar` de la sesión activa. El formulario de la serie siguiente lo repite en una tarjeta sobre el formulario.
 
 ---
 
@@ -945,9 +942,9 @@
 
   **La unidad de comparación es el par.** Una sesión con mancuerna y polea del mismo ejercicio produce **dos** evaluaciones independientes, cada una contra el histórico de su implemento. Estrenar uno no tiene contra qué compararse: su clasificación es `NULL` (Sin Historial) y **nunca `REGRESSION`**, su contador arranca en 0 y el estado del otro par no se altera.
 
-  **La consolidación por ejercicio se deriva, no se persiste como estado.** La clasificación de cada par se guarda en `session_exercise_progression`; `session_exercise.progression_classification` guarda la **consolidada**, con el orden `POSITIVE_PROGRESSION > MAINTENANCE > REGRESSION > NULL`. Eso hace verdadera la disyunción de CA-40.04 —el ejercicio progresa si alguno de sus pares progresó— y es lo que consumen sin cambio alguno la tasa de progresión (`G1-T1`), la tendencia por grupo muscular (`G3-T1`), la alerta `LOW_PROGRESSION_RATE` y el conteo de slots afectados para la descarga.
+  **La consolidación por ejercicio se deriva, no se persiste como estado.** La clasificación de cada par se guarda en `session_exercise_progression`; `session_exercise.progression_classification` guarda la **consolidada**, con el orden `POSITIVE_PROGRESSION > MAINTENANCE > REGRESSION > NULL`. Eso hace verdadera la disyunción de CA-40.04 —el ejercicio progresa si alguno de sus pares progresó— y es lo que consumen sin cambio alguno la tasa de progresión (`G1-T1`), la tendencia por grupo muscular (`G3-T1`) y la alerta `LOW_PROGRESSION_RATE`.
 
-  **La meseta se declara por conjunción:** el ejercicio entra en meseta —y se emite `PLATEAU`— solo cuando **todos** sus pares han alcanzado el umbral efectivo. Un implemento todavía en progresión desmiente la meseta. `ROUTINE_REQUIRES_DELOAD` cuenta como estancado únicamente el ejercicio cuya condición consolidada se cumple.
+  **La meseta se declara por conjunción:** el ejercicio entra en meseta —y se emite `PLATEAU`— solo cuando **todos** sus pares han alcanzado el umbral efectivo. Un implemento todavía en progresión desmiente la meseta.
 
   **Los ejercicios añadidos cuentan para la completitud (HU-43).** El status se decide comparando ejercicios finalizados contra ejercicios de la sesión, y un añadido es un `session_exercise` más: haberlo añadido es haberlo comprometido. Un añadido sin ninguna serie deja la sesión en `INCOMPLETE` aunque todo lo que trajo el plan esté completo. La vía para no penalizar la completitud es **retirarlo antes de cerrar** (`E1-T3`), cuando la invariante lo permita. Un ejercicio **retirado** no se considera en ningún término de esa comparación: su fila ya no existe.
 
@@ -977,14 +974,14 @@
       "is_extra": "BOOLEAN // true = añadido a aquella sesión, no traído por el plan (HU-43).",
       "progression_classification": "TEXT | null",
       "prescribed_load_next": "REAL | null",
-      "action_signal": "TEXT // 'INCREASE_LOAD', 'MAINTAIN', 'DELOAD_RECOMMENDED', 'NO_HISTORY', 'MASTERED'"
+      "action_signal": "TEXT // 'INCREASE_LOAD', 'MAINTAIN', 'NO_HISTORY', 'MASTERED'"
     }
   ],
   "navigation": "E5"
 }
 ```
 
-> **HU-46.** El motor de reglas por par sustituye la carga del Doble Umbral por la **progresión por rango 8–12** (`HypertrophyRangeRule`). Cada par se lee por la **mayoría estricta** de sus series registradas: tope (12 o más), dentro, o por debajo (menos de 8). Las series del plan y el RIR no intervienen (CA-46.01, CA-46.06). El cierre persiste en `exercise_progression` el conteo de sesiones consecutivas en el tope con el **mismo peso de referencia** —el mayor de las series, no el promedio— y la última lectura. La lectura y el conteo de ese cierre van a `session_exercise_progression`. La carga propuesta es peso de referencia + incremento con 4 o más sesiones en el tope, y el peso de referencia en cualquier otro caso. Isométricos y sesiones de descarga no se evalúan por rango, y el conteo queda congelado.
+> **HU-46.** El motor de reglas por par sustituye la carga del Doble Umbral por la **progresión por rango 8–12** (`HypertrophyRangeRule`). Cada par se lee por la **mayoría estricta** de sus series registradas: tope (12 o más), dentro, o por debajo (menos de 8). Las series del plan y el RIR no intervienen (CA-46.01, CA-46.06). El cierre persiste en `exercise_progression` el conteo de sesiones consecutivas en el tope con el **mismo peso de referencia** —el mayor de las series, no el promedio— y la última lectura. La lectura y el conteo de ese cierre van a `session_exercise_progression`. La carga propuesta es peso de referencia + incremento con 4 o más sesiones en el tope, y el peso de referencia en cualquier otro caso. Los isométricos no se evalúan por rango, y el conteo queda congelado.
 
 ---
 
@@ -1047,7 +1044,7 @@
 > - «● Mantener — N de 4 sesiones en el tope» (CA-46.04);
 > - «● Mantener — dentro del rango 8–12».
 >
-> Sin lectura de rango (isométricos, descarga, peso corporal sin «Peso Añadido») se conserva la señal de siempre. Con varios implementos, cada renglón de par lleva su propia señal.
+> Sin lectura de rango (isométricos, peso corporal sin «Peso Añadido») se conserva la señal de siempre. Con varios implementos, cada renglón de par lleva su propia señal.
 
 ---
 
@@ -1152,7 +1149,7 @@
 {
   "exercise_id": "INTEGER",
   "name": "TEXT",
-  "progression_status": "TEXT // Estado actual: 'NO_HISTORY', 'IN_PROGRESSION', 'IN_PLATEAU', 'IN_DELOAD', 'MASTERED'",
+  "progression_status": "TEXT // Estado actual: 'NO_HISTORY', 'IN_PROGRESSION', 'IN_PLATEAU', 'MASTERED'",
   "prescribed_load_next": "REAL | null",
   "sessions_without_progression": "INTEGER",
   "equipment_options": ["TEXT"] ,
@@ -1578,7 +1575,6 @@ Los umbrales de suficiencia no son una calibración nueva: cada uno transcribe l
 | --- | --- | --- |
 | `ExerciseHistory` | `exercise-history/{exerciseId}` | La acción es sobre un ejercicio concreto (subir carga, extender repeticiones) |
 | `TrainingPlan` | `training-plan` | La acción es sobre la composición o el volumen del plan (cambiar por la alternativa del puesto, rotar versión, ajustar volumen, retomar el módulo) |
-| `DeloadManagement` | `deload` | La acción es activar el protocolo de descarga |
 
 ---
 
@@ -1591,7 +1587,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 | **Tasa de progresión** | Ponderada por dificultad del ejercicio | Ponderada por dificultad | 6 semanas, mínimo 3 sesiones clasificadas | Cuatro semanas no distinguen una racha mala de un estancamiento. El mínimo de observaciones evita que una tasa calculada sobre una o dos sesiones se trate como tendencia |
 | **RIR fuera de rango** | RIR promedio < 0.5 o > 1.8 | — (nivel único) | 3 sesiones consecutivas | Con dos sesiones, una jornada de mal sueño ya bastaba para disparar. Sobre los umbrales, ver la nota de escala más abajo |
 | **Adherencia semanal** | < 60% durante 2 semanas consecutivas | < 60% durante 3+ semanas | Semanal, mirando 4 semanas atrás | Una semana mala no es un problema de adherencia; es una semana mala |
-| **Caída de tonelaje** | Caída > 15% | Caída > 25% | 2 microciclos consecutivos | El 10% anterior cabía dentro de la fluctuación normal entre microciclos. Una descarga planificada nunca levanta esta familia |
+| **Caída de tonelaje** | Caída > 15% | Caída > 25% | 2 microciclos consecutivos | El 10% anterior cabía dentro de la fluctuación normal entre microciclos |
 | **Inactividad por módulo** | > 14 días naturales | > 21 días naturales | Días naturales | A los 10 días aún no hay pérdida de adaptación que reportar |
 
 **Ponderación de la tasa de progresión por dificultad del ejercicio.** La dificultad es el atributo `exercise.progression_difficulty` introducido en HU-32. Un ejercicio difícil de progresar no se juzga con la vara de uno fácil:
@@ -1608,81 +1604,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 
 ---
 
-### 2.9. Módulo: `Flujo I — Gestión de Descarga`
-
----
-
-#### `I1-T1`: Activar Modo Descarga
-
-- **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca "Activar Descarga" en I1 y confirma. Solo disponible si no hay descarga activa y el motor recomienda descarga.`
-- **Descripción:** El sistema crea un nuevo registro `deload` con `status = 'ACTIVE'` y `activation_date = hoy`. Congela las versiones actuales de cada rutina en `deload_frozen_version`. Las sesiones subsiguientes usarán parámetros de descarga (carga al 60%, 8 reps, RIR 2).
-
-**Payload / Parámetros (Input):**
-
-```json
-{}
-```
-
-**Respuesta / Salida (Output Esperado):**
-
-- **Estado de Éxito:** `deload creado con status='ACTIVE'. deload_frozen_version creados para cada rutina. Vista I1 muestra el estado de descarga activa.`
-
-```json
-{
-  "deload_id": "INTEGER",
-  "activation_date": "TEXT",
-  "total_routines": "INTEGER // N sesiones que durará la descarga",
-  "frozen_versions": [
-    {
-      "routine_name": "TEXT",
-      "frozen_version_number": "INTEGER"
-    }
-  ]
-}
-```
-
----
-
-#### `I1-T2`: Consultar Estado de Descarga
-
-- **Tipo de Trigger (Entrada):** `Evento de sistema: carga de la vista I1.`
-- **Descripción:** El sistema determina si hay descarga activa y presenta el estado correspondiente.
-
-  **Desde HU-40 la reducción y el reinicio se calculan sobre la carga de cada par `(ejercicio, equipamiento)`, de forma independiente** (CA-40.06). El listado de reinicio presenta un renglón por par, nombrando el implemento. Un par sin historial anterior a la descarga **no aparece**: no hay carga previa que reducir ni que reiniciar.
-
-**Payload / Parámetros (Input):**
-
-```json
-{}
-```
-
-**Respuesta / Salida (Output Esperado):**
-
-```json
-{
-  "has_active_deload": "BOOLEAN",
-  "deload_id": "INTEGER | null",
-  "sessions_completed": "INTEGER | null",
-  "sessions_total": "INTEGER | null",
-  "restart_loads": [
-    {
-      "exercise_name": "TEXT",
-      "equipment_type_name": "TEXT // El implemento del par: un ejercicio hecho con dos aparece dos veces",
-      "restart_load_kg": "REAL // 90% de la carga pre-descarga DEL PAR. Solo disponible al finalizar."
-    }
-  ],
-  "routines_requiring_deload": [
-    {
-      "routine_id": "INTEGER",
-      "routine_name": "TEXT"
-    }
-  ]
-}
-```
-
----
-
-### 2.10. Módulo: `Flujo J — Ajustes y Respaldo`
+### 2.9. Módulo: `Flujo J — Ajustes y Respaldo`
 
 ---
 
@@ -1808,7 +1730,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 
 ---
 
-### 2.11. Módulo: `Flujo N — Árbol de Entrenamiento`
+### 2.10. Módulo: `Flujo N — Árbol de Entrenamiento`
 
 *Flujo de una sola pantalla, alcanzable exclusivamente desde `B1-T8`. **No produce efectos sobre ningún otro contenedor:** no altera la determinación de sesión, no genera alertas, no modifica ningún KPI y ningún componente del motor de decisión lee su estado. Es la excepción de alcance declarada en ADR-020 — puramente visual y de dependencia unidireccional. **Desde HU-38** la pantalla presenta el árbol como modelo tridimensional con una representación nativa de respaldo, y gana la única interacción de cámara del sistema (`N1-T3`); ninguna de las dos cosas amplía la frontera: el estado que se presenta y su origen no cambiaron (ver ADR-021).*
 
@@ -1909,7 +1831,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 
 ---
 
-### 2.12. Módulo: `Flujo O — 1RM Estimado`
+### 2.11. Módulo: `Flujo O — 1RM Estimado`
 
 *Flujo de una sola pantalla, alcanzable exclusivamente desde `G1-T4`. **No produce efectos sobre ningún otro contenedor:** no escribe nada, no genera alertas, no modifica ningún KPI y ningún componente del motor de decisión lee su estado. Sigue el modelo de aislamiento que ADR-020 declaró para el árbol, con una diferencia que conviene tener presente: el valor que presenta **no es derivable en caliente**, se acumula al registrar cada serie (`E2-T1`) y por eso el respaldo lo transporta en lugar de recalcularlo. La corrección de la última serie (`E2-T2`) lo reconstruye para el par corregido desde sus series que califican, y puede bajar.*
 
@@ -2039,7 +1961,6 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 | `ERR_REASSIGN_SESSION_ACTIVE` | Se intenta reasignar temporalmente la rutina (`B1-T3`) con una sesión `IN_PROGRESS` | La acción no se compone con sesión activa: B1 muestra "Reanudar Sesión", que no la aloja, y E1 no la ofrece. Si llega a la capa de datos, mostrar Snackbar: la rutina queda fijada al iniciar la sesión. |
 | `ERR_SKIP_SESSION_HAS_SETS` | Se intenta cancelar el día (`B1-T5`) con al menos una serie registrada | B1 ya presenta la acción deshabilitada con el motivo. Si llega a la capa de datos, mostrar Snackbar: reanudar la sesión y cerrarla como incompleta. |
 | `ERR_CLOSE_WITHOUT_SETS` | Se intenta cerrar (`E4-T1`) una sesión sin ninguna serie | E4 ya presenta el botón de confirmar deshabilitado con el motivo. Si llega a la capa de datos, mostrar Snackbar: cancelar el día desde B1. |
-| `ERR_WEEK_DAYS_DELOAD_ACTIVE` | Se intentan cambiar los días de una rutina (`D6-T2`) con una descarga `ACTIVE` | Mostrar Snackbar en D6 explicando que el plan no se reorganiza durante una descarga. Consistente con la creación, el borrado y el reordenamiento de rutinas. |
 | `ERR_EXERCISE_NOT_IN_DICT` | Se intenta registrar un ejercicio que no existe en `exercise` | Estado inválido — previsto por la arquitectura. Log de error interno. |
 | `ERR_DEASSIGN_SESSION_ACTIVE` | Se intenta desasignar un ejercicio del plan con sesión activa de esa versión | Deshabilitar el botón de eliminar en D4. Mostrar tooltip explicativo. |
 | `ERR_BACKUP_FORMAT_INVALID` | El archivo de backup seleccionado no tiene el formato JSON esperado o está corrupto | Mostrar mensaje de error en J3. No ejecutar restauración. |
@@ -2061,7 +1982,6 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 *Define las barreras de protección de las interfaces para evitar abusos o inconsistencias sistémicas.*
 
 - **Sesión única concurrente:** `El sistema solo permite una sesión con status = 'IN_PROGRESS' en cualquier momento. Si existe una sesión activa, el botón "Iniciar Sesión" en B1 se reemplaza por el botón "Reanudar Sesión". No es posible crear una nueva sesión sin cerrar la activa.`
-- **Descarga única concurrente:** `Solo puede existir un registro `deload` con status = 'ACTIVE' a la vez. El botón "Activar Descarga" en I1 se deshabilita si hay descarga activa.`
 - **Tamaño mínimo de elemento interactivo:** `Todo elemento táctil (botón, campo, fila de lista, chip) debe tener un área de toque mínima de 48 × 48 dp (RNF-06). Los elementos visualmente más pequeños amplían su área de toque mediante padding invisible.`
 - **Un día, una rutina:** `week_day.routine_id apunta a una rutina o a ninguna. Una rutina puede ocupar varios días de la semana; un día no puede ejecutar dos rutinas. Asignar a una rutina un día que pertenecía a otra lo traslada, y la rutina de origen lo pierde.`
 - **Ninguna sesión sobrevive a su día:** `Una sesion IN_PROGRESS de un dia anterior se resuelve automaticamente (B1-T7) al arrancar la aplicacion o al cruzar la medianoche con ella abierta. No es posible reanudar la sesion de ayer.`
@@ -2073,7 +1993,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 - **Ventana de corrección única (HU-47):** `Mientras la sesión está IN_PROGRESS, a lo sumo una serie es corregible: la más recientemente registrada de toda la sesión (E1-T4, E2-T2). Registrar cualquier serie mueve la ventana y la anterior queda inmutable; cerrar la sesión la cierra para siempre. Solo se corrigen peso, repeticiones/segundos, RIR y unidad de captura.`
 - **Restricción de navegación durante sesión activa:** `Cuando el flujo E (Sesión Activa) está en curso, la barra de navegación global (Bottom Navigation) se oculta completamente. El único canal de salida del flujo de sesión es E4 (Confirmación de Cierre). No existe ningún trigger que permita abandonar la sesión sin cerrarla formalmente.`
 - **Restricción de orientación:** `La interfaz opera exclusivamente en orientación vertical (portrait). El sistema no soporta modo horizontal (landscape). Si el dispositivo se rota, la vista se mantiene en portrait (RNF-07).`
-- **El árbol no decide nada:** `N1 es de solo lectura y su estado no alimenta ninguna decision del sistema. Ningun componente del motor de decision —prescripcion de carga, Doble Umbral, meseta, regresion, fatiga, protocolo de descarga, rotacion ciclica— lee el puntaje ni la etapa; el arbol no genera alertas ni modifica ROUTINE_INACTIVITY o LOW_ADHERENCE, y la adherencia semanal se calcula exactamente igual. La dependencia es unidireccional: el arbol lee del historial y nada del sistema lee del arbol (ADR-020).`
+- **El árbol no decide nada:** `N1 es de solo lectura y su estado no alimenta ninguna decision del sistema. Ningun componente del motor de decision —prescripcion de carga, Doble Umbral, meseta, regresion, rotacion ciclica— lee el puntaje ni la etapa; el arbol no genera alertas ni modifica ROUTINE_INACTIVITY o LOW_ADHERENCE, y la adherencia semanal se calcula exactamente igual. La dependencia es unidireccional: el arbol lee del historial y nada del sistema lee del arbol (ADR-020).`
 - **El WebView del árbol no sale de su archivo local:** `El WebView de N1 carga exclusivamente assets/tree/tree.html, empaquetado en el APK. Toda navegacion se rechaza en shouldOverrideUrlLoading y las cargas de red estan bloqueadas, pero la garantia de fondo no es esa: la aplicacion no declara el permiso INTERNET, de modo que la imposibilidad de alcanzar contenido remoto la impone el sistema operativo y no la configuracion. Three.js y el HTML viajan dentro del APK, sin CDN ni descarga en tiempo de ejecucion (RNF-09, ADR-021).`
 - **La tarjeta de Inicio nunca aloja un WebView:** `B1-T8 presenta el arbol como icono vectorial nativo de forma permanente, tambien despues de HU-38. Es una restriccion de rendimiento (RNF-01), no una limitacion provisional: el WebView vive exclusivamente dentro de N1.`
 - **El presupuesto de render manda sobre la fidelidad visual:** `Si el dispositivo no completa la carga y el render inicial del arbol 3D en menos de 1 segundo, o no sostiene la fluidez del gesto, el sistema degrada los graficos por codigo -sombras, luego esferas de la copa, luego segmentos del tronco, luego poligonos por primitiva- hasta cumplirlo. La degradacion es automatica y no se ofrece como ajuste al ejecutante. Ante conflicto entre fluidez y fidelidad, gana la fluidez (CA-38.06).`

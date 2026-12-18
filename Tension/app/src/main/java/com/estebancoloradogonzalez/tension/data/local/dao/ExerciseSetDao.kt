@@ -221,8 +221,7 @@ interface ExerciseSetDao {
      *
      * Matches on se.exercise_id, not on the slot: the memory belongs to the exercise
      * actually executed, so swapping a slot for its alternative resolves the alternative's
-     * own history. Deload sessions are excluded because their load is deliberately
-     * reduced and must not become the new baseline.
+     * own history.
      *
      * The implement filter is applied **inside** the subquery that picks the session, and
      * that placement is the whole point (HU-40). Applied outside, a session in which the
@@ -243,7 +242,6 @@ interface ExerciseSetDao {
             WHERE se.exercise_id = :exerciseId
               AND s.id != :currentSessionId
               AND s.status IN ('COMPLETED', 'INCOMPLETE')
-              AND s.deload_id IS NULL
               AND es2.equipment_type_id = :equipmentTypeId
             ORDER BY s.date DESC, s.id DESC
             LIMIT 1
@@ -261,10 +259,9 @@ interface ExerciseSetDao {
     /**
      * Capture unit of the last set registered for the **pair** (CA-40.03).
      *
-     * Deload sessions are intentionally NOT excluded here: the unit reflects the label
-     * printed on the machine, which does not change with the microcycle. For the same
-     * reason it matches on se.exercise_id and not on the slot: an alternative exercise is
-     * a different implement, with its own label.
+     * The unit reflects the label printed on the machine, so it matches on se.exercise_id
+     * and not on the slot: an alternative exercise is a different implement, with its own
+     * label.
      *
      * Resolving it per pair follows from that same argument taken one step further: the
      * label belongs to the machine, and two implements of one exercise are two machines —
@@ -287,10 +284,8 @@ interface ExerciseSetDao {
      * Implemento de la última serie registrada del ejercicio — la preselección del
      * selector de equipamiento (CA-39.04).
      *
-     * Igual que la unidad de captura, las sesiones de descarga **no** se excluyen: el
-     * implemento con el que se entrena no cambia con el microciclo. Y resuelve sobre
-     * `se.exercise_id`, no sobre el slot, porque la memoria pertenece al ejercicio
-     * efectivamente ejecutado.
+     * Igual que la unidad de captura, resuelve sobre `se.exercise_id`, no sobre el slot,
+     * porque la memoria pertenece al ejercicio efectivamente ejecutado.
      */
     @Query(
         """
@@ -341,40 +336,6 @@ interface ExerciseSetDao {
         """,
     )
     suspend fun countSetsByExerciseAndEquipment(exerciseId: Long, equipmentTypeId: Long): Int
-
-    /**
-     * Average weight of the **pair** in the last non-deload session before the deload was
-     * activated — the baseline the 90% restart load is computed from (CA-40.06).
-     *
-     * Per pair, and with the implement filter inside the subquery that picks the session,
-     * for the same reason as [getLastWeightForPairInPreviousSession]: each implement
-     * restarts over its own load, and a pair with no history has nothing to reduce.
-     */
-    @Query(
-        """
-        SELECT AVG(es.weight_kg)
-        FROM exercise_set es
-        WHERE es.equipment_type_id = :equipmentTypeId
-          AND es.session_exercise_id = (
-            SELECT se.id
-            FROM session_exercise se
-            INNER JOIN session s ON se.session_id = s.id
-            INNER JOIN exercise_set es2 ON es2.session_exercise_id = se.id
-            WHERE se.exercise_id = :exerciseId
-              AND s.deload_id IS NULL
-              AND s.date <= :activationDate
-              AND s.status IN ('COMPLETED', 'INCOMPLETE')
-              AND es2.equipment_type_id = :equipmentTypeId
-            ORDER BY s.date DESC, s.id DESC
-            LIMIT 1
-        )
-        """,
-    )
-    suspend fun getPreDeloadAvgWeightForPair(
-        exerciseId: Long,
-        equipmentTypeId: Long,
-        activationDate: String,
-    ): Double?
 
     @Query(
         """
@@ -429,7 +390,6 @@ interface ExerciseSetDao {
             WHERE se2.exercise_id = :exerciseId
               AND s2.id != :currentSessionId
               AND s2.status IN ('COMPLETED', 'INCOMPLETE')
-              AND s2.deload_id IS NULL
               AND es3.equipment_type_id = :equipmentTypeId
             ORDER BY s2.date DESC, s2.id DESC
             LIMIT 1

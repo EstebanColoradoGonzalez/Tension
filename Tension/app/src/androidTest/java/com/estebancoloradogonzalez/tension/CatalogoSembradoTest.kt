@@ -223,7 +223,6 @@ class CatalogoSembradoTest {
             "exercise_progression",
             "alert",
             "rotation_state",
-            "deload",
             "day_skip",
             "daily_routine_override",
             "tree_state",

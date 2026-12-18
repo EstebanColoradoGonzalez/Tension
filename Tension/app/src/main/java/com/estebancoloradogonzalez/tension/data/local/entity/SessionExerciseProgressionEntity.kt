@@ -58,8 +58,8 @@ data class SessionExerciseProgressionEntity(
 
     /**
      * How this close read the pair against the 8–12 range: `TOP`, `WITHIN` or `BELOW`
-     * (HU-46, CA-46.01). Null when the range rule did not apply — isometric exercises and
-     * deload sessions — and the summary falls back to the signal it always showed.
+     * (HU-46, CA-46.01). Null when the range rule did not apply — isometric exercises — and
+     * the summary falls back to the signal it always showed.
      *
      * Persisted for the same reason as [prescribedLoadKg]: the summary is a faithful record
      * of this close, not a value later sessions may already have moved.

@@ -247,16 +247,7 @@ private fun ExerciseSummaryRow(
             .heightIn(min = 80.dp)
             .clickable(onClick = onClick),
         leadingContent = {
-            if (item.isDeload) {
-                Box(
-                    modifier = Modifier.size(24.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = "\u2935", fontSize = 18.sp)
-                }
-            } else {
-                ProgressionIndicator(classification = item.classification)
-            }
+            ProgressionIndicator(classification = item.classification)
         },
         headlineContent = {
             Row(
@@ -287,15 +278,7 @@ private fun ExerciseSummaryRow(
         supportingContent = {
             Column {
                 // Line 1: Classification + context
-                if (item.isDeload) {
-                    Text(
-                        text = "Descarga",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else if (item.pairs.size > 1) {
+                if (item.pairs.size > 1) {
                     // Un renglón por implemento: la clasificación se resolvió por par y
                     // mostrarla agregada escondería justo lo que la historia hace visible
                     // — que estrenar una polea no es un bache de la mancuerna.
@@ -330,7 +313,7 @@ private fun ExerciseSummaryRow(
                     }
                 }
                 // Line 2: Action signal — con varios implementos ya va en cada renglón de par
-                if (item.isDeload || item.pairs.size <= 1) {
+                if (item.pairs.size <= 1) {
                     SignalLines(signal = item.signal, classification = item.classification)
                 }
                 // Line 3: Series count
@@ -456,8 +439,6 @@ private fun formatActionSignal(
             "Suma repeticiones antes de subir peso"
         is ActionSignal.MaintainLoad ->
             signal.message
-        is ActionSignal.ConsiderDeload ->
-            "Toca bajar el ritmo: activa la descarga"
         is ActionSignal.BodyweightSignal -> {
             val diffText = when {
                 signal.diff == null -> ""
@@ -480,7 +461,5 @@ private fun formatActionSignal(
             "4×45s — \uD83C\uDFC6 Dominado"
         is ActionSignal.FirstSession ->
             "Primera vez: aún no hay con qué comparar"
-        is ActionSignal.DeloadSession ->
-            "Sesión de descarga: bajar es lo previsto"
     }
 }

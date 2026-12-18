@@ -12,9 +12,7 @@ import kotlinx.coroutines.flow.Flow
  * Access to the progression state, which since HU-40 is keyed by the
  * **(exercise, equipment) pair**.
  *
- * Every read that used to resolve on the exercise alone now names the implement. The only
- * exceptions are the two bulk reads used by the deload protocol, which operate over all
- * pairs by design.
+ * Every read that used to resolve on the exercise alone now names the implement.
  */
 @Dao
 interface ExerciseProgressionDao {
@@ -84,28 +82,6 @@ interface ExerciseProgressionDao {
 
     @Update
     suspend fun update(progression: ExerciseProgressionEntity)
-
-    /**
-     * Freezes every pair of the given exercises for the deload microcycle.
-     *
-     * Applies to pairs and not to exercises: a deload reduces the load of each implement
-     * over its own baseline, and a pair with no history has no load to reduce.
-     */
-    @Query(
-        """
-        UPDATE exercise_progression
-        SET status = 'IN_DELOAD'
-        WHERE status NOT IN ('NO_HISTORY', 'MASTERED')
-        AND exercise_id IN (:exerciseIds)
-        """,
-    )
-    suspend fun transitionToDeload(exerciseIds: List<Long>)
-
-    @Query("SELECT * FROM exercise_progression WHERE status = 'IN_DELOAD'")
-    suspend fun getAllInDeload(): List<ExerciseProgressionEntity>
-
-    @Query("SELECT * FROM exercise_progression WHERE prescribed_load_kg IS NOT NULL")
-    suspend fun getAllWithPrescribedLoad(): List<ExerciseProgressionEntity>
 }
 
 /** One pair of an exercise, as the alert detail needs to name it. */

@@ -71,8 +71,7 @@ data class ExerciseProgressionEntity(
      *
      * Es un dato persistido y no una lectura del historial porque la continuidad tiene
      * excepciones que el historial no dice por sí solo: una sesión sin series del par no la
-     * rompe y una de descarga la deja congelada (CA-46.17, CA-46.18). Viaja en el respaldo
-     * (CA-46.19).
+     * rompe (CA-46.17). Viaja en el respaldo (CA-46.19).
      */
     @ColumnInfo(name = "top_range_streak", defaultValue = "0")
     val topRangeStreak: Int = 0,

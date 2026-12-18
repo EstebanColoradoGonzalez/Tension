@@ -35,11 +35,10 @@ class SuggestedActionRuleTest {
         "LOW_ADHERENCE",
         "TONNAGE_DROP",
         "ROUTINE_INACTIVITY",
-        "ROUTINE_REQUIRES_DELOAD",
     )
 
     @Test
-    fun `given any of the seven families, when resolved, then all of them propose an action`() {
+    fun `given any of the six families, when resolved, then all of them propose an action`() {
         allTypes.forEach { type ->
             val (kind, _) = SuggestedActionRule.resolve(context(type))
             assertNotNull("$type produced no action", kind)
@@ -144,13 +143,16 @@ class SuggestedActionRuleTest {
     }
 
     @Test
-    fun `given a deload alert, when resolved, then it points at deload management`() {
-        val (kind, target) = SuggestedActionRule.resolve(
-            context("ROUTINE_REQUIRES_DELOAD", exerciseId = null),
-        )
+    fun `given the retired deload alert type, when resolved, then no family proposes a deload`() {
+        // Given — CA-51.01, CA-51.02: the type is no longer emitted; an unknown type falls back
+        val context = context("ROUTINE_REQUIRES_DELOAD", exerciseId = null)
 
-        assertEquals(SuggestedActionKind.START_DELOAD, kind)
-        assertEquals(SuggestedActionTarget.DeloadManagement, target)
+        // When
+        val (kind, target) = SuggestedActionRule.resolve(context)
+
+        // Then
+        assertEquals(SuggestedActionKind.REVIEW_TECHNIQUE, kind)
+        assertNull(target)
     }
 
     @Test
@@ -179,7 +181,6 @@ class SuggestedActionRuleTest {
             val (_, target) = SuggestedActionRule.resolve(context(type))
             val isKnown = target == null ||
                 target is SuggestedActionTarget.ExerciseHistory ||
-                target == SuggestedActionTarget.DeloadManagement ||
                 target == SuggestedActionTarget.TrainingPlan
             assertTrue("$type produced an unknown destination", isKnown)
         }

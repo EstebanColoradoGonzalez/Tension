@@ -150,28 +150,29 @@ class AlertThresholdRuleTest {
 
     @Test
     fun `given a 12 percent drop, when evaluated, then nothing is raised`() {
-        assertNull(AlertThresholdRule.tonnageLevel(12.0, false))
+        assertNull(AlertThresholdRule.tonnageLevel(12.0))
     }
 
     @Test
     fun `given a 16 percent drop, when evaluated, then it alerts`() {
-        assertEquals("MEDIUM_ALERT", AlertThresholdRule.tonnageLevel(16.0, false))
+        assertEquals("MEDIUM_ALERT", AlertThresholdRule.tonnageLevel(16.0))
     }
 
     @Test
     fun `given a 22 percent drop, when evaluated, then it is still not a crisis`() {
-        assertEquals("MEDIUM_ALERT", AlertThresholdRule.tonnageLevel(22.0, false))
+        assertEquals("MEDIUM_ALERT", AlertThresholdRule.tonnageLevel(22.0))
     }
 
     @Test
     fun `given a 26 percent drop, when evaluated, then it is a crisis`() {
-        assertEquals("CRISIS", AlertThresholdRule.tonnageLevel(26.0, false))
+        assertEquals("CRISIS", AlertThresholdRule.tonnageLevel(26.0))
     }
 
     @Test
-    fun `given a planned deload, when tonnage collapses, then nothing is raised`() {
-        assertNull(AlertThresholdRule.tonnageLevel(30.0, true))
-        assertNull(AlertThresholdRule.tonnageLevel(16.0, true))
+    fun `given a tonnage collapse, when its level is read, then it is raised with no deload exception`() {
+        // Given / When / Then — CA-51.02: the family is evaluated as it always was
+        assertEquals("CRISIS", AlertThresholdRule.tonnageLevel(30.0))
+        assertEquals("MEDIUM_ALERT", AlertThresholdRule.tonnageLevel(16.0))
     }
 
     @Test

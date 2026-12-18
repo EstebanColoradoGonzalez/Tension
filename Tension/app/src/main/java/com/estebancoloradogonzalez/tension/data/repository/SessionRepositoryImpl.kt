@@ -5,8 +5,6 @@ import com.estebancoloradogonzalez.tension.data.local.dao.AlertDao
 import com.estebancoloradogonzalez.tension.data.local.dao.CorrectableSetData
 import com.estebancoloradogonzalez.tension.data.local.dao.DailyRoutineOverrideDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DaySkipDao
-import com.estebancoloradogonzalez.tension.data.local.dao.DeloadDao
-import com.estebancoloradogonzalez.tension.data.local.dao.DeloadFrozenVersionDao
 import com.estebancoloradogonzalez.tension.data.local.dao.EquipmentTypeDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseOneRmDao
@@ -30,8 +28,6 @@ import com.estebancoloradogonzalez.tension.data.local.database.TensionDatabase
 import com.estebancoloradogonzalez.tension.data.local.entity.AlertEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DailyRoutineOverrideEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DaySkipEntity
-import com.estebancoloradogonzalez.tension.data.local.entity.DeloadEntity
-import com.estebancoloradogonzalez.tension.data.local.entity.DeloadFrozenVersionEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseProgressionEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseSetEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionEntity
@@ -45,11 +41,9 @@ import com.estebancoloradogonzalez.tension.domain.model.AddableExercise
 import com.estebancoloradogonzalez.tension.domain.model.CorrectableSet
 import com.estebancoloradogonzalez.tension.domain.model.DailyRoutineOverride
 import com.estebancoloradogonzalez.tension.domain.model.DayOutcome
-import com.estebancoloradogonzalez.tension.domain.model.DeloadState
 import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseHistoryData
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseHistoryEntry
-import com.estebancoloradogonzalez.tension.domain.model.ExerciseResetLoad
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionData
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
@@ -81,8 +75,6 @@ import com.estebancoloradogonzalez.tension.domain.rules.AlertThresholdRule
 import com.estebancoloradogonzalez.tension.domain.rules.AvgRirRule
 import com.estebancoloradogonzalez.tension.domain.rules.DailyRoutineRule
 import com.estebancoloradogonzalez.tension.domain.rules.DayResolutionRule
-import com.estebancoloradogonzalez.tension.domain.rules.DeloadLoadRule
-import com.estebancoloradogonzalez.tension.domain.rules.DeloadNeedRule
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
 import com.estebancoloradogonzalez.tension.domain.rules.HypertrophyRangeRule
 import com.estebancoloradogonzalez.tension.domain.rules.LoadIncrementResolver
@@ -96,7 +88,6 @@ import com.estebancoloradogonzalez.tension.domain.rules.ProgressionConsolidation
 import com.estebancoloradogonzalez.tension.domain.rules.ProgressionRateRule
 import com.estebancoloradogonzalez.tension.domain.rules.RangeReading
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
-import com.estebancoloradogonzalez.tension.domain.rules.RoutineFatigueRule
 import com.estebancoloradogonzalez.tension.domain.rules.SessionAdjustmentRule
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import com.estebancoloradogonzalez.tension.domain.rules.TonnageRule
@@ -128,7 +119,6 @@ class SessionRepositoryImpl @Inject constructor(
     private val weekDayDao: WeekDayDao,
     private val dailyRoutineOverrideDao: DailyRoutineOverrideDao,
     private val daySkipDao: DaySkipDao,
-    private val deloadFrozenVersionDao: DeloadFrozenVersionDao,
     private val exerciseSetDao: ExerciseSetDao,
     private val exerciseProgressionDao: ExerciseProgressionDao,
     private val exerciseOneRmDao: ExerciseOneRmDao,
@@ -136,7 +126,6 @@ class SessionRepositoryImpl @Inject constructor(
     private val sessionWithdrawalDao: SessionWithdrawalDao,
     private val alertDao: AlertDao,
     private val database: TensionDatabase,
-    private val deloadDao: DeloadDao,
     private val exerciseDao: ExerciseDao,
     private val equipmentTypeDao: EquipmentTypeDao,
     private val profileDao: ProfileDao,
@@ -154,7 +143,7 @@ class SessionRepositoryImpl @Inject constructor(
      * temporal la sustituye si hay una vigente para hoy (HU-36).
      *
      * `rotation_state` no participa. Conserva íntegro su rol de avanzar la posición y contar
-     * microciclos al cerrar la sesión —de lo que dependen HU-14 y el protocolo de descarga—,
+     * microciclos al cerrar la sesión —de lo que depende la rotación de versiones (HU-23)—,
      * pero deja de indexar la rutina. Esa separación es lo que hace que la reasignación no
      * pueda alterar la rotación: no la toca en ningún punto de esta cadena.
      */
@@ -268,38 +257,26 @@ class SessionRepositoryImpl @Inject constructor(
             .firstOrNull { it.routineId == routineId && it.id != weekDay.isoNumber }
             ?.let { WeekDay.fromCode(it.code) }
 
-        return deloadDao.getActiveDeload().flatMapLatest { deload ->
-            routineDao.getAll().flatMapLatest { routines ->
-                val routine = routines.find { it.id == routineId }
-                    ?: return@flatMapLatest flowOf(TodaySession(weekDay = weekDay))
+        // The day always resolves to the current version of the routine (CA-51.07).
+        return routineDao.getAll().flatMapLatest { routines ->
+            val routine = routines.find { it.id == routineId }
+                ?: return@flatMapLatest flowOf(TodaySession(weekDay = weekDay))
 
-                val versionNumberFlow: Flow<Int?> = if (deload != null) {
-                    flowOf(
-                        deloadFrozenVersionDao.getByDeloadId(deload.id)
-                            .find { it.routineId == routineId }
-                            ?.frozenVersionNumber,
-                    )
+            routineCurrentVersionDao.getAll().map { currentVersions ->
+                val versionNumber = currentVersions
+                    .find { it.routineId == routineId }
+                    ?.currentVersionNumber
+                if (versionNumber == null) {
+                    TodaySession(weekDay = weekDay)
                 } else {
-                    routineCurrentVersionDao.getAll().map { currentVersions ->
-                        currentVersions
-                            .find { it.routineId == routineId }
-                            ?.currentVersionNumber
-                    }
-                }
-
-                versionNumberFlow.map { versionNumber ->
-                    if (versionNumber == null) {
-                        TodaySession(weekDay = weekDay)
-                    } else {
-                        buildTodaySession(
-                            weekDay = weekDay,
-                            routineId = routineId,
-                            routineName = routine.name,
-                            versionNumber = versionNumber,
-                            isOverridden = resolution.isOverridden,
-                            sourceWeekDay = sourceWeekDay,
-                        )
-                    }
+                    buildTodaySession(
+                        weekDay = weekDay,
+                        routineId = routineId,
+                        routineName = routine.name,
+                        versionNumber = versionNumber,
+                        isOverridden = resolution.isOverridden,
+                        sourceWeekDay = sourceWeekDay,
+                    )
                 }
             }
         }
@@ -351,21 +328,9 @@ class SessionRepositoryImpl @Inject constructor(
             val rv = routineVersionDao.getById(routineVersionId).first()
                 ?: throw IllegalStateException("Routine version not found")
 
-            val activeDeload = deloadDao.getActiveDeloadOnce()
-
-            if (activeDeload == null) {
-                val cv = routineCurrentVersionDao.getByRoutineId(rv.routineId)
-                if (cv != null && cv.currentVersionNumber != rv.versionNumber) {
-                    throw IllegalStateException("Routine version is no longer the active version")
-                }
-            } else {
-                val frozenVersions = deloadFrozenVersionDao.getByDeloadId(activeDeload.id)
-                val isFrozen = frozenVersions.any {
-                    it.routineId == rv.routineId && it.frozenVersionNumber == rv.versionNumber
-                }
-                if (!isFrozen) {
-                    throw IllegalStateException("Routine version is not part of the active deload")
-                }
+            val cv = routineCurrentVersionDao.getByRoutineId(rv.routineId)
+            if (cv != null && cv.currentVersionNumber != rv.versionNumber) {
+                throw IllegalStateException("Routine version is no longer the active version")
             }
 
             val sessionId = sessionDao.insert(
@@ -373,7 +338,6 @@ class SessionRepositoryImpl @Inject constructor(
                     routineVersionId = routineVersionId,
                     date = LocalDate.now().toString(),
                     status = "IN_PROGRESS",
-                    deloadId = activeDeload?.id,
                 ),
             )
 
@@ -572,9 +536,9 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Aviso en directo de una serie (CA-46.05). Nada en descarga —la descarga prescribe su
-     * propia carga (CA-46.18)— ni en isométricos, que miden resistencia (CA-46.16). El conteo
-     * que se lee es el del par **antes** de esta sesión: la sesión en curso todavía no cuenta.
+     * Aviso en directo de una serie (CA-46.05). Nada en isométricos, que miden resistencia
+     * (CA-46.16). El conteo que se lee es el del par **antes** de esta sesión: la sesión en
+     * curso todavía no cuenta.
      */
     private suspend fun rangeNotice(
         info: SetExerciseInfo,
@@ -584,7 +548,7 @@ class SessionRepositoryImpl @Inject constructor(
         hasExternalLoad: Boolean,
         admitsAddedWeight: Boolean,
     ): SetRangeNotice? {
-        if (info.deloadId != null || info.isIsometric == 1) return null
+        if (info.isIsometric == 1) return null
         val progression = exerciseProgressionDao.getByPair(info.exerciseId, equipmentTypeId)
         return HypertrophyRangeRule.setNotice(
             reps = reps,
@@ -666,7 +630,6 @@ class SessionRepositoryImpl @Inject constructor(
         equipmentTypeId: Long,
         equipmentName: String?,
     ): PrefilledLoad {
-        val isDeload = info.deloadId != null
 
         // La carga externa la gobierna el implemento, no solo la marca del ejercicio
         // (CA-39.05).
@@ -695,25 +658,13 @@ class SessionRepositoryImpl @Inject constructor(
 
         val progression = exerciseProgressionDao.getByPair(info.exerciseId, equipmentTypeId)
 
-        val weightKg = if (isDeload) {
-            // The deload protocol computes its own load and that decision prevails over
-            // the memory of the last handled weight — over the memory of this pair.
-            val prescribedLoad = progression?.prescribedLoadKg
-            if (prescribedLoad != null) {
-                val muscleGroup = sessionExerciseDao
-                    .getPrimaryMuscleGroupByExercise(info.exerciseId) ?: ""
-                val increment = LoadIncrementResolver.resolve(muscleGroup)
-                DeloadLoadRule.calculateDeloadLoad(prescribedLoad, increment)
-            } else {
-                lastWeightInSessionKg ?: lastWeightInPreviousSessionKg
-            }
-        } else {
-            PrefilledLoadRule.resolve(
-                prescribedLoadKg = progression?.prescribedLoadKg,
-                lastWeightInSessionKg = lastWeightInSessionKg,
-                lastWeightInPreviousSessionKg = lastWeightInPreviousSessionKg,
-            )
-        }
+        // No percentage of a previous weight ever reaches the field (CA-51.04): the
+        // precedence of HU-31 is the only source.
+        val weightKg = PrefilledLoadRule.resolve(
+            prescribedLoadKg = progression?.prescribedLoadKg,
+            lastWeightInSessionKg = lastWeightInSessionKg,
+            lastWeightInPreviousSessionKg = lastWeightInPreviousSessionKg,
+        )
 
         val captureUnit = WeightUnit.fromCode(
             exerciseSetDao.getLastCaptureUnitForPair(info.exerciseId, equipmentTypeId),
@@ -1063,19 +1014,14 @@ class SessionRepositoryImpl @Inject constructor(
             sessionDao.updateStatus(sessionId, status)
 
             val routineVersionId = sessionDao.getRoutineVersionIdBySessionId(sessionId)
-            val deloadId = sessionDao.getDeloadIdBySessionId(sessionId)
             evaluateProgression(
                 sessionId = sessionId,
                 routineVersionId = routineVersionId,
-                isDeloadSession = deloadId != null,
             )
 
-            val routineCount: Int
-            if (deloadId != null) {
-                routineCount = deloadFrozenVersionDao.getByDeloadId(deloadId).size
-            } else {
-                routineCount = routineDao.countRoutines()
-            }
+            // The rotation always advances with the routines of the plan, and completing a
+            // microcycle always rotates every routine to its next version (CA-51.07).
+            val routineCount = routineDao.countRoutines()
             val rotationEntity = rotationStateDao.getRotationState().first()
                 ?: throw IllegalStateException("Rotation state not found")
             val currentRotation = RotationState(
@@ -1087,8 +1033,7 @@ class SessionRepositoryImpl @Inject constructor(
                 routineCount,
             )
 
-            // Advance version numbers at end of microcycle (if not deload)
-            if (newRotation.microcycleCount > currentRotation.microcycleCount && deloadId == null) {
+            if (newRotation.microcycleCount > currentRotation.microcycleCount) {
                 val allCurrentVersions = routineCurrentVersionDao.getAllOnce()
                 for (cv in allCurrentVersions) {
                     val newVersion = findNextNonEmptyVersion(
@@ -1106,87 +1051,15 @@ class SessionRepositoryImpl @Inject constructor(
             rotationStateDao.update(
                 rotationEntity.copy(
                     microcyclePosition = newRotation.microcyclePosition,
-                    microcycleCount = if (deloadId != null) {
-                        currentRotation.microcycleCount
-                    } else {
-                        newRotation.microcycleCount
-                    },
+                    microcycleCount = newRotation.microcycleCount,
                 ),
             )
-
-            if (deloadId != null) {
-                val deloadSessionCount = sessionDao.countDeloadSessions(deloadId)
-                val frozenCount = deloadFrozenVersionDao.getByDeloadId(deloadId).size
-                if (deloadSessionCount == frozenCount) {
-                    val today = LocalDate.now().toString()
-                    val deload = deloadDao.getById(deloadId)
-                        ?: throw IllegalStateException("Deload $deloadId not found")
-
-                    deloadDao.complete(deloadId, today)
-                    deloadFrozenVersionDao.deleteByDeloadId(deloadId)
-
-                    // El reinicio al 90% se calcula sobre la carga previa de **cada par**,
-                    // de forma independiente (CA-40.06). Un par sin historial anterior a la
-                    // descarga no recibe carga: no hay nada que reducir ni que reiniciar.
-                    val allInDeload = exerciseProgressionDao.getAllInDeload()
-                    for (progression in allInDeload) {
-                        val exercise = exerciseDao.getByIdOnce(progression.exerciseId)
-                            ?: continue
-                        val isBodyweight = exercise.isBodyweight == 1
-                        val isIsometric = exercise.isIsometric == 1
-
-                        if (isBodyweight || isIsometric) {
-                            exerciseProgressionDao.update(
-                                progression.copy(
-                                    status = "IN_PROGRESSION",
-                                    sessionsWithoutProgression = 0,
-                                ),
-                            )
-                        } else {
-                            val preDeloadWeight = exerciseSetDao.getPreDeloadAvgWeightForPair(
-                                progression.exerciseId,
-                                progression.equipmentTypeId,
-                                deload.activationDate,
-                            )
-                            val muscleGroup = getMuscleGroupForExercise(progression.exerciseId)
-                            val loadIncrementKg = LoadIncrementResolver.resolve(muscleGroup)
-
-                            val resetLoad = if (
-                                preDeloadWeight != null && preDeloadWeight > 0.0
-                            ) {
-                                DeloadLoadRule.calculateResetLoad(
-                                    preDeloadWeight,
-                                    loadIncrementKg,
-                                )
-                            } else {
-                                null
-                            }
-
-                            exerciseProgressionDao.update(
-                                progression.copy(
-                                    status = "IN_PROGRESSION",
-                                    prescribedLoadKg = resetLoad,
-                                    sessionsWithoutProgression = 0,
-                                ),
-                            )
-                        }
-                    }
-
-                    alertDao.resolveAllByType("ROUTINE_REQUIRES_DELOAD", today)
-                }
-            }
         }
-    }
-
-    private suspend fun getMuscleGroupForExercise(exerciseId: Long): String? {
-        val exerciseDetail = exerciseDao.getById(exerciseId).first()
-        return exerciseDetail?.muscleGroup
     }
 
     private suspend fun evaluateProgression(
         sessionId: Long,
         routineVersionId: Long,
-        isDeloadSession: Boolean,
     ) {
         val routineVersion = routineVersionDao.getById(routineVersionId).first()
         val routineId = routineVersion?.routineId ?: return
@@ -1198,9 +1071,6 @@ class SessionRepositoryImpl @Inject constructor(
         // once per exercise. It is absent until onboarding completes, hence the default.
         val plateauBaseThreshold = profileDao.getProfile().first()?.plateauBaseThreshold
             ?: PlateauThresholdRule.DEFAULT_BASE_THRESHOLD
-
-        var regressionCount = 0
-        var exercisesWithRecords = 0
 
         for (exercise in exercises) {
             val currentSetDtos = exerciseSetDao.getSetsForSessionExercise(
@@ -1217,23 +1087,6 @@ class SessionRepositoryImpl @Inject constructor(
             val equipmentIdsInSession = currentSetDtos
                 .map { it.equipmentTypeId }
                 .distinct()
-
-            // During deload, skip classification and progression update entirely.
-            // Intentionally underloaded deload work (60% load) should not affect
-            // progression state or produce misleading classification labels. Se resuelve
-            // por par: cada implemento tiene su propio estado congelado.
-            if (isDeloadSession) {
-                for (equipmentTypeId in equipmentIdsInSession) {
-                    val prog = exerciseProgressionDao
-                        .getByPair(exercise.exerciseId, equipmentTypeId)
-                    if (prog == null || prog.status != "IN_DELOAD") continue
-                    // Preserve prescribed load for IN_DELOAD pairs (state is frozen)
-                    exerciseProgressionDao.update(
-                        prog.copy(prescribedLoadKg = prog.prescribedLoadKg),
-                    )
-                }
-                continue
-            }
 
             // Effective threshold = base (the person's pace) x difficulty (the
             // exercise's capacity to progress). La dificultad sigue siendo del ejercicio
@@ -1296,8 +1149,7 @@ class SessionRepositoryImpl @Inject constructor(
 
                 // Progresión por el rango 8–12 (HU-46). Sustituye al Doble Umbral de HU-11:
                 // ni las series que prescribe el plan ni el RIR intervienen (CA-46.06). Los
-                // isométricos quedan fuera y conservan su progresión por segundos (CA-46.16);
-                // la descarga ni siquiera llega aquí (CA-46.18).
+                // isométricos quedan fuera y conservan su progresión por segundos (CA-46.16).
                 val hasExternalLoad = loadProfile.hasExternalLoad(equipmentTypeId)
                 val range = if (isIsometric) {
                     null
@@ -1361,13 +1213,6 @@ class SessionRepositoryImpl @Inject constructor(
                 consolidated?.name,
             )
 
-            if (consolidated != null) {
-                exercisesWithRecords++
-                if (consolidated == ProgressionClassification.REGRESSION) {
-                    regressionCount++
-                }
-            }
-
             // La meseta se declara por conjunción: solo cuando **todos** los pares del
             // ejercicio han alcanzado el umbral efectivo (CA-40.05). Un implemento en
             // progresión desmiente la meseta, y por eso se evalúa después de haber
@@ -1401,44 +1246,6 @@ class SessionRepositoryImpl @Inject constructor(
 
         try { evaluateLowAdherence(today) } catch (_: Exception) { }
         try { evaluateRoutineInactivity(today, routineId) } catch (_: Exception) { }
-
-        if (isDeloadSession) return
-
-        // Use slot count (not individual exercise count) so that having alternatives
-        // in a slot does not artificially inflate the denominator and dilute the ratios.
-        val totalSlots = planAssignmentDao.countDistinctSlots(routineVersionId)
-        val fatigueDetected = RoutineFatigueRule.detectFatigue(
-            regressionCount,
-            totalSlots,
-        )
-        val affectedCount = planAssignmentDao.countAffectedSlotsForDeload(
-            routineVersionId,
-            sessionId,
-        )
-        val deloadNeeded = DeloadNeedRule.needsDeload(
-            affectedCount,
-            totalSlots,
-            fatigueDetected,
-        )
-
-        if (deloadNeeded) {
-            if (!alertDao.existsActiveByRoutine(routineId, "ROUTINE_REQUIRES_DELOAD")) {
-                val routineName = routineDao.getById(routineId)?.name ?: ""
-                alertDao.insert(
-                    AlertEntity(
-                        type = "ROUTINE_REQUIRES_DELOAD",
-                        level = "HIGH_ALERT",
-                        routineId = routineId,
-                        message = AlertNarrativeRule.deloadHeadline(routineName),
-                        isActive = 1,
-                        createdAt = today,
-                    ),
-                )
-            }
-        } else {
-            alertDao.resolveByRoutineAndType(routineId, "ROUTINE_REQUIRES_DELOAD", today)
-        }
-
         try { evaluateLowProgressionRate(today) } catch (_: Exception) { }
         try { evaluateRirOutOfRange(today) } catch (_: Exception) { }
         try { evaluateTonnageDrop(today) } catch (_: Exception) { }
@@ -1526,100 +1333,11 @@ class SessionRepositoryImpl @Inject constructor(
         val info = sessionSummaryInfo(sessionId)
         val exercises = sessionExerciseDao.getExercisesForSummary(sessionId)
         val pairs = sessionExerciseProgressionDao.getPairSummariesForSession(sessionId)
-        val routineRequiresDeload = alertDao.existsActiveByRoutine(
-            info.routineId,
-            "ROUTINE_REQUIRES_DELOAD",
+        return SessionSummaryData(
+            info = info,
+            exercises = exercises,
+            pairs = pairs,
         )
-        return SessionSummaryData(info, exercises, pairs, routineRequiresDeload)
-    }
-
-    override suspend fun activateDeload() {
-        database.withTransaction {
-            val existingDeload = deloadDao.getActiveDeloadOnce()
-            if (existingDeload != null) {
-                throw IllegalStateException("A deload cycle is already active")
-            }
-            val today = LocalDate.now().toString()
-            val deloadId = deloadDao.insert(
-                DeloadEntity(
-                    activationDate = today,
-                ),
-            )
-            val currentVersions = routineCurrentVersionDao.getAllOnce()
-            val frozenEntities = currentVersions.mapNotNull { cv ->
-                val rv = routineVersionDao.getByRoutineIdAndVersion(
-                    cv.routineId,
-                    cv.currentVersionNumber,
-                ) ?: return@mapNotNull null
-                val hasExercises = planAssignmentDao
-                    .countExercisesForRoutineVersion(rv.id) > 0
-                if (!hasExercises) return@mapNotNull null
-                DeloadFrozenVersionEntity(
-                    deloadId = deloadId,
-                    routineId = cv.routineId,
-                    frozenVersionNumber = cv.currentVersionNumber,
-                )
-            }
-            require(frozenEntities.isNotEmpty()) {
-                "No routines with exercises available for deload"
-            }
-            deloadFrozenVersionDao.insertAll(frozenEntities)
-
-            val exerciseIdsInDeload = frozenEntities.flatMap { frozen ->
-                val rv = routineVersionDao.getByRoutineIdAndVersion(
-                    frozen.routineId,
-                    frozen.frozenVersionNumber,
-                )
-                if (rv != null) {
-                    planAssignmentDao.getExerciseIdsByRoutineVersionId(rv.id)
-                } else {
-                    emptyList()
-                }
-            }.distinct()
-            if (exerciseIdsInDeload.isNotEmpty()) {
-                exerciseProgressionDao.transitionToDeload(exerciseIdsInDeload)
-            }
-        }
-    }
-
-    override suspend fun getDeloadState(): DeloadState {
-        val activeDeload = deloadDao.getActiveDeloadOnce()
-        if (activeDeload != null) {
-            val frozenVersions = deloadFrozenVersionDao.getByDeloadId(activeDeload.id)
-            if (frozenVersions.isEmpty()) {
-                deloadDao.complete(activeDeload.id, LocalDate.now().toString())
-                deloadFrozenVersionDao.deleteByDeloadId(activeDeload.id)
-                return DeloadState.NoDeloadNeeded
-            }
-            val progress = sessionDao.countDeloadSessions(activeDeload.id)
-            return DeloadState.DeloadActive(
-                progress = progress,
-                totalSessions = frozenVersions.size,
-                frozenVersions = frozenVersions.associate { fv ->
-                    val routineName = routineDao.getById(fv.routineId)?.name ?: "Rutina ${fv.routineId}"
-                    routineName to fv.frozenVersionNumber
-                },
-            )
-        }
-
-        val lastCompleted = deloadDao.getLastCompletedDeload()
-        if (lastCompleted != null) {
-            val hasPostDeloadSession = sessionDao.hasSessionAfterDeload(lastCompleted.id)
-            if (!hasPostDeloadSession) {
-                val resetLoads = getResetLoadsForCompletedDeload(lastCompleted.id)
-                return DeloadState.DeloadCompleted(resetLoads)
-            }
-        }
-
-        val deloadAlerts = alertDao.getActiveAlertsByType("ROUTINE_REQUIRES_DELOAD")
-        if (deloadAlerts.isNotEmpty()) {
-            val routineNames = deloadAlerts.mapNotNull { alert ->
-                alert.routineId?.let { routineDao.getById(it)?.name }
-            }.distinct()
-            return DeloadState.DeloadRequired(routineNames)
-        }
-
-        return DeloadState.NoDeloadNeeded
     }
 
     /**
@@ -1656,43 +1374,11 @@ class SessionRepositoryImpl @Inject constructor(
     override suspend fun hasActiveSession(): Boolean =
         sessionDao.getActiveSession().first() != null
 
-    override suspend fun hasActiveDeload(): Boolean =
-        deloadDao.getActiveDeloadOnce() != null
-
     override suspend fun hasActiveSessionForVersion(routineVersionId: Long): Boolean =
         sessionDao.hasActiveSessionForVersion(routineVersionId)
 
-    override suspend fun getDeloadIdBySessionId(sessionId: Long): Long? =
-        sessionDao.getDeloadIdBySessionId(sessionId)
-
     override suspend fun getRoutineVersionIdBySessionId(sessionId: Long): Long =
         sessionDao.getRoutineVersionIdBySessionId(sessionId)
-
-    private suspend fun getResetLoadsForCompletedDeload(deloadId: Long): List<ExerciseResetLoad> {
-        val deloadSessionIds = sessionDao.getSessionIdsByDeloadId(deloadId)
-        if (deloadSessionIds.isEmpty()) return emptyList()
-        val deloadExerciseIds = deloadSessionIds.flatMap { sessionId ->
-            sessionExerciseDao.getExerciseIdsBySessionId(sessionId)
-        }.distinct()
-        if (deloadExerciseIds.isEmpty()) return emptyList()
-
-        // Un elemento por **par**: cada implemento reinicia sobre su propia carga previa
-        // (CA-40.06), así que un ejercicio entrenado con dos aparece dos veces, cada uno
-        // con su implemento nombrado.
-        val progressions = exerciseProgressionDao.getAllWithPrescribedLoad()
-        return progressions.filter { it.exerciseId in deloadExerciseIds }.mapNotNull { progression ->
-            val exercise = exerciseDao.getByIdOnce(progression.exerciseId) ?: return@mapNotNull null
-            if (exercise.isBodyweight == 1 || exercise.isIsometric == 1) return@mapNotNull null
-            val loadKg = progression.prescribedLoadKg ?: return@mapNotNull null
-            val equipmentName = equipmentTypeDao.getByIds(listOf(progression.equipmentTypeId))
-                .first().firstOrNull()?.name ?: return@mapNotNull null
-            ExerciseResetLoad(
-                exerciseName = exercise.name,
-                equipmentTypeName = equipmentName,
-                resetLoadKg = loadKg,
-            )
-        }
-    }
 
     override suspend fun getSessionHistory(): List<SessionHistoryItem> {
         // Real-load tonnage of every closed session, in one read (HU-49, CA-49.01).
@@ -1750,7 +1436,6 @@ class SessionRepositoryImpl @Inject constructor(
                 exerciseName = dto.exerciseName,
                 classification = dto.classification?.let { parseClassification(it) },
                 sets = sets,
-                isDeload = dto.isDeload,
                 isExtra = dto.isExtra,
             )
         }
@@ -1788,7 +1473,6 @@ class SessionRepositoryImpl @Inject constructor(
                 totalReps = dto.totalReps,
                 avgRir = dto.avgRir,
                 classification = dto.classification?.let { parseClassification(it) },
-                isDeload = dto.isDeload,
             )
         }
 
@@ -1979,7 +1663,6 @@ class SessionRepositoryImpl @Inject constructor(
 
     private suspend fun evaluateTonnageDrop(today: String) {
         val closedSessions = sessionDao.getClosedSessionsOrdered()
-            .filter { it.deloadId == null }
         val routineCount = routineDao.countRoutines()
         val cycleSize = if (routineCount > 0) routineCount else 1
         val completeMicrocycles = closedSessions.chunked(cycleSize).filter { it.size == cycleSize }
@@ -2013,7 +1696,7 @@ class SessionRepositoryImpl @Inject constructor(
             if (prev <= 0.0) continue
 
             val dropPercentage = ((prev - curr) / prev) * 100.0
-            val level = AlertThresholdRule.tonnageLevel(dropPercentage, false)
+            val level = AlertThresholdRule.tonnageLevel(dropPercentage)
 
             if (level != null) {
                 alertDao.resolveByMuscleGroupAndType(muscleGroup, "TONNAGE_DROP", today)

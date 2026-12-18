@@ -5,8 +5,6 @@ import androidx.room.Room
 import com.estebancoloradogonzalez.tension.data.local.dao.AlertDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DailyRoutineOverrideDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DaySkipDao
-import com.estebancoloradogonzalez.tension.data.local.dao.DeloadDao
-import com.estebancoloradogonzalez.tension.data.local.dao.DeloadFrozenVersionDao
 import com.estebancoloradogonzalez.tension.data.local.dao.EquipmentTypeDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseOneRmDao
@@ -160,16 +158,6 @@ object DatabaseModule {
     @Provides
     fun provideAlertDao(database: TensionDatabase): AlertDao {
         return database.alertDao()
-    }
-
-    @Provides
-    fun provideDeloadDao(database: TensionDatabase): DeloadDao {
-        return database.deloadDao()
-    }
-
-    @Provides
-    fun provideDeloadFrozenVersionDao(database: TensionDatabase): DeloadFrozenVersionDao {
-        return database.deloadFrozenVersionDao()
     }
 
     @Provides

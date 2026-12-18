@@ -332,14 +332,13 @@ Formato: `` `given <condición>, when <acción>, then <resultado esperado>` ``
 
 - `TensionTheme` aplica `lightColorScheme()` o `darkColorScheme()` según `isSystemInDarkTheme()`.
 - Color seed: `#8B1A1A` (Rojo Imperio Romano). **No usar** `dynamicLightColorScheme()` / `dynamicDarkColorScheme()`.
-- Los colores semánticos de dominio (progresión, mantenimiento, regresión, alertas, descarga) se definen como extensiones del tema fuera del esquema M3 estándar.
+- Los colores semánticos de dominio (progresión, mantenimiento, regresión, alertas) se definen como extensiones del tema fuera del esquema M3 estándar.
 
 | Señal | Color claro | Color oscuro |
 |-------|-------------|--------------|
 | Progresión positiva | `#2E7D32` | `#81C784` |
 | Mantenimiento | `#8D6E00` | `#FFD54F` |
 | Regresión | `#C62828` | `#EF9A9A` |
-| Descarga activa | `#1565C0` | `#64B5F6` |
 
 ### 6.2. Tipografía (ADR-13)
 

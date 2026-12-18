@@ -6,8 +6,6 @@ import androidx.room.TypeConverters
 import com.estebancoloradogonzalez.tension.data.local.dao.AlertDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DailyRoutineOverrideDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DaySkipDao
-import com.estebancoloradogonzalez.tension.data.local.dao.DeloadDao
-import com.estebancoloradogonzalez.tension.data.local.dao.DeloadFrozenVersionDao
 import com.estebancoloradogonzalez.tension.data.local.dao.EquipmentTypeDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseDao
 import com.estebancoloradogonzalez.tension.data.local.dao.ExerciseOneRmDao
@@ -30,8 +28,6 @@ import com.estebancoloradogonzalez.tension.data.local.dao.WeightRecordDao
 import com.estebancoloradogonzalez.tension.data.local.entity.AlertEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DailyRoutineOverrideEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DaySkipEntity
-import com.estebancoloradogonzalez.tension.data.local.entity.DeloadEntity
-import com.estebancoloradogonzalez.tension.data.local.entity.DeloadFrozenVersionEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.EquipmentTypeEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseEquipmentEntity
@@ -78,12 +74,10 @@ import com.estebancoloradogonzalez.tension.data.local.entity.WeightRecordEntity
         SessionWithdrawalEntity::class,
         ExerciseSetEntity::class,
         AlertEntity::class,
-        DeloadEntity::class,
-        DeloadFrozenVersionEntity::class,
         TreeStateEntity::class,
         ExerciseOneRmEntity::class,
     ],
-    version = 27,
+    version = 28,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -108,8 +102,6 @@ abstract class TensionDatabase : RoomDatabase() {
     abstract fun sessionWithdrawalDao(): SessionWithdrawalDao
     abstract fun exerciseSetDao(): ExerciseSetDao
     abstract fun alertDao(): AlertDao
-    abstract fun deloadDao(): DeloadDao
-    abstract fun deloadFrozenVersionDao(): DeloadFrozenVersionDao
     abstract fun treeStateDao(): TreeStateDao
     abstract fun exerciseOneRmDao(): ExerciseOneRmDao
 }

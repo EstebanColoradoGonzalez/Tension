@@ -37,7 +37,6 @@ object SuggestedActionRule {
     private const val TYPE_LOW_ADHERENCE = "LOW_ADHERENCE"
     private const val TYPE_TONNAGE_DROP = "TONNAGE_DROP"
     private const val TYPE_ROUTINE_INACTIVITY = "ROUTINE_INACTIVITY"
-    private const val TYPE_ROUTINE_REQUIRES_DELOAD = "ROUTINE_REQUIRES_DELOAD"
 
     private const val LEVEL_CRISIS = "CRISIS"
 
@@ -54,8 +53,6 @@ object SuggestedActionRule {
                 SuggestedActionKind.REDUCE_VOLUME to SuggestedActionTarget.TrainingPlan
             TYPE_ROUTINE_INACTIVITY ->
                 SuggestedActionKind.RESUME_MODULE to SuggestedActionTarget.TrainingPlan
-            TYPE_ROUTINE_REQUIRES_DELOAD ->
-                SuggestedActionKind.START_DELOAD to SuggestedActionTarget.DeloadManagement
             else -> SuggestedActionKind.REVIEW_TECHNIQUE to null
         }
     }

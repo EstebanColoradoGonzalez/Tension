@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * **La dependencia es estrictamente unidireccional:** el árbol lee del historial de sesiones y
  * nada del sistema lee del árbol. Ningún componente del motor de decisión —prescripción de
- * carga, Doble Umbral, meseta, regresión, fatiga, protocolo de descarga, rotación cíclica—
+ * carga, Doble Umbral, meseta, regresión, rotación cíclica—
  * consulta este contrato, el árbol no genera alertas y no altera ningún KPI.
  *
  * Vive separado de `SessionRepository` precisamente para que esa frontera sea legible en el

@@ -2,9 +2,7 @@ package com.estebancoloradogonzalez.tension.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.estebancoloradogonzalez.tension.domain.model.DeloadHomeState
 import com.estebancoloradogonzalez.tension.domain.usecase.alerts.GetActiveAlertCountUseCase
-import com.estebancoloradogonzalez.tension.domain.usecase.deload.GetDeloadStateUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.ClearTemporaryRoutineUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetActiveSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetMicrocycleCountUseCase
@@ -15,7 +13,6 @@ import com.estebancoloradogonzalez.tension.domain.usecase.session.SkipTodayUseCa
 import com.estebancoloradogonzalez.tension.domain.usecase.session.StartSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.UndoSkipTodayUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.tree.GetTreeStateUseCase
-import com.estebancoloradogonzalez.tension.domain.model.DeloadState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +31,6 @@ class HomeViewModel @Inject constructor(
     private val getActiveSessionUseCase: GetActiveSessionUseCase,
     private val startSessionUseCase: StartSessionUseCase,
     private val getMicrocycleCountUseCase: GetMicrocycleCountUseCase,
-    private val getDeloadStateUseCase: GetDeloadStateUseCase,
     private val getActiveAlertCountUseCase: GetActiveAlertCountUseCase,
     private val getReassignableRoutinesUseCase: GetReassignableRoutinesUseCase,
     private val setTemporaryRoutineUseCase: SetTemporaryRoutineUseCase,
@@ -70,9 +66,8 @@ class HomeViewModel @Inject constructor(
             }.collect { newState ->
                 _uiState.update { current ->
                     newState.copy(
-                        deloadState = current.deloadState,
                         // El arbol no viaja en el combine y se perderia en cada emision del
-                        // estado del dia si no se preservara aqui, igual que la descarga.
+                        // estado del dia si no se preservara aqui.
                         treeState = current.treeState,
                         isReassignDialogOpen = current.isReassignDialogOpen,
                     )
@@ -80,7 +75,6 @@ class HomeViewModel @Inject constructor(
             }
         }
 
-        loadDeloadState()
         observeTreeState()
     }
 
@@ -94,32 +88,6 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(treeState = treeState) }
             }
         }
-    }
-
-    private fun loadDeloadState() {
-        viewModelScope.launch {
-            try {
-                val deloadState = getDeloadStateUseCase()
-                val homeState = when (deloadState) {
-                    is DeloadState.DeloadActive -> DeloadHomeState.Active(
-                        progress = deloadState.progress,
-                        totalSessions = deloadState.totalSessions,
-                        routineName = "",
-                    )
-                    is DeloadState.DeloadRequired -> DeloadHomeState.Required(
-                        routineName = deloadState.routineNames.firstOrNull() ?: "",
-                    )
-                    else -> null
-                }
-                _uiState.update { it.copy(deloadState = homeState) }
-            } catch (_: Exception) {
-                // Deload state is non-critical — silently ignore errors
-            }
-        }
-    }
-
-    fun refreshDeloadState() {
-        loadDeloadState()
     }
 
     fun startSession() {

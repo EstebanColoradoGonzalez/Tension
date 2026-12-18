@@ -15,9 +15,8 @@ data class RoutineVersionWithCount(
      *
      * Un slot dual —dos ejercicios que se alternan— es un solo ejercicio de la sesión: o se
      * hace uno o se hace el otro, nunca los dos. Contar asignaciones inflaba la cifra. El
-     * resto del sistema ya usaba el slot como unidad: el preview agrupa por slot,
-     * `startSession` crea un `session_exercise` por slot y el protocolo de descarga cuenta
-     * `COUNT(DISTINCT pa.slot)`.
+     * resto del sistema ya usaba el slot como unidad: el preview agrupa por slot y
+     * `startSession` crea un `session_exercise` por slot.
      */
     val exerciseCount: Int,
 )

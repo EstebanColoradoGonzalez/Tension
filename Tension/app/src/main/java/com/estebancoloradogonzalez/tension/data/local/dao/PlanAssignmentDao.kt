@@ -204,54 +204,8 @@ interface PlanAssignmentDao {
     @Query("SELECT COUNT(*) FROM plan_assignment WHERE routine_version_id = :routineVersionId")
     suspend fun countExercisesForRoutineVersion(routineVersionId: Long): Int
 
-    /** Counts the number of distinct slots in a routine version (one slot = one exercise position). */
-    @Query("SELECT COUNT(DISTINCT slot) FROM plan_assignment WHERE routine_version_id = :routineVersionId")
-    suspend fun countDistinctSlots(routineVersionId: Long): Int
-
     @Query("SELECT exercise_id FROM plan_assignment WHERE routine_version_id = :routineVersionId")
     suspend fun getExerciseIdsByRoutineVersionId(routineVersionId: Long): List<Long>
-
-    /**
-     * Counts the number of distinct SLOTS that have at least one exercise either in a
-     * plateau or with a REGRESSION classification in this session. Uses slots as the unit
-     * so that the presence of alternatives does not dilute the affected ratio.
-     *
-     * Since HU-40 an exercise counts as stalled only when **every** one of its pairs is in
-     * a plateau — the conjunction of CA-40.05. Reading `ep.status = 'IN_PLATEAU'` through a
-     * join would mark the slot as soon as *any* implement stalled, which is the disjunction
-     * the criterion explicitly rules out for plateaus: one implement still progressing
-     * contradicts the plateau, and a deload must not be recommended on a contradiction.
-     *
-     * The `EXISTS` clause is not redundant with the `NOT EXISTS`: an exercise that has
-     * never been trained has no pairs at all, and an empty conjunction would otherwise
-     * declare it stalled.
-     */
-    @Query(
-        """
-        SELECT COUNT(DISTINCT pa.slot)
-        FROM plan_assignment pa
-        LEFT JOIN session_exercise se ON (
-            se.session_id = :sessionId
-            AND se.exercise_id = pa.exercise_id
-        )
-        WHERE pa.routine_version_id = :routineVersionId
-        AND (
-            (
-                EXISTS (
-                    SELECT 1 FROM exercise_progression ep
-                    WHERE ep.exercise_id = pa.exercise_id
-                )
-                AND NOT EXISTS (
-                    SELECT 1 FROM exercise_progression ep
-                    WHERE ep.exercise_id = pa.exercise_id
-                      AND ep.status <> 'IN_PLATEAU'
-                )
-            )
-            OR se.progression_classification = 'REGRESSION'
-        )
-        """,
-    )
-    suspend fun countAffectedSlotsForDeload(routineVersionId: Long, sessionId: Long): Int
 
     @Query(
         """

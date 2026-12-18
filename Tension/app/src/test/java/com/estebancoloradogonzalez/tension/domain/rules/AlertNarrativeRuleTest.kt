@@ -18,7 +18,6 @@ class AlertNarrativeRuleTest {
         AlertNarrativeRule.adherenceHeadline(45, 2),
         AlertNarrativeRule.tonnageHeadline("Espalda", 18, 2),
         AlertNarrativeRule.inactivityHeadline("Pull", 16L),
-        AlertNarrativeRule.deloadHeadline("Push"),
     )
 
     private val explanations = listOf(
@@ -38,11 +37,9 @@ class AlertNarrativeRuleTest {
         AlertNarrativeRule.rirExplanation("Push", 1.9, isLow = false),
         AlertNarrativeRule.adherenceExplanation(45, 2),
         AlertNarrativeRule.adherenceExplanation(30, 3),
-        AlertNarrativeRule.tonnageExplanation("Espalda", 18, isDeload = false),
-        AlertNarrativeRule.tonnageExplanation("Espalda", 18, isDeload = true),
+        AlertNarrativeRule.tonnageExplanation("Espalda", 18),
         AlertNarrativeRule.inactivityExplanation("Pull", 16L, listOf("Espalda", "Bíceps")),
         AlertNarrativeRule.inactivityExplanation("Pull", 16L, emptyList()),
-        AlertNarrativeRule.deloadExplanation("Push", 60),
     )
 
     private val actionTexts = SuggestedActionKind.entries.map { kind ->
@@ -74,7 +71,6 @@ class AlertNarrativeRuleTest {
             "LOW_ADHERENCE",
             "TONNAGE_DROP",
             "ROUTINE_INACTIVITY",
-            "ROUTINE_REQUIRES_DELOAD",
             "MEDIUM_ALERT",
             "HIGH_ALERT",
             "CRISIS",
@@ -103,7 +99,6 @@ class AlertNarrativeRuleTest {
         assertTrue(headlines[4].contains("semanas"))
         assertTrue(headlines[5].contains("Espalda"))
         assertTrue(headlines[6].contains("Pull"))
-        assertTrue(headlines[7].contains("Push"))
     }
 
     @Test
@@ -163,10 +158,26 @@ class AlertNarrativeRuleTest {
     }
 
     @Test
-    fun `given a planned deload, when the tonnage drop is explained, then it is not a regression`() {
-        val text = AlertNarrativeRule.tonnageExplanation("Espalda", 30, isDeload = true)
+    fun `given a tonnage drop, when it is explained, then it keeps its explanation without any deload context`() {
+        // Given / When — CA-51.02, QA-04: "Tu volumen de Pecho bajó 18%…"
+        val text = AlertNarrativeRule.tonnageExplanation("Pecho", 18)
 
-        assertTrue(text.contains("descarga planificada"))
+        // Then
+        assertTrue(text.startsWith("El volumen que moviste en Pecho cayó un 18%"))
+        assertFalse(text.contains("descarga", ignoreCase = true))
+    }
+
+    @Test
+    fun `given every alert text, when it is produced, then none of them proposes a deload`() {
+        // Given — CA-51.02, QA-03: every headline, explanation and action the engine produces
+        val texts = allTexts
+
+        // When / Then — no "Toca bajar el ritmo" and no "Activa la descarga"
+        texts.forEach { text ->
+            assertFalse("a deload leaked into: $text", text.contains("descarga", ignoreCase = true))
+            assertFalse("a deload leaked into: $text", text.contains("dejó de avanzar a la vez"))
+            assertFalse("a percentage load leaked into: $text", text.contains("al 60%"))
+        }
     }
 
     @Test

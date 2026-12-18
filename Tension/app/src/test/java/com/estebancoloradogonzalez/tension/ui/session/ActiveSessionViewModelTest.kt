@@ -3,7 +3,6 @@ package com.estebancoloradogonzalez.tension.ui.session
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.estebancoloradogonzalez.tension.R
-import com.estebancoloradogonzalez.tension.domain.model.DeloadState
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.SessionAdjustment
@@ -12,7 +11,6 @@ import com.estebancoloradogonzalez.tension.domain.model.WithdrawnExercise
 import com.estebancoloradogonzalez.tension.domain.repository.PlanRepository
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
-import com.estebancoloradogonzalez.tension.domain.usecase.deload.GetDeloadStateUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.AddExerciseToSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.CloseSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.FinalizeExerciseUseCase
@@ -53,7 +51,6 @@ class ActiveSessionViewModelTest {
     private val finalizeExerciseUseCase: FinalizeExerciseUseCase = mockk()
     private val sessionRepository: SessionRepository = mockk()
     private val planRepository: PlanRepository = mockk()
-    private val getDeloadStateUseCase: GetDeloadStateUseCase = mockk()
     private val getSessionAdjustmentUseCase: GetSessionAdjustmentUseCase = mockk()
     private val getAddableExercisesUseCase: GetAddableExercisesUseCase = mockk()
     private val addExerciseToSessionUseCase: AddExerciseToSessionUseCase = mockk()
@@ -81,7 +78,6 @@ class ActiveSessionViewModelTest {
         every { context.getString(R.string.session_withdraw_blocked_invariant, any()) } answers {
             "Repón «${secondArg<Array<Any>>()[0]}» primero"
         }
-        coEvery { sessionRepository.getDeloadIdBySessionId(sessionId) } returns null
         every { sessionRepository.getSessionRoutineVersion(sessionId) } returns
             flowOf("Pull — Dorsal Ancho" to 1)
     }
@@ -136,7 +132,6 @@ class ActiveSessionViewModelTest {
             finalizeExerciseUseCase = finalizeExerciseUseCase,
             sessionRepository = sessionRepository,
             planRepository = planRepository,
-            getDeloadStateUseCase = getDeloadStateUseCase,
             getSessionAdjustmentUseCase = getSessionAdjustmentUseCase,
             getAddableExercisesUseCase = getAddableExercisesUseCase,
             addExerciseToSessionUseCase = addExerciseToSessionUseCase,
@@ -364,18 +359,39 @@ class ActiveSessionViewModelTest {
         assertEquals(RangeSignal.Decrease, vm.uiState.value.exercises.single().rangeSignal)
     }
 
+    // ----- HU-51: no weight is ever a percentage (CA-51.04, QA-07) -----
+
     @Test
-    fun `en una sesion de descarga no se muestra la indicacion de rango`() = runTest {
-        // CA-46.18
-        coEvery { sessionRepository.getDeloadIdBySessionId(sessionId) } returns 3L
-        coEvery { getDeloadStateUseCase() } returns DeloadState.NoDeloadNeeded
+    fun `given the last working weight, when listing the session, then the load is that weight`() =
+        runTest {
+            // Given — Sentadilla Hack · Máquina, last working weight 120 kg
+            val vm = viewModel(
+                exercises = listOf(detail(1, "Sentadilla Hack").copy(prescribedLoadKg = 120.0)),
+                adjustment = SessionAdjustment(),
+            )
+
+            // When
+            advanceUntilIdle()
+
+            // Then — neither "🔄 72 kg" (60%) nor 108 kg (90%)
+            val item = vm.uiState.value.exercises.single()
+            assertEquals("%.1f Kg".format(120.0), item.loadDisplayText)
+            assertTrue(!item.loadDisplayText.contains("\uD83D\uDD04"))
+        }
+
+    @Test
+    fun `given a range reading, when listing the session, then the range hint is always shown`() = runTest {
+        // Given — CA-51.01: there is no deload session left to hide it
         val vm = viewModel(
             exercises = listOf(detail(1, "Press Militar").copy(rangeSignal = RangeSignal.Decrease)),
             adjustment = SessionAdjustment(),
         )
+
+        // When
         advanceUntilIdle()
 
-        assertNull(vm.uiState.value.exercises.single().rangeSignal)
+        // Then
+        assertEquals(RangeSignal.Decrease, vm.uiState.value.exercises.single().rangeSignal)
     }
 
     // ----- HU-47: the correction window -----

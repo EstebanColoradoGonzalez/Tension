@@ -43,7 +43,6 @@ object NavigationRoutes {
      */
     const val SET_NOTICE_RESULT_KEY = "set_notice"
     const val SESSION_SUMMARY = "session-summary/{sessionId}"
-    const val DELOAD_MANAGEMENT = "deload"
     const val ALERT_CENTER = "alert-center"
     const val ALERT_DETAIL = "alert-detail/{alertId}"
     const val EXPORT_BACKUP = "export-backup"

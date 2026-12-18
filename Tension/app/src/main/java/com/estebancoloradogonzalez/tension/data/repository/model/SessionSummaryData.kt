@@ -13,5 +13,4 @@ data class SessionSummaryData(
      * [SessionExerciseProgressionDao.getPairSummariesForSession] returns them (HU-40).
      */
     val pairs: List<SessionPairSummaryDto>,
-    val routineRequiresDeload: Boolean,
 )

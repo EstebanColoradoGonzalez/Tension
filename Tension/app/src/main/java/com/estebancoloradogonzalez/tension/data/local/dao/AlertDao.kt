@@ -24,16 +24,6 @@ interface AlertDao {
 
     @Query(
         """
-        SELECT EXISTS(
-            SELECT 1 FROM alert
-            WHERE routine_id = :routineId AND type = :type AND is_active = 1
-        )
-        """,
-    )
-    suspend fun existsActiveByRoutine(routineId: Long, type: String): Boolean
-
-    @Query(
-        """
         UPDATE alert
         SET is_active = 0, resolved_at = :resolvedAt
         WHERE exercise_id = :exerciseId AND type = :type AND is_active = 1
@@ -55,15 +45,6 @@ interface AlertDao {
 
     @Query("SELECT * FROM alert WHERE is_active = 1 ORDER BY level ASC, created_at DESC")
     fun getActiveAlerts(): Flow<List<AlertEntity>>
-
-    @Query(
-        """
-        SELECT * FROM alert
-        WHERE type = :type AND is_active = 1
-        ORDER BY created_at DESC
-        """,
-    )
-    suspend fun getActiveAlertsByType(type: String): List<AlertEntity>
 
     @Query(
         """

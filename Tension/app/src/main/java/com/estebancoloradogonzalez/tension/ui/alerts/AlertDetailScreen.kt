@@ -45,7 +45,6 @@ import com.estebancoloradogonzalez.tension.ui.components.AlertLevelIndicator
 fun AlertDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToExerciseHistory: (Long) -> Unit,
-    onNavigateToDeloadManagement: () -> Unit,
     onNavigateToTrainingPlan: () -> Unit,
     viewModel: AlertDetailViewModel = hiltViewModel(),
 ) {
@@ -86,7 +85,6 @@ fun AlertDetailScreen(
                 AlertDetailContent(
                     detail = state.detail,
                     onNavigateToExerciseHistory = onNavigateToExerciseHistory,
-                    onNavigateToDeloadManagement = onNavigateToDeloadManagement,
                     onNavigateToTrainingPlan = onNavigateToTrainingPlan,
                     modifier = Modifier.padding(innerPadding),
                 )
@@ -99,7 +97,6 @@ fun AlertDetailScreen(
 private fun AlertDetailContent(
     detail: AlertDetail,
     onNavigateToExerciseHistory: (Long) -> Unit,
-    onNavigateToDeloadManagement: () -> Unit,
     onNavigateToTrainingPlan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -193,7 +190,6 @@ private fun AlertDetailContent(
             SuggestedActionCard(
                 action = detail.suggestedAction,
                 onNavigateToExerciseHistory = onNavigateToExerciseHistory,
-                onNavigateToDeloadManagement = onNavigateToDeloadManagement,
                 onNavigateToTrainingPlan = onNavigateToTrainingPlan,
             )
         }
@@ -285,31 +281,10 @@ private fun TriggerDataContent(triggerData: AlertTriggerData) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            if (triggerData.isDeloadContextualized) {
-                Text(
-                    text = "Descarga planificada — caída esperada",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF1565C0),
-                )
-            }
         }
         is AlertTriggerData.InactivityTrigger -> {
             Text(
                 text = "Rutina ${triggerData.routineName}: ${triggerData.daysSinceLastSession} días sin sesión",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (triggerData.muscleGroups.isNotEmpty()) {
-                Text(
-                    text = "Grupos afectados: ${triggerData.muscleGroups.joinToString(", ")}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-        is AlertTriggerData.DeloadTrigger -> {
-            Text(
-                text = "Rutina ${triggerData.routineName} requiere descarga",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )

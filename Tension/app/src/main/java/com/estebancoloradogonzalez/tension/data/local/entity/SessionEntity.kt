@@ -20,7 +20,6 @@ import androidx.room.PrimaryKey
         Index(value = ["date"]),
         Index(value = ["routine_version_id"]),
         Index(value = ["status"]),
-        Index(value = ["deload_id"]),
     ],
 )
 data class SessionEntity(
@@ -30,9 +29,6 @@ data class SessionEntity(
 
     @ColumnInfo(name = "routine_version_id")
     val routineVersionId: Long,
-
-    @ColumnInfo(name = "deload_id")
-    val deloadId: Long? = null,
 
     @ColumnInfo(name = "date")
     val date: String,

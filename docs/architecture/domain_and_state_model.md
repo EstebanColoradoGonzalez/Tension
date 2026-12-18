@@ -2,7 +2,7 @@
 
 > Este documento define la arquitectura estructural de la memoria del sistema y el ciclo de vida de sus entidades. Actúa simultáneamente como Modelo Entidad-Relación, Diccionario de Datos y Máquina de Estados. Se utiliza una sintaxis declarativa (pseudo-código estilo Prisma/TypeScript) para definir las estructuras, utilizando los comentarios inline como el diccionario de datos.
 >
-> **Versión de esquema:** 27 (migraciones registradas: v1 → v2 → … → v18 → v19). **Ni v20, ni v21, ni v22, ni v23, ni v24, ni v25 tienen migración**: v20 (HU-39) retira `exercise.equipment_type_id`, introduce `exercise_equipment` y añade `exercise_set.equipment_type_id`; v21 (HU-40) reclave `exercise_progression` por el par `(exercise_id, equipment_type_id)` e introduce `session_exercise_progression`; v22 (HU-41) añade `muscle_zone.sort_order`, `exercise_muscle_zone.is_primary` y `plan_assignment.suggested_equipment_type_id`; v23 (HU-42) introduce `exercise_one_rm`; v24 (HU-43) añade `session_exercise.is_extra`, `prescribed_sets` y `prescribed_reps`, e introduce `session_withdrawal`; v25 (HU-46) añade `exercise.movement_category` y `routine.movement_category` —`NOT NULL` y sin default—, el conteo hacia la subida en `exercise_progression` (`top_range_streak`, `top_range_weight_kg`, `last_range_reading`) y en `session_exercise_progression` (`range_reading`, `top_range_streak`), y sube a 10 el default de `profile.plateau_base_threshold`; v26 (HU-48) retira `profile.experience_level`; v27 (HU-49) añade `exercise.body_weight_percent` (default 0) y `exercise_one_rm.achieved_on` (`NOT NULL`, sin default). La excepción documentada a RNF19 (ADR-019) resuelve estos cambios sobre instalación fresca. Una base anterior no puede abrir el build vigente — el reinicio lo realiza el ejecutante desinstalando y reinstalando, no la aplicación, y el historial anterior se pierde como consecuencia aceptada.
+> **Versión de esquema:** 28 (migraciones registradas: v1 → v2 → … → v18 → v19). **Ni v20, ni v21, ni v22, ni v23, ni v24, ni v25 tienen migración**: v20 (HU-39) retira `exercise.equipment_type_id`, introduce `exercise_equipment` y añade `exercise_set.equipment_type_id`; v21 (HU-40) reclave `exercise_progression` por el par `(exercise_id, equipment_type_id)` e introduce `session_exercise_progression`; v22 (HU-41) añade `muscle_zone.sort_order`, `exercise_muscle_zone.is_primary` y `plan_assignment.suggested_equipment_type_id`; v23 (HU-42) introduce `exercise_one_rm`; v24 (HU-43) añade `session_exercise.is_extra`, `prescribed_sets` y `prescribed_reps`, e introduce `session_withdrawal`; v25 (HU-46) añade `exercise.movement_category` y `routine.movement_category` —`NOT NULL` y sin default—, el conteo hacia la subida en `exercise_progression` (`top_range_streak`, `top_range_weight_kg`, `last_range_reading`) y en `session_exercise_progression` (`range_reading`, `top_range_streak`), y sube a 10 el default de `profile.plateau_base_threshold`; v26 (HU-48) retira `profile.experience_level`; v27 (HU-49) añade `exercise.body_weight_percent` (default 0) y `exercise_one_rm.achieved_on` (`NOT NULL`, sin default); v28 (HU-51) retira las tablas `deload` y `deload_frozen_version` y la columna `session.deload_id`, sin migración. La excepción documentada a RNF19 (ADR-019) resuelve estos cambios sobre instalación fresca. Una base anterior no puede abrir el build vigente — el reinicio lo realiza el ejecutante desinstalando y reinstalando, no la aplicación, y el historial anterior se pierde como consecuencia aceptada.
 >
 > El código declara la frontera en `Migrations.LAST_MIGRATED_VERSION` (**19**): por debajo de ella la cadena de migraciones es continua y sin huecos, y el salto de ahí a la versión del esquema es la excepción de ADR-019, que sube historia por historia de forma deliberada. Las migraciones `16→17`, `17→18` y `18→19`, ausentes durante tres versiones, se repusieron después de dejar la aplicación incapaz de abrir cualquier base existente.
 
@@ -219,7 +219,6 @@ model weight_record {
 model session {
   id                  INTEGER  @id @autoincrement                      // PK. Identificador único.
   routine_version_id  INTEGER  @fk(routine_version.id) @notNull       // FK → routine_version. ON DELETE RESTRICT. Rutina y versión ejecutada. Determinada por la rotación al iniciar.
-  deload_id           INTEGER  @fk(deload.id) @optional               // FK → deload. NULL si no es sesión de descarga. NOT NULL si pertenece a un ciclo de descarga activo. ON DELETE RESTRICT.
   date                TEXT     @notNull                                // Fecha de la sesión ISO 8601 ("YYYY-MM-DD").
   status              TEXT     @notNull @default("IN_PROGRESS")        // Estado del ciclo de vida. Ver Enum SessionStatus.
   // El tonelaje total no se almacena — se calcula: SUM(exercise_set.weight_kg * exercise_set.reps).
@@ -326,15 +325,15 @@ model exercise_set {
 // efectivas distintas para el mismo esfuerzo, y compararlas
 // entre sí lee un cambio de implemento como una regresión.
 // Ciclo de vida: NO_HISTORY → IN_PROGRESSION ⇄ IN_PLATEAU
-// → IN_DELOAD → IN_PROGRESSION (o MASTERED para isométricos).
+// (o MASTERED para isométricos).
 // ==========================================
 model exercise_progression {
   exercise_id                  INTEGER  @fk(exercise.id)                              // PK compuesta y FK → exercise. ON DELETE RESTRICT.
   equipment_type_id            INTEGER  @fk(equipment_type.id)                        // PK compuesta y FK → equipment_type. ON DELETE RESTRICT. Sin default: el esquema cambia por instalación fresca (ADR-019) y un default permitiría un estado de progresión sin el implemento que lo identifica. Índice propio: no encabeza la PK.
   status                       TEXT     @notNull @default("NO_HISTORY")               // Estado actual del ciclo de vida DEL PAR. Ver Enum ExerciseProgressionStatus.
-  prescribed_load_kg           REAL     @optional @check(">= 0")                      // Carga objetivo del PAR para la próxima sesión en Kg. Desde HU-46 la calcula la progresión por rango 8–12 (HypertrophyRangeRule): con 4 o más sesiones consecutivas en el tope y el mismo peso de referencia, peso de referencia + incremento (+2.5 / +5); con cualquier otra señal, el peso de referencia. NULL para pares sin carga externa e isométricos. Post-descarga: 90% de la carga pre-descarga del par.
+  prescribed_load_kg           REAL     @optional @check(">= 0")                      // Carga objetivo del PAR para la próxima sesión en Kg. Desde HU-46 la calcula la progresión por rango 8–12 (HypertrophyRangeRule): con 4 o más sesiones consecutivas en el tope y el mismo peso de referencia, peso de referencia + incremento (+2.5 / +5); con cualquier otra señal, el peso de referencia. NULL para pares sin carga externa e isométricos.
   sessions_without_progression INTEGER  @notNull @default(0) @check(">= 0")           // Contador de sesiones consecutivas sin progresión DEL PAR. Se incrementa con MAINTENANCE o REGRESSION; se resetea a 0 con POSITIVE_PROGRESSION. Umbral de meseta: umbral efectivo = techo(profile.plateau_base_threshold × multiplicador de exercise.progression_difficulty) — la dificultad sigue siendo del EJERCICIO, porque es una propiedad del movimiento, y solo se compara contra el contador de cada par. Con la base por defecto (10, desde HU-46): 10 sesiones para dificultad LOW, 15 para MEDIUM y 20 para HIGH. El contador es agnóstico del umbral — acumula siempre y solo se compara al cierre — de modo que cambiar la dificultad reevalúa la condición sin descartar lo acumulado. Umbrales de acción escalonada: 4 y 6.
-  top_range_streak             INTEGER  @notNull @default(0) @check(">= 0")           // HU-46. Sesiones consecutivas del PAR en el tope del rango (mayoría estricta de series con 12 o más) CON EL MISMO PESO DE REFERENCIA. A las 4 se propone subir (CA-46.03). Vuelve a 0 con una sesión dentro o por debajo del rango y a 1 en el tope con otro peso (CA-46.17). Una sesión sin series del par no lo toca; la descarga lo congela (CA-46.18). Persistido, no derivado: el historial no dice por sí solo esas excepciones.
+  top_range_streak             INTEGER  @notNull @default(0) @check(">= 0")           // HU-46. Sesiones consecutivas del PAR en el tope del rango (mayoría estricta de series con 12 o más) CON EL MISMO PESO DE REFERENCIA. A las 4 se propone subir (CA-46.03). Vuelve a 0 con una sesión dentro o por debajo del rango y a 1 en el tope con otro peso (CA-46.17). Una sesión sin series del par no lo toca. Persistido, no derivado: el historial no dice por sí solo esas excepciones.
   top_range_weight_kg          REAL     @optional                                     // HU-46. Peso de referencia que sostiene la racha: el MAYOR de las series del par en la sesión, nunca el promedio (CA-46.03). NULL sin racha.
   last_range_reading           TEXT     @optional @enum(RangeReading)                 // HU-46. Última lectura del par: TOP, WITHIN o BELOW. Es lo que la sesión siguiente muestra junto al peso propuesto («bajar peso», CA-46.02). NULL si el par nunca se leyó por el rango.
   // CONSTRAINT: PRIMARY KEY(exercise_id, equipment_type_id).
@@ -357,7 +356,7 @@ model session_exercise_progression {
   equipment_type_id         INTEGER  @fk(equipment_type.id)     // PK compuesta y FK → equipment_type. ON DELETE RESTRICT. Índice propio.
   progression_classification TEXT    @optional                  // Clasificación del par. NULL = sin historial de ese par, jamás una regresión. Ver Enum ProgressionClassification.
   prescribed_load_kg        REAL     @optional @check(">= 0")   // Carga que el motor prescribió a ese par EN ESE CIERRE. Se persiste en lugar de leerse en vivo para que el resumen sea un registro fiel y no un valor que sesiones posteriores ya movieron.
-  range_reading             TEXT     @optional @enum(RangeReading) // HU-46. Lectura de ese cierre contra el rango 8–12. NULL si la regla no aplicó (isométricos, descarga): el resumen conserva entonces la señal de siempre.
+  range_reading             TEXT     @optional @enum(RangeReading) // HU-46. Lectura de ese cierre contra el rango 8–12. NULL si la regla no aplicó (isométricos): el resumen conserva entonces la señal de siempre.
   top_range_streak          INTEGER  @optional                  // HU-46. Racha del par TRAS ese cierre: el «N de 4» del resumen.
   // CONSTRAINT: PRIMARY KEY(session_exercise_id, equipment_type_id).
 }
@@ -475,38 +474,6 @@ model exercise_one_rm {
 }
 
 // ==========================================
-// ENTIDAD: deload
-// PROPÓSITO: Ciclo de descarga (Deload).
-// Se activa cuando el motor detecta fatiga acumulada
-// y el ejecutante confirma. Dura 1 microciclo completo.
-// Parámetros fijos: carga al 60%, reinicio al 90%.
-// Solo puede existir una descarga ACTIVE a la vez.
-// ==========================================
-model deload {
-  id               INTEGER  @id @autoincrement     // PK. Identificador único.
-  status           TEXT     @notNull @default("ACTIVE")  // Estado del ciclo. Ver Enum DeloadStatus.
-  activation_date  TEXT     @notNull               // Fecha de activación ISO 8601. Inmutable.
-  completion_date  TEXT     @optional              // Fecha de finalización ISO 8601. NULL mientras está ACTIVE.
-  // El número de sesiones completadas de la descarga no se almacena:
-  // se calcula como COUNT(*) FROM session WHERE deload_id = ? AND status IN ('COMPLETED','INCOMPLETE').
-  // La carga habitual pre-descarga no se almacena: se deriva del último exercise_set por ejercicio antes de activation_date.
-}
-
-// ==========================================
-// ENTIDAD: deload_frozen_version
-// PROPÓSITO: Versiones de cada rutina congeladas al
-// momento de activar una descarga. Las versiones no
-// rotan durante el ciclo de descarga. Se restauran
-// al finalizar.
-// ==========================================
-model deload_frozen_version {
-  deload_id              INTEGER  @fk(deload.id) @notNull    // FK → deload. ON DELETE CASCADE. Parte de PK compuesta.
-  routine_id             INTEGER  @fk(routine.id) @notNull   // FK → routine. ON DELETE RESTRICT. Parte de PK compuesta.
-  frozen_version_number  INTEGER  @notNull @check(">= 1")    // Versión congelada al momento de activar la descarga. Se restaura en routine_current_version al finalizar.
-  // PK COMPUESTA: (deload_id, routine_id).
-}
-
-// ==========================================
 // ENTIDAD: alert
 // PROPÓSITO: Alertas generadas por el motor de reglas.
 // Informativas y no bloqueantes. Se generan al cierre
@@ -519,7 +486,7 @@ model alert {
   type         TEXT     @notNull                   // Tipo de alerta. Ver Enum AlertType.
   level        TEXT     @notNull                   // Nivel de severidad. Ver Enum AlertLevel.
   exercise_id  INTEGER  @fk(exercise.id) @optional // FK → exercise. Poblado para tipos PLATEAU y LOW_PROGRESSION_RATE. NULL en otros tipos. ON DELETE RESTRICT.
-  routine_id   INTEGER  @fk(routine.id) @optional  // FK → routine. Poblado para tipos RIR_OUT_OF_RANGE, ROUTINE_INACTIVITY, ROUTINE_REQUIRES_DELOAD. NULL en otros tipos. ON DELETE CASCADE.
+  routine_id   INTEGER  @fk(routine.id) @optional  // FK → routine. Poblado para tipos RIR_OUT_OF_RANGE, ROUTINE_INACTIVITY. NULL en otros tipos. ON DELETE CASCADE.
   muscle_group TEXT     @optional                  // Grupo muscular afectado. Poblado solo para tipo TONNAGE_DROP. Valores: los 14 grupos definidos en muscle_zone.muscle_group.
   message      TEXT     @notNull                   // Frase en lenguaje natural compuesta en el momento de la emisión (HU-33): dice qué se detectó y sobre qué elemento, sin identificadores ni terminología del motor. Ej.: "Elevación Lateral lleva 10 sesiones sin subir carga", "No has entrenado Pull desde hace 16 días". La explicación ampliada y la acción sugerida no se persisten: se recomponen en lectura.
   is_active    INTEGER  @notNull @default(1)       // Booleano. 1 = alerta vigente; 0 = resuelta automáticamente. Las resueltas se conservan como histórico.
@@ -547,7 +514,6 @@ model alert {
 | `routine_version` | `1 : N` | `plan_assignment` | "Prescribe ejercicios" | CASCADE: si se elimina una versión, sus asignaciones se eliminan. |
 | `exercise` | `1 : N` | `plan_assignment` | "Es asignado en versiones" | RESTRICT: un ejercicio no se puede eliminar si está asignado al plan. |
 | `routine_version` | `1 : N` | `session` | "Es ejecutada en sesiones" | RESTRICT: una rutina-versión no se puede eliminar si tiene sesiones asociadas. |
-| `deload` | `1 : N` | `session` | "Contiene sesiones de descarga" | RESTRICT: un ciclo de descarga no se puede eliminar si tiene sesiones asociadas. |
 | `session` | `1 : N` | `session_exercise` | "Contiene ejercicios" | CASCADE: si se elimina una sesión, sus ejercicios-en-sesión se eliminan. |
 | `exercise` | `1 : N` | `session_exercise (exercise_id)` | "Es ejecutado en sesiones" | RESTRICT: un ejercicio no se puede eliminar si tiene registros en sesiones. |
 | `session_exercise` | `1 : N` | `exercise_set` | "Registra series" | CASCADE: si se elimina un ejercicio-en-sesión, sus series se eliminan. |
@@ -555,8 +521,6 @@ model alert {
 | `equipment_type` | `1 : N` | `exercise_progression` | "Segmenta el estado de progresión" | RESTRICT: un tipo de equipamiento no se puede eliminar si algún par lo referencia. |
 | `session_exercise` | `1 : N` | `session_exercise_progression` | "Clasifica por implemento" | CASCADE: si se elimina un ejercicio-en-sesión, sus clasificaciones por par se eliminan, igual que sus series. |
 | `equipment_type` | `1 : N` | `session_exercise_progression` | "Segmenta la clasificación de la sesión" | RESTRICT: un tipo de equipamiento no se puede eliminar si alguna clasificación lo referencia. |
-| `deload` | `1 : N` | `deload_frozen_version` | "Congela versiones de rutinas" | CASCADE: si se elimina un ciclo de descarga, sus versiones congeladas se eliminan. |
-| `routine` | `1 : N` | `deload_frozen_version` | "Tiene versiones congeladas en descargas" | RESTRICT: una rutina no se puede eliminar si tiene versiones congeladas en un ciclo de descarga. |
 | `exercise` | `1 : N` | `alert (exercise_id)` | "Genera alertas de progresión" | RESTRICT: un ejercicio no se puede eliminar si tiene alertas asociadas. |
 | `routine` | `1 : N` | `alert (routine_id)` | "Genera alertas de rutina" | CASCADE: si se elimina una rutina, sus alertas se eliminan. |
 | `exercise` | `1 : N` | `exercise_one_rm` | "Acumula un récord por implemento" | RESTRICT: un ejercicio no se puede eliminar si tiene algún 1RM registrado. |
@@ -597,13 +561,7 @@ enum ExerciseProgressionStatus {
   NO_HISTORY    // Estado inicial. El ejercicio se ha ejecutado 0 o 1 vez. Sin base de comparación suficiente.
   IN_PROGRESSION // El ejercicio muestra progresión positiva entre sesiones consecutivas. Estado saludable.
   IN_PLATEAU    // El contador de sesiones consecutivas sin progresión positiva alcanzó el umbral efectivo del ejercicio. El motor ha emitido alerta y recomienda acciones correctivas escalonadas.
-  IN_DELOAD     // El ejercicio está en un microciclo de descarga planificada. No se espera progresión. Carga al 60%.
   MASTERED      // Estado terminal exclusivo para ejercicios isométricos. Todas las series prescritas alcanzaron ≥ 45 segundos. El ejercicio ya no ofrece estímulo progresivo suficiente en su variante actual.
-}
-
-enum DeloadStatus {
-  ACTIVE     // Ciclo de descarga en curso. Solo puede existir uno a la vez. Las versiones están congeladas.
-  COMPLETED  // Ciclo finalizado. Las cargas han sido reiniciadas al 90% de la carga pre-descarga.
 }
 
 enum WeekDay {
@@ -658,12 +616,11 @@ enum AlertType {
   LOW_ADHERENCE             // Adherencia semanal < 60%. Sin entidad específica — alerta global.
   TONNAGE_DROP              // Tonelaje del grupo muscular cayó > 10% (MEDIUM_ALERT) o > 20% (CRISIS) respecto al microciclo anterior. Entidad: muscle_group.
   ROUTINE_INACTIVITY        // Sin ejecutar una rutina > 10 días (MEDIUM_ALERT) o > 14 días (CRISIS). Entidad: routine_id.
-  ROUTINE_REQUIRES_DELOAD   // ≥ 50% de los ejercicios de la rutina en Meseta o Regresión simultánea. Recomienda activar descarga. Entidad: routine_id.
 }
 
 enum AlertLevel {
   CRISIS       // Condición crítica que requiere acción inmediata. Ej: tasa de progresión < 20%, inactividad > 14 días.
-  HIGH_ALERT   // Condición grave que requiere atención pronta. Ej: meseta activa, rutina requiere descarga.
+  HIGH_ALERT   // Condición grave que requiere atención pronta. Ej: meseta activa.
   MEDIUM_ALERT // Condición informativa que merece seguimiento. Ej: tasa de progresión < 40%, inactividad > 10 días.
 }
 
@@ -741,18 +698,7 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
 | `IN_PROGRESSION` | Se cierra sesión con clasificación `MAINTENANCE` o `REGRESSION` | `IN_PROGRESSION` o `IN_PLATEAU` | `sessions_without_progression` **del par** se incrementa. Si alcanza el umbral efectivo del ejercicio → el par transita a `IN_PLATEAU`. El umbral efectivo se compone en cada evaluación, de modo que cambiar la dificultad del ejercicio o el umbral base reevalúa la condición sin reiniciar el contador ni recalcular estados ya asignados. **El ejercicio no se declara en meseta —ni se emite la alerta `PLATEAU`— hasta que todos sus pares alcanzan el umbral.** |
 | `IN_PLATEAU` | Se cierra sesión con clasificación `POSITIVE_PROGRESSION` | `IN_PROGRESSION` | `sessions_without_progression` se resetea a 0. La meseta se resuelve. |
 | `IN_PLATEAU` | Se cierra sesión con clasificación `MAINTENANCE` o `REGRESSION` | `IN_PLATEAU` | `sessions_without_progression` continúa acumulando. Se emiten acciones correctivas escalonadas (umbral 4, umbral 6). |
-| `IN_PROGRESSION` / `IN_PLATEAU` | El ejecutante activa un ciclo de descarga | `IN_DELOAD` | `deload.status = 'ACTIVE'`. Transiciona **cada par** del ejercicio. La carga prescrita de cada par pasa al 60% de la suya. |
-| `IN_DELOAD` | El ciclo de descarga se completa | `IN_PROGRESSION` | `deload.status = 'COMPLETED'`. La carga prescrita **de cada par** se reinicia al 90% de su propia carga pre-descarga. Un par sin historial anterior a la descarga no recibe carga: no hay nada que reducir. |
 | `IN_EXECUTION` (isométrico) | Se cierra sesión con todas las series ≥ 45 segundos | `MASTERED` | Solo para ejercicios con `is_isometric = 1`. Estado terminal: el ejercicio no ofrece más estímulo progresivo en su variante actual. |
-
-### 5.4. Ciclo de Vida de: `deload`
-
-- **Estado Inicial (Nacimiento):** `ACTIVE` — se crea al confirmar la activación de la descarga.
-- **Estado Final (Terminación):** `COMPLETED` — al completar una pasada por todas las rutinas del plan.
-
-| **Estado Origen** | **Evento / Trigger** | **Estado Destino** | **Condiciones / Validaciones Previas** |
-| --- | --- | --- | --- |
-| `ACTIVE` | Se cierran sesiones de todas las rutinas del plan | `COMPLETED` | `COUNT(session WHERE deload_id = ?) = N (total de rutinas)`. Las versiones descongeladas se restauran en `routine_current_version`. Las cargas de cada ejercicio se reinician al 90%. |
 
 ---
 

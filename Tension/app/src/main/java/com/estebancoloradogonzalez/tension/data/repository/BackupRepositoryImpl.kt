@@ -89,6 +89,12 @@ class BackupRepositoryImpl @Inject constructor(
          * which is `NOT NULL` and which the relative strength needs. Accepting it would mean
          * inventing both. The story leaves earlier backups out of scope (fresh install, ADR-019).
          * The two columns travel on their own: the mechanism dumps columns by cursor.
+         *
+         * HU-51 does **not** bump the format either: it only removes data. The `deload` and
+         * `deload_frozen_version` tables leave the order, so they are neither exported nor
+         * restored, and `session.deload_id` leaves the dump by cursor (CA-51.10). An earlier 19
+         * still validates — validation only requires the tables of the order — and its extra
+         * keys are ignored. Restoring backups from before the story is out of scope (RN-7).
          */
         private val ACCEPTED_SCHEMA_VERSIONS = setOf(SCHEMA_VERSION)
 
@@ -119,7 +125,6 @@ class BackupRepositoryImpl @Inject constructor(
             "day_skip",
             "muscle_zone",
             "equipment_type",
-            "deload",
             "exercise",
             "exercise_muscle_zone",
             // Los implementos admitidos del ejercicio. Lleva FK a exercise y a
@@ -130,7 +135,6 @@ class BackupRepositoryImpl @Inject constructor(
             "exercise_one_rm",
             "routine_version",
             "routine_current_version",
-            "deload_frozen_version",
             "plan_assignment",
             "session",
             "session_exercise",
@@ -316,11 +320,12 @@ class BackupRepositoryImpl @Inject constructor(
                 val rows = dataJson.optJSONArray(table) ?: JSONArray()
                 // A backup file carries the columns of the schema that produced it. Keys
                 // that no longer exist are dropped instead of handed to insert(), which
-                // would fail the whole restore with "no column named ...". Two such keys
+                // would fail the whole restore with "no column named ...". Three such keys
                 // exist today: session_exercise.original_exercise_id, retired in v16 (HU-34),
-                // whose value was always NULL, and profile.experience_level, retired in
-                // schema 26 (HU-48), which nothing ever read. Dropping it is why a format 18
-                // file still restores whole and the backup format did not have to change.
+                // whose value was always NULL; profile.experience_level, retired in schema 26
+                // (HU-48), which nothing ever read; and session.deload_id, retired in schema
+                // 28 (HU-51) together with the deload. Dropping them is why the backup format
+                // did not have to change.
                 val columns = columnsOf(db, table)
                 for (i in 0 until rows.length()) {
                     val row = rows.getJSONObject(i)

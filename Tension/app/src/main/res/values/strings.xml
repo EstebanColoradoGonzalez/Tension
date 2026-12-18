@@ -254,7 +254,6 @@
     <string name="exercise_history_view_technique">Ver técnica de ejecución \u2192</string>
     <string name="exercise_history_status_in_progression">En Progresión</string>
     <string name="exercise_history_status_in_plateau">En Meseta</string>
-    <string name="exercise_history_status_in_deload">En Descarga</string>
     <string name="exercise_history_status_no_history">Sin Historial</string>
 
     <!-- Training Plan D3 -->
@@ -294,48 +293,8 @@
     <string name="coming_soon">Próximamente</string>
     <string name="logo_content_description">Logo de Tension</string>
 
-    <!-- Deload B1 Card -->
-    <string name="home_deload_active">Descarga activa</string>
-    <string name="home_deload_required">%1$s requiere descarga</string>
-    <string name="home_deload_progress">Sesión %1$d de %2$d</string>
-    <string name="home_deload_manage">Ver gestión de descarga \u2192</string>
-
-    <!-- Deload Management I1 -->
-    <string name="deload_title">Gestión de Descarga</string>
-    <string name="deload_no_active">No hay descarga activa</string>
-    <string name="deload_required_title">%1$s requiere descarga</string>
-    <string name="deload_required_detail">\u2265 50% de los ejercicios están en meseta o regresión</string>
-    <string name="deload_protocol_title">Al activar la descarga:</string>
-    <string name="deload_protocol_load">\u00B7 Carga al 60%</string>
-    <string name="deload_protocol_sets">\u00B7 4 series</string>
-    <string name="deload_protocol_reps">\u00B7 8 repeticiones</string>
-    <string name="deload_protocol_rir">\u00B7 RIR 2</string>
-    <string name="deload_protocol_duration">\u00B7 Duración 1 microciclo</string>
-    <string name="deload_protocol_versions">\u00B7 Versiones congeladas</string>
-    <string name="deload_protocol_bodyweight">\u00B7 Peso corporal: 8 reps, RIR 2 (sin ajuste
-        de carga)</string>
-    <string name="deload_protocol_isometric">\u00B7 Isométricos: 30 seg, RIR 2</string>
-    <string name="deload_protocol_reset">\u00B7 Al finalizar: reinicio al 90% de carga pre-descarga</string>
-    <string name="deload_activate">Activar Descarga</string>
-    <string name="deload_active_title">Descarga activa</string>
-    <string name="deload_progress_format">Progreso: %1$d/%2$d sesiones</string>
-    <string name="deload_remaining_format">Sesiones restantes: %1$d</string>
-    <string name="deload_params_load">Carga: 60%</string>
-    <string name="deload_params_sets">Series: 4</string>
-    <string name="deload_params_reps">Reps: 8</string>
-    <string name="deload_params_rir">RIR objetivo: 2</string>
-    <string name="deload_frozen_version_item">%1$s \u2011 Versión %2$d</string>
-    <string name="deload_completed_title">Descarga completada</string>
-    <string name="deload_reset_loads_title">Cargas de reinicio (90% pre-descarga):</string>
-    <string name="deload_reset_pair_format">%1$s · %2$s: %3$.1f Kg</string>
     <string name="alert_detail_stalled_equipment_title">Implementos estancados</string>
     <string name="alert_detail_stalled_equipment_format">· %1$s — %2$d sesiones</string>
-    <string name="deload_versions_resume">Las versiones retoman su avance normal.</string>
-    <string name="deload_not_needed">No hay descarga pendiente</string>
-    <string name="deload_go_back">Volver al inicio</string>
-
-    <!-- Active Session Deload Badge -->
-    <string name="session_deload_badge">Descarga \u00B7 Sesión %1$s</string>
 
     <!-- Analytics shared presentation (G1, G2, G3) -->
     <string name="metric_unit_kg">kg</string>
@@ -469,7 +428,6 @@
     <string name="alert_detail_suggested_action_title">Qué puedes hacer</string>
     <string name="alert_action_go_to_exercise">Ver ejercicio \u2192</string>
     <string name="alert_action_go_to_plan">Ir al plan \u2192</string>
-    <string name="alert_action_manage_deload">Gestionar descarga \u2192</string>
 
     <!-- Alert Types -->
     <string name="alert_type_plateau">Llevas tiempo sin avanzar</string>
@@ -478,7 +436,6 @@
     <string name="alert_type_low_adherence">Estás entrenando poco</string>
     <string name="alert_type_tonnage_drop">Tu volumen bajó</string>
     <string name="alert_type_routine_inactivity">Módulo sin entrenar</string>
-    <string name="alert_type_routine_requires_deload">Toca bajar el ritmo</string>
 
     <!-- Settings J1 — Datos -->
     <string name="settings_section_data">Datos</string>
@@ -532,7 +489,6 @@
     <!-- Session Preview -->
     <string name="preview_title_format">%1$s — V%2$d</string>
     <string name="preview_start_session">Iniciar Sesión</string>
-    <string name="preview_deload_banner">Modo Descarga — %1$d sesiones restantes</string>
 
     <!-- Isometric Chronometer -->
     <string name="chronometer_start">Iniciar</string>

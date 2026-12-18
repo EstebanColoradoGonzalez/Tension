@@ -305,11 +305,6 @@ private fun ProgressionStatusBadge(
             Color(0xFFFFF8E1),
             Color(0xFF4A3800),
         )
-        "IN_DELOAD" -> Triple(
-            stringResource(R.string.exercise_history_status_in_deload),
-            Color(0xFFE3F2FD),
-            Color(0xFF1A2733),
-        )
         else -> Triple(
             stringResource(R.string.exercise_history_status_no_history),
             MaterialTheme.colorScheme.surfaceVariant,
@@ -394,21 +389,13 @@ private fun ExerciseHistoryEntryRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Start,
             ) {
-                if (entry.isDeload) {
-                    Text(
-                        text = "Descarga",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                } else {
-                    ProgressionIndicator(classification = entry.classification)
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = classificationLabel(entry.classification),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                ProgressionIndicator(classification = entry.classification)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = classificationLabel(entry.classification),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
     )

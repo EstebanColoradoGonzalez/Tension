@@ -3,9 +3,7 @@ package com.estebancoloradogonzalez.tension.ui.preview
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.estebancoloradogonzalez.tension.domain.model.DeloadState
 import com.estebancoloradogonzalez.tension.domain.model.TodaySession
-import com.estebancoloradogonzalez.tension.domain.usecase.deload.GetDeloadStateUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.ClearTemporaryRoutineUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetActiveSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetReassignableRoutinesUseCase
@@ -46,7 +44,6 @@ import javax.inject.Inject
 class SessionPreviewViewModel @Inject constructor(
     private val getSessionPreviewUseCase: GetSessionPreviewUseCase,
     private val startSessionUseCase: StartSessionUseCase,
-    private val getDeloadStateUseCase: GetDeloadStateUseCase,
     private val getTodaySessionUseCase: GetTodaySessionUseCase,
     private val getActiveSessionUseCase: GetActiveSessionUseCase,
     private val getReassignableRoutinesUseCase: GetReassignableRoutinesUseCase,
@@ -108,14 +105,6 @@ class SessionPreviewViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeExercises() {
         viewModelScope.launch {
-            val deloadState = getDeloadStateUseCase()
-            val isDeload = deloadState is DeloadState.DeloadActive
-            val deloadSessionsRemaining = if (deloadState is DeloadState.DeloadActive) {
-                deloadState.totalSessions - deloadState.progress
-            } else {
-                0
-            }
-
             currentRoutineVersionIds()
                 .flatMapLatest { routineVersionId ->
                     if (routineVersionId == 0L) {
@@ -128,15 +117,11 @@ class SessionPreviewViewModel @Inject constructor(
                     _uiState.update { current ->
                         current.copy(
                             isLoading = false,
-                            isDeloadActive = isDeload,
-                            deloadSessionsRemaining = deloadSessionsRemaining,
                             exercises = exercises.map { exercise ->
                                 val loadText = LoadDisplayMapper.mapLoadDisplay(
-                                    isDeload = isDeload,
                                     isIsometric = exercise.isIsometric,
                                     isBodyweight = exercise.isBodyweight,
                                     prescribedLoadKg = exercise.prescribedLoadKg,
-                                    muscleGroup = exercise.muscleGroup,
                                 )
                                 val (repsText, isSpecial) = RepsDisplayMapper.mapRepsToDisplay(
                                     exercise.reps,

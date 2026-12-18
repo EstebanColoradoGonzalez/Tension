@@ -26,9 +26,6 @@ class CreateRoutineUseCase @Inject constructor(
         require(!hasActive) {
             "No se puede crear una rutina mientras hay una sesión activa"
         }
-        require(!sessionRepository.hasActiveDeload()) {
-            "No se puede crear una rutina durante una descarga activa"
-        }
         routineRepository.createRoutine(trimmed, movementCategory)
     }
 

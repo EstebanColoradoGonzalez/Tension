@@ -13,7 +13,7 @@ import java.time.temporal.TemporalAdjusters
  *
  * **It is not part of the decision engine.** Like [OneRmRule], it lives in this package
  * because it is pure and testable on the JVM. Load prescription, signals, plateau,
- * regression, fatigue, deload and alerts never invoke it (Rule 9).
+ * regression and alerts never invoke it (Rule 9).
  */
 object BodyWeightRule {
 

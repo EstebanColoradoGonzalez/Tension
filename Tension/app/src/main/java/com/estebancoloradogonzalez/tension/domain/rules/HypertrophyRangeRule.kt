@@ -88,8 +88,8 @@ sealed interface SetRangeNotice {
  * admits «Peso Añadido» (CA-46.15). It is decided by the load and not by the implement name
  * because the strict pull-up (`Barra Fija`) and the assisted machine carry no load either.
  *
- * Isometric exercises and deload sessions are **not** passed to this rule: the caller
- * excludes them (CA-46.16, CA-46.18), and the streak stays frozen because nothing writes it.
+ * Isometric exercises are **not** passed to this rule: the caller excludes them (CA-46.16),
+ * and the streak stays frozen because nothing writes it.
  */
 object HypertrophyRangeRule {
 

@@ -26,8 +26,7 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
  * single bad week is not an adherence problem. Crisis from [ADHERENCE_CRISIS_WEEKS] weeks.
  *
  * ### Tonnage drop
- * Over [TONNAGE_MICROCYCLES] consecutive microcycles. A planned deload is a controlled
- * drop, not a regression, so it never raises this family.
+ * Over [TONNAGE_MICROCYCLES] consecutive microcycles.
  *
  * ### Module inactivity
  * Natural days since the module's last session, [INACTIVITY_ALERT_DAYS] to alert and
@@ -115,12 +114,8 @@ object AlertThresholdRule {
     fun isTonnageCrisis(dropPercentage: Double): Boolean =
         dropPercentage > TONNAGE_CRISIS_THRESHOLD
 
-    /**
-     * Severity of the tonnage family. A planned deload never raises it: the drop is
-     * intended, and reporting it would contradict the protocol the executant activated.
-     */
-    fun tonnageLevel(dropPercentage: Double, isDeloadSession: Boolean): String? {
-        if (isDeloadSession) return null
+    /** Severity of the tonnage family. */
+    fun tonnageLevel(dropPercentage: Double): String? {
         return when {
             isTonnageCrisis(dropPercentage) -> LEVEL_CRISIS
             isTonnageAlert(dropPercentage) -> LEVEL_MEDIUM_ALERT

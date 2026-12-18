@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * **The dependency is strictly one-way:** the 1RM is derived from the set history and nothing
  * in the system reads it back. No component of the decision engine — load prescription,
- * Double Threshold, plateau, regression, fatigue, deload protocol, cyclic rotation —
+ * Double Threshold, plateau, regression, cyclic rotation —
  * consults this contract, the 1RM raises no alerts and alters no KPI.
  *
  * It is a **read-only** contract on purpose. The record is written from the transaction that

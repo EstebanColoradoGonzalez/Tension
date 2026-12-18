@@ -251,6 +251,60 @@ class BackupRepositoryImplTest {
         assertTrue(order.indexOf("exercise_equipment") > order.indexOf("equipment_type"))
     }
 
+    // ----- HU-51: the backup carries no deload data (CA-51.10, QA-13) -----
+
+    @Test
+    fun `given the backup order, when it is read, then no deload table is exported or restored`() {
+        // Given
+        val insertOrder = BackupRepositoryImpl.TABLE_ORDER_INSERT
+        val deleteOrder = BackupRepositoryImpl.TABLE_ORDER_DELETE
+
+        // When / Then
+        listOf("deload", "deload_frozen_version").forEach { table ->
+            assertFalse("$table is still exported", insertOrder.contains(table))
+            assertFalse("$table is still restored", deleteOrder.contains(table))
+        }
+    }
+
+    @Test
+    fun `given the backup order, when it is read, then everything else it carried is still there`() {
+        // Given — QA-13: sessions with their sets, routines with versions, week days, pair progression
+        val expected = listOf(
+            "session",
+            "session_exercise",
+            "exercise_set",
+            "routine",
+            "routine_version",
+            "routine_current_version",
+            "plan_assignment",
+            "week_day",
+            "exercise_progression",
+            "session_exercise_progression",
+            "rotation_state",
+            "alert",
+        )
+
+        // When / Then
+        expected.forEach { table ->
+            assertTrue("$table left the backup", BackupRepositoryImpl.TABLE_ORDER_INSERT.contains(table))
+        }
+    }
+
+    @Test
+    fun `given a session exported now, when it is dumped, then it carries no deload table`() = runTest {
+        // Given — the dump is by cursor: the schema 28 session has no deload_id (CA-51.10)
+        BackupRepositoryImpl.TABLE_ORDER_INSERT.forEach { table ->
+            every { db.query("SELECT * FROM $table") } returns createEmptyCursor()
+        }
+
+        // When
+        val data = JSONObject(repository.exportToJson()).getJSONObject("data")
+
+        // Then
+        assertFalse(data.has("deload"))
+        assertFalse(data.has("deload_frozen_version"))
+    }
+
     // ----- CA-40.09: la progresión de cada par viaja en el respaldo -----
 
     @Test

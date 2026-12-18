@@ -48,7 +48,7 @@
 - **[RF-19] Cierre de Sesión Incompleta:** El sistema debe permitir cerrar una sesión como "Incompleta" cuando el ejecutante no pueda finalizar todos los ejercicios, conservando todos los datos parciales registrados hasta ese momento.
 - **[RF-20] Cálculo de Tonelaje de Sesión:** El sistema debe calcular automáticamente el tonelaje de la sesión al cerrarla, sumando el producto de Peso × Repeticiones de todas las series registradas en la sesión.
 - **[RF-21] Actualización de Rotación al Cerrar:** El sistema debe actualizar la posición en la rotación cíclica de rutinas y la secuencia de versiones únicamente al cerrar una sesión (ya sea Completada o Incompleta), avanzando a la siguiente rutina y registrando la versión ejecutada.
-- **[RF-59] Resumen de Sesión al Cierre:** El sistema debe mostrar al ejecutante un resumen de la sesión al cerrarla, incluyendo: tonelaje total, cantidad de ejercicios completados, clasificación de progresión por ejercicio y señales de acción para la próxima sesión (subir carga, mantener o descargar).
+- **[RF-59] Resumen de Sesión al Cierre:** El sistema debe mostrar al ejecutante un resumen de la sesión al cerrarla, incluyendo: tonelaje total, cantidad de ejercicios completados, clasificación de progresión por ejercicio y señales de acción para la próxima sesión (subir carga o mantener).
 
 ### Módulo: Análisis de Progresión
 
@@ -59,24 +59,21 @@
 - **[RF-27] Prescripción de Mantenimiento de Carga:** El sistema debe prescribir la misma carga para la próxima sesión de un ejercicio que no cumplió la Regla de Doble Umbral, manteniendo el objetivo de progresar en repeticiones dentro del rango de 8 a 12.
 - **[RF-28] Cálculo de RIR Promedio:** El sistema debe calcular el RIR promedio de las series registradas de un ejercicio en cada sesión y almacenarlo como dato derivado para su uso en reglas de decisión y KPIs.
 - **[RF-29] Detección de Regresión:** El sistema debe detectar regresión en un ejercicio cuando, comparado con su última sesión, el peso es igual pero las repeticiones caen en ≥ 2 de las series prescritas, o el RIR promedio sube en ≥ 1.5 puntos con la misma carga y repeticiones similares.
-- **[RF-30] Detección de Fatiga Acumulada de Rutina:** El sistema debe detectar fatiga acumulada de una rutina cuando se identifica regresión simultánea en ≥ 50% de los ejercicios de una misma sesión.
+- **[RF-30] ~~Detección de Fatiga Acumulada de Rutina~~ — Retirado por HU-51.** La fatiga acumulada solo alimentaba la recomendación de descarga; sin descarga, el sistema no la evalúa.
 - **[RF-31] Progresión de Ejercicios de Peso Corporal:** Para ejercicios de peso corporal (Peso = 0 Kg), el sistema debe medir la progresión exclusivamente por el total de repeticiones logradas en las series registradas, sin aplicar la Regla de Doble Umbral de carga.
 - **[RF-32] Registro de Ejercicios Isométricos:** Para ejercicios isométricos (Plancha, Plancha Lateral), el sistema debe registrar la duración en segundos en lugar de repeticiones y medir la progresión por los segundos sostenidos dentro del rango prescrito de 30 a 45 segundos.
 - **[RF-33] Dominio de Ejercicio Isométrico:** El sistema debe marcar un ejercicio isométrico como "dominado" cuando todas las series prescritas alcancen ≥ 45 segundos, indicando al ejecutante que el ejercicio ya no ofrece estímulo progresivo suficiente.
-- **[RF-43] Almacenamiento del Estado de Progresión:** El sistema debe almacenar el estado de progresión de cada ejercicio a lo largo del tiempo: Sin Historial, En Progresión, En Meseta o En Descarga, actualizándolo automáticamente según los eventos de sesión y las reglas de negocio.
+- **[RF-43] Almacenamiento del Estado de Progresión:** El sistema debe almacenar el estado de progresión de cada ejercicio a lo largo del tiempo: Sin Historial, En Progresión o En Meseta, actualizándolo automáticamente según los eventos de sesión y las reglas de negocio.
 
 ### Módulo: Detección de Mesetas
 
 - **[RF-34] Detección de Meseta:** El sistema debe detectar que un ejercicio está en estado de "Meseta" cuando no se ha registrado progresión positiva (ni en carga ni en repeticiones) durante 3 sesiones consecutivas del mismo ejercicio.
 - **[RF-35] Alerta de Meseta con Análisis Causal:** El sistema debe emitir una alerta de meseta al ejecutante cuando un ejercicio entra en estado de Meseta, incluyendo un análisis causal basado en los datos: RIR consistentemente bajo (0) indica límite de carga, RIR alto (> 1.8) indica carga conservadora, y estancamiento grupal indica fatiga sistémica del grupo muscular.
 - **[RF-36] Acciones Correctivas Escalonadas:** El sistema debe recomendar acciones correctivas escalonadas ante una meseta: en la sesión 4 sin progreso, recomendar microincremento de carga o extensión de repeticiones; en la sesión 6 sin progreso, recomendar rotar a otra versión de la rutina.
-- **[RF-37] Detección de Necesidad de Descarga:** El sistema debe detectar que una rutina requiere descarga cuando ≥ 50% de sus ejercicios están simultáneamente en estado de Meseta o Regresión, o cuando se detecta fatiga acumulada de la rutina (RF-30).
-
-### Módulo: Protocolo de Descarga
-
-- **[RF-38] Activación del Modo Descarga:** El sistema debe permitir activar un modo de Descarga (Deload) que ajuste los parámetros de la prescripción de sesión: carga al 60% de la carga habitual, mantener series prescritas, repeticiones en el límite inferior del rango (8) y RIR objetivo de 2.
-- **[RF-39] Duración del Período de Descarga:** El sistema debe mantener la descarga activa durante 1 microciclo completo (todas las rutinas del plan), sin cambiar la versión de cada rutina durante el período de descarga.
-- **[RF-40] Carga de Reinicio Post-Descarga:** El sistema debe calcular automáticamente la carga de reinicio post-descarga al 90% de la última carga de trabajo pre-descarga para cada ejercicio, y utilizarla como carga objetivo para la primera sesión del nuevo mesociclo.
+- **[RF-37] ~~Detección de Necesidad de Descarga~~ — Retirado por HU-51.** El sistema no detecta ni recomienda descargas.
+- **[RF-38] ~~Activación del Modo Descarga~~ — Retirado por HU-51.** No existe un modo de descarga; ningún flujo reduce la carga automáticamente.
+- **[RF-39] ~~Duración del Período de Descarga~~ — Retirado por HU-51.** La rotación de versiones y el contador de microciclos avanzan siempre con la regla vigente.
+- **[RF-40] ~~Carga de Reinicio Post-Descarga~~ — Retirado por HU-51.** Ningún flujo calcula una carga como porcentaje de otra.
 
 ### Módulo: KPIs y Métricas
 
@@ -99,10 +96,10 @@
 ### Módulo: Sistema de Alertas
 
 - **[RF-53] Alerta de Tasa de Progresión Baja:** El sistema debe emitir una alerta cuando la Tasa de Progresión de un ejercicio sea < 40% en un período de 4 semanas (umbral de alerta) y una alerta de crisis cuando sea < 20% en el mismo período.
-- **[RF-54] Alerta de RIR Promedio Bajo:** El sistema debe emitir una alerta cuando el RIR Promedio de una rutina sea < 0.5 de forma sostenida durante 2 o más sesiones, recomendando prescribir una descarga.
+- **[RF-54] Alerta de RIR Promedio Bajo:** El sistema debe emitir una alerta cuando el RIR Promedio de una rutina sea < 0.5 de forma sostenida durante 2 o más sesiones.
 - **[RF-55] Alerta de RIR Promedio Alto:** El sistema debe emitir una alerta cuando el RIR Promedio de una rutina sea > 1.8 de forma sostenida durante 2 o más sesiones, recomendando incrementar la carga de los ejercicios de la rutina.
 - **[RF-56] Alerta de Adherencia Baja:** El sistema debe emitir una alerta informativa cuando la Adherencia Semanal sea < 60% en una semana, y una alerta de crisis si se mantiene < 60% durante 2 o más semanas consecutivas.
-- **[RF-57] Alerta de Caída de Tonelaje:** El sistema debe emitir una alerta cuando el Tonelaje de un Grupo Muscular caiga > 10% respecto al microciclo anterior (alerta) o > 20% (crisis), verificando si la caída corresponde a una descarga planificada o a una regresión no intencional. Desde HU-49 el tonelaje que se compara es el de **carga real**: carga externa más el peso corporal vigente en la fecha de la sesión × el porcentaje de peso corporal del ejercicio, cuando el ejercicio no es isométrico y el implemento suma peso corporal.
+- **[RF-57] Alerta de Caída de Tonelaje:** El sistema debe emitir una alerta cuando el Tonelaje de un Grupo Muscular caiga > 10% respecto al microciclo anterior (alerta) o > 20% (crisis). Desde HU-49 el tonelaje que se compara es el de **carga real**: carga externa más el peso corporal vigente en la fecha de la sesión × el porcentaje de peso corporal del ejercicio, cuando el ejercicio no es isométrico y el implemento suma peso corporal.
 - **[RF-58] Alerta de Inactividad por Rutina:** El sistema debe emitir una alerta cuando transcurran más de 10 días naturales sin ejecutar una rutina específica, y una alerta de crisis si superan los 14 días, informando al ejecutante que el grupo muscular asociado puede estar perdiendo adaptaciones.
 
 ---
@@ -163,7 +160,7 @@
 
 - **[RNF-28] Arquitectura en Capas Separadas:** El código debe seguir una arquitectura de tres capas: presentación (gestiona la visualización), lógica de presentación (gestiona el estado y la coordinación) y modelo (encapsula la lógica de negocio y el acceso a datos).
 - **[RNF-29] Motor de Reglas Independiente y Testeable:** El motor de reglas de progresión (Reglas 1-7 del dominio) debe estar implementado como un módulo independiente, testeable unitariamente sin dependencias de la plataforma de ejecución.
-- **[RNF-30] Cobertura de Pruebas Unitarias de Reglas Críticas:** El sistema debe incluir pruebas unitarias para todas las reglas de negocio críticas: Regla de Doble Umbral, clasificación de progresión, detección de meseta, detección de fatiga y protocolo de descarga.
+- **[RNF-30] Cobertura de Pruebas Unitarias de Reglas Críticas:** El sistema debe incluir pruebas unitarias para todas las reglas de negocio críticas: Regla de Doble Umbral, clasificación de progresión y detección de meseta.
 - **[RNF-31] Datos Semilla Centralizados:** El conjunto de datos de inicialización (Diccionario de Ejercicios, Plan de Entrenamiento de referencia y assets multimedia de ejercicios) debe estar definido en archivos de recursos o código fuente versionado, no disperso en múltiples lugares, permitiendo actualizaciones centralizadas.
 - **[RNF-32] Inyección de Dependencias:** El sistema debe usar inyección de dependencias para facilitar el testing y el reemplazo de implementaciones.
 
@@ -192,8 +189,7 @@
 - **Tempo:** El ritmo de ejecución de una repetición, dividido en cuatro fases (excéntrica - isométrica inferior - concéntrica - isométrica superior). Ejemplo: 3-1-1-0 significa 3 segundos bajando, 1 segundo abajo, 1 segundo subiendo, 0 pausa arriba.
 - **Tonelaje:** El volumen total de carga movida en un contexto dado. Se calcula como Peso × Repeticiones × Series. Puede medirse por ejercicio, por sesión o por grupo muscular.
 - **Volumen Semanal:** La cantidad total de series efectivas realizadas por grupo muscular en un período de 7 días (o un microciclo completo). Es el principal regulador de hipertrofia a nivel de programación.
-- **Mesociclo:** Un bloque de entrenamiento (típicamente de 4 a 8 semanas) con un objetivo específico (acumulación de volumen o intensificación). Culmina con una semana de Descarga.
-- **Descarga (Deload):** Una reducción planificada y temporal del volumen o la intensidad de entrenamiento (típicamente 1 microciclo completo), diseñada para permitir la recuperación y prevenir el sobreentrenamiento. Los parámetros son fijos: carga al 60% y reinicio al 90% post-descarga.
+- **Mesociclo:** Un bloque de entrenamiento (típicamente de 4 a 8 semanas) con un objetivo específico (acumulación de volumen o intensificación).
 - **Rotación Cíclica:** El patrón secuencial en que se ejecutan las rutinas del ejecutante. Es agnóstica al calendario: al sistema solo le importa "¿Qué rutina y versión toca ahora?", no qué día de la semana es. La posición se persiste indefinidamente y no se reinicia por ausencias.
 - **Zona Muscular:** La subdivisión anatómica específica dentro de un grupo muscular (ej.: Pecho Superior, Pecho Medio, Pecho Inferior son zonas musculares dentro del grupo muscular "Pecho").
 - **Grupo Muscular:** La agrupación anatómica principal que un ejercicio trabaja (ej.: Pecho, Espalda, Cuádriceps, Glúteos).

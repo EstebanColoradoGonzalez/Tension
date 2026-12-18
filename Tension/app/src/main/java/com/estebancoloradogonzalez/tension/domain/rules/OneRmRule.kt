@@ -10,7 +10,7 @@ import com.estebancoloradogonzalez.tension.domain.model.OneRmRecord
  * **It is not part of the decision engine.** Like [ExternalLoadRule], it lives in this
  * package because it is pure and testable on the JVM, not because anything prescribes load
  * from it. The 1RM reads from the history and nothing in the system reads from the 1RM: no
- * load prescription, no Double Threshold, no plateau detection, no deload protocol, no alert
+ * load prescription, no Double Threshold, no plateau detection, no alert
  * and no KPI invokes this object.
  *
  * **The trigger is exact: ten repetitions with an RIR of exactly one** (CA-42.03). That is

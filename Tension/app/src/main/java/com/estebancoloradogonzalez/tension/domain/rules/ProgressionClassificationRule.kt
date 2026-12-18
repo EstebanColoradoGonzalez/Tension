@@ -64,7 +64,6 @@ object ProgressionClassificationRule {
     ): Pair<String, Int> {
         if (isIsometric && isMastered) return "MASTERED" to 0
         if (classification == null) return currentStatus to currentCounter
-        if (currentStatus == "IN_DELOAD") return currentStatus to currentCounter
         if (currentStatus == "MASTERED") return currentStatus to currentCounter
 
         return when (classification) {

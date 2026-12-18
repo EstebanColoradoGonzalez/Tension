@@ -519,17 +519,30 @@ class ProgressionClassificationRuleTest {
     }
 
     @Test
-    fun `state — IN_DELOAD with any classification → no change`() {
-        val (status, counter) = ProgressionClassificationRule.resolveNewProgressionState(
-            currentStatus = "IN_DELOAD",
-            currentCounter = 1,
-            classification = ProgressionClassification.REGRESSION,
-            isIsometric = false,
-            isMastered = false,
-            plateauThreshold = 3,
+    fun `given a pair that keeps stalling, when its state is updated, then it reaches the plateau`() {
+        // Given — CA-51.08, QA-11: Press de Banca Plano 24 kg 10·9 four sessions in a row
+        var state = "IN_PROGRESSION" to 0
+        val classifications = listOf(
+            ProgressionClassification.MAINTENANCE,
+            ProgressionClassification.MAINTENANCE,
+            ProgressionClassification.REGRESSION,
         )
-        assertEquals("IN_DELOAD", status)
-        assertEquals(1, counter)
+
+        // When
+        classifications.forEach { classification ->
+            state = ProgressionClassificationRule.resolveNewProgressionState(
+                currentStatus = state.first,
+                currentCounter = state.second,
+                classification = classification,
+                isIsometric = false,
+                isMastered = false,
+                plateauThreshold = 3,
+            )
+        }
+
+        // Then
+        assertEquals("IN_PLATEAU", state.first)
+        assertEquals(3, state.second)
     }
 
     @Test
@@ -780,22 +793,7 @@ class ProgressionClassificationRuleTest {
         assertEquals(0, counter)
     }
 
-    // CA-32.09 — deload and mastered states stay out of the evaluation
-
-    @Test
-    fun `given an exercise in deload, when the new thresholds apply, then its state and counter stay untouched`() {
-        val (status, counter) = ProgressionClassificationRule.resolveNewProgressionState(
-            currentStatus = "IN_DELOAD",
-            currentCounter = 9,
-            classification = ProgressionClassification.REGRESSION,
-            isIsometric = false,
-            isMastered = false,
-            plateauThreshold = 5,
-        )
-
-        assertEquals("IN_DELOAD", status)
-        assertEquals(9, counter)
-    }
+    // CA-32.09 — the mastered state stays out of the evaluation
 
     @Test
     fun `given a mastered exercise, when the new thresholds apply, then its state and counter stay untouched`() {

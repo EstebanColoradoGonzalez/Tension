@@ -1,7 +1,6 @@
 package com.estebancoloradogonzalez.tension.domain.usecase.plan
 
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
-import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.repository.WeekDayRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -9,19 +8,12 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import kotlinx.coroutines.test.runTest
-import org.junit.Before
 import org.junit.Test
 
 class UpdateRoutineWeekDaysUseCaseTest {
 
     private val repository: WeekDayRepository = mockk()
-    private val sessionRepository: SessionRepository = mockk()
-    private val useCase = UpdateRoutineWeekDaysUseCase(repository, sessionRepository)
-
-    @Before
-    fun setUp() {
-        coEvery { sessionRepository.hasActiveDeload() } returns false
-    }
+    private val useCase = UpdateRoutineWeekDaysUseCase(repository)
 
     @Test
     fun `invoke assigns the selected days to the routine`() = runTest {
@@ -42,19 +34,20 @@ class UpdateRoutineWeekDaysUseCaseTest {
         coVerify { repository.setRoutineWeekDays(4L, emptySet()) }
     }
 
-    @Test(expected = IllegalArgumentException::class)
-    fun `invoke is rejected during an active deload`() = runTest {
-        coEvery { sessionRepository.hasActiveDeload() } returns true
-
-        useCase(4L, setOf(WeekDay.MONDAY))
-    }
-
     @Test
-    fun `invoke does not touch the plan during an active deload`() = runTest {
-        coEvery { sessionRepository.hasActiveDeload() } returns true
+    fun `given two routines that swap days, when the days are reassigned, then both reassignments are saved`() =
+        runTest {
+            // Given — CA-51.06, QA-09: Lower → jueves, Push Tríceps → miércoles; no deload can block it
+            val lowerDays = setOf(WeekDay.THURSDAY)
+            val pushDays = setOf(WeekDay.WEDNESDAY)
+            coEvery { repository.setRoutineWeekDays(any(), any()) } just runs
 
-        runCatching { useCase(4L, setOf(WeekDay.MONDAY)) }
+            // When
+            useCase(3L, lowerDays)
+            useCase(4L, pushDays)
 
-        coVerify(exactly = 0) { repository.setRoutineWeekDays(any(), any()) }
-    }
+            // Then
+            coVerify { repository.setRoutineWeekDays(3L, lowerDays) }
+            coVerify { repository.setRoutineWeekDays(4L, pushDays) }
+        }
 }

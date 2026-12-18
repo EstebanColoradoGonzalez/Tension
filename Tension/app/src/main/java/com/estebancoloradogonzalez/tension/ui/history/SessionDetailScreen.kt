@@ -295,21 +295,13 @@ private fun ExerciseDetailCard(
         Spacer(modifier = Modifier.height(4.dp))
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (exercise.isDeload) {
-                Text(
-                    text = "Descarga",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            } else {
-                ProgressionIndicator(classification = exercise.classification)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = classificationLabel(exercise.classification),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            ProgressionIndicator(classification = exercise.classification)
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = classificationLabel(exercise.classification),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))

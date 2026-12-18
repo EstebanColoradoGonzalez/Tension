@@ -40,7 +40,6 @@ class AddAlternativeToSlotUseCaseTest {
     @Test
     fun `una alternativa de otra categoria que la rutina se rechaza`() = runTest {
         // QA-20: Jalón al Pecho no puede ser alternativa de un puesto de una rutina de Empuje.
-        coEvery { sessionRepository.hasActiveDeload() } returns false
         coEvery { sessionRepository.hasActiveSessionForVersion(1L) } returns false
         every { exerciseRepository.getExerciseById(10L) } returns flowOf(exercise(MovementCategory.PULL))
 
@@ -71,8 +70,8 @@ class AddAlternativeToSlotUseCaseTest {
     )
 
     @Test
-    fun `invoke delegates to planRepository when no active deload`() = runTest {
-        coEvery { sessionRepository.hasActiveDeload() } returns false
+    fun `given the plan with stalled routines, when an alternative is added, then it always completes`() = runTest {
+        // CA-51.05, QA-08: Curl de Concentración as alternative of Curl Martillo — no deload block
         coEvery { sessionRepository.hasActiveSessionForVersion(1L) } returns false
         coEvery { planRepository.addAlternativeToSlot(1L, 2, 10L, MANCUERNA) } just runs
 
@@ -82,22 +81,7 @@ class AddAlternativeToSlotUseCaseTest {
     }
 
     @Test
-    fun `invoke throws when active deload exists`() = runTest {
-        coEvery { sessionRepository.hasActiveDeload() } returns true
-
-        try {
-            useCase(1L, 2, 10L, MANCUERNA)
-            assert(false) { "Expected exception was not thrown" }
-        } catch (e: IllegalArgumentException) {
-            // expected
-        }
-
-        coVerify(exactly = 0) { planRepository.addAlternativeToSlot(any(), any(), any(), any()) }
-    }
-
-    @Test
     fun `invoke throws when active session exists for version`() = runTest {
-        coEvery { sessionRepository.hasActiveDeload() } returns false
         coEvery { sessionRepository.hasActiveSessionForVersion(1L) } returns true
 
         try {

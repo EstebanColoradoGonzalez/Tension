@@ -37,7 +37,6 @@ import com.estebancoloradogonzalez.tension.ui.catalog.TrainingPlanScreen
 import com.estebancoloradogonzalez.tension.ui.components.BottomNavigationBar
 import com.estebancoloradogonzalez.tension.ui.alerts.AlertCenterScreen
 import com.estebancoloradogonzalez.tension.ui.alerts.AlertDetailScreen
-import com.estebancoloradogonzalez.tension.ui.deload.DeloadManagementScreen
 import com.estebancoloradogonzalez.tension.ui.history.ExerciseHistoryScreen
 import com.estebancoloradogonzalez.tension.ui.history.SessionDetailScreen
 import com.estebancoloradogonzalez.tension.ui.history.SessionHistoryScreen
@@ -138,9 +137,6 @@ fun TensionNavHost(
                         HomeScreen(
                             onNavigateToAlerts = {
                                 navController.navigate(NavigationRoutes.ALERT_CENTER)
-                            },
-                            onNavigateToDeloadManagement = {
-                                navController.navigate(NavigationRoutes.DELOAD_MANAGEMENT)
                             },
                             onNavigateToActiveSession = { sessionId ->
                                 navController.navigate(
@@ -484,12 +480,6 @@ fun TensionNavHost(
                         )
                     }
 
-                    composable(NavigationRoutes.DELOAD_MANAGEMENT) {
-                        DeloadManagementScreen(
-                            onNavigateBack = { navController.popBackStack() },
-                        )
-                    }
-
                     composable(NavigationRoutes.ALERT_CENTER) {
                         AlertCenterScreen(
                             onNavigateBack = { navController.popBackStack() },
@@ -513,9 +503,6 @@ fun TensionNavHost(
                                 navController.navigate(
                                     NavigationRoutes.exerciseHistoryRoute(exerciseId),
                                 )
-                            },
-                            onNavigateToDeloadManagement = {
-                                navController.navigate(NavigationRoutes.DELOAD_MANAGEMENT)
                             },
                             onNavigateToTrainingPlan = {
                                 navController.navigate(NavigationRoutes.TRAINING_PLAN)

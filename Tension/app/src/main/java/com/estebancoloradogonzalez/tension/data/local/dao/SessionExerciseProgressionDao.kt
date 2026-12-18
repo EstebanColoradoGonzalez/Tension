@@ -87,7 +87,6 @@ interface SessionExerciseProgressionDao {
                       WHERE se3.exercise_id = se.exercise_id
                         AND s3.id != :sessionId
                         AND s3.status IN ('COMPLETED', 'INCOMPLETE')
-                        AND s3.deload_id IS NULL
                         AND es4.equipment_type_id = sep.equipment_type_id
                       ORDER BY s3.date DESC, s3.id DESC
                       LIMIT 1

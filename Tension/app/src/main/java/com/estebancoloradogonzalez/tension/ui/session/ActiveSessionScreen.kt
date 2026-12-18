@@ -50,8 +50,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -72,7 +72,6 @@ import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.MovementCategoryTag
 import com.estebancoloradogonzalez.tension.ui.session.components.AddExerciseSheet
-import com.estebancoloradogonzalez.tension.ui.theme.LocalTensionSemanticColors
 
 @Composable
 fun ActiveSessionScreen(
@@ -128,8 +127,6 @@ fun ActiveSessionScreen(
             SessionTopBar(
                 routineName = uiState.routineName,
                 versionNumber = uiState.versionNumber,
-                isDeloadSession = uiState.isDeloadSession,
-                deloadProgress = uiState.deloadProgress,
                 movementCategory = uiState.movementCategory,
             )
 
@@ -150,7 +147,6 @@ fun ActiveSessionScreen(
                 items(uiState.exercises, key = { it.sessionExerciseId }) { exercise ->
                     ExerciseRow(
                         exercise = exercise,
-                        isDeloadSession = uiState.isDeloadSession,
                         onRegister = { onNavigateToRegisterSet(exercise.sessionExerciseId) },
                         onCorrect = { onNavigateToCorrectSet(exercise.sessionExerciseId) },
                         onViewDetail = { exercise.exerciseId?.let { onNavigateToExerciseDetail(it) } },
@@ -248,8 +244,6 @@ fun ActiveSessionScreen(
 private fun SessionTopBar(
     routineName: String,
     versionNumber: Int,
-    isDeloadSession: Boolean,
-    deloadProgress: String,
     movementCategory: MovementCategory?,
 ) {
     Column(
@@ -275,34 +269,6 @@ private fun SessionTopBar(
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (isDeloadSession) {
-            Spacer(modifier = Modifier.height(4.dp))
-            val badgeContainerColor = if (isSystemInDarkTheme()) {
-                Color(0xFF1A2733)
-            } else {
-                Color(0xFFE3F2FD)
-            }
-            val semanticColors = LocalTensionSemanticColors.current
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = badgeContainerColor),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "\uD83D\uDD04",
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.session_deload_badge, deloadProgress),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = semanticColors.deloadActive,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -346,7 +312,6 @@ private fun ProgressBar(
 @Composable
 private fun ExerciseRow(
     exercise: ExerciseUiItem,
-    isDeloadSession: Boolean,
     onRegister: () -> Unit,
     onCorrect: () -> Unit,
     onViewDetail: () -> Unit,
@@ -358,7 +323,6 @@ private fun ExerciseRow(
     when {
         exercise.status == ExerciseSessionStatus.NOT_STARTED -> NotStartedExerciseRow(
             exercise = exercise,
-            isDeloadSession = isDeloadSession,
             onRegister = onRegister,
             onViewDetail = onViewDetail,
             onSelectAlternative = onSelectAlternative,
@@ -366,7 +330,6 @@ private fun ExerciseRow(
         )
         exercise.status == ExerciseSessionStatus.IN_PROGRESS -> InProgressExerciseRow(
             exercise = exercise,
-            isDeloadSession = isDeloadSession,
             isDark = isDark,
             onRegister = onRegister,
             onCorrect = onCorrect,
@@ -523,7 +486,6 @@ private fun WithdrawExerciseDialog(
 @Composable
 private fun NotStartedExerciseRow(
     exercise: ExerciseUiItem,
-    isDeloadSession: Boolean,
     onRegister: () -> Unit,
     onViewDetail: () -> Unit,
     onSelectAlternative: () -> Unit,
@@ -575,7 +537,7 @@ private fun NotStartedExerciseRow(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                LoadText(exercise = exercise, isDeloadSession = isDeloadSession)
+                LoadText(exercise = exercise)
 
                 Spacer(modifier = Modifier.height(8.dp))
 
@@ -627,7 +589,6 @@ private fun NotStartedExerciseRow(
 @Composable
 private fun InProgressExerciseRow(
     exercise: ExerciseUiItem,
-    isDeloadSession: Boolean,
     isDark: Boolean,
     onRegister: () -> Unit,
     onCorrect: () -> Unit,
@@ -682,7 +643,7 @@ private fun InProgressExerciseRow(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                LoadText(exercise = exercise, isDeloadSession = isDeloadSession)
+                LoadText(exercise = exercise)
 
                 if (exercise.canCorrect) {
                     CorrectLastSetAction(onCorrect = onCorrect)
@@ -839,14 +800,11 @@ private fun StatusIndicator(color: Color) {
 }
 
 @Composable
-private fun LoadText(exercise: ExerciseUiItem, isDeloadSession: Boolean = false) {
+private fun LoadText(exercise: ExerciseUiItem) {
     val isNoHistory = !exercise.isBodyweight && !exercise.isIsometric &&
         exercise.prescribedLoadKg == null
-    val semanticColors = LocalTensionSemanticColors.current
 
-    val textColor = if (isDeloadSession && !isNoHistory) {
-        semanticColors.deloadActive
-    } else if (isNoHistory || exercise.isBodyweight || exercise.isIsometric) {
+    val textColor = if (isNoHistory || exercise.isBodyweight || exercise.isIsometric) {
         MaterialTheme.colorScheme.onSurfaceVariant
     } else {
         MaterialTheme.colorScheme.onSurface

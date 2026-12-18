@@ -1,7 +1,6 @@
 package com.estebancoloradogonzalez.tension.ui.home
 
 import com.estebancoloradogonzalez.tension.domain.model.ActiveSession
-import com.estebancoloradogonzalez.tension.domain.model.DeloadHomeState
 import com.estebancoloradogonzalez.tension.domain.model.DayOutcome
 import com.estebancoloradogonzalez.tension.domain.model.NextSession
 import com.estebancoloradogonzalez.tension.domain.model.ReassignableRoutine
@@ -15,7 +14,6 @@ data class HomeUiState(
     val activeSession: ActiveSession? = null,
     val microcycleCount: Int = 0,
     val alertCount: Int = 0,
-    val deloadState: DeloadHomeState? = null,
     /** Estado del arbol. Nulo solo hasta la primera emision: la tarjeta se compone siempre. */
     val treeState: TreeState? = null,
     val reassignOptions: List<ReassignableRoutine> = emptyList(),

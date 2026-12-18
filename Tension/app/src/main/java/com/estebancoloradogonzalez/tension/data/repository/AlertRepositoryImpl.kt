@@ -121,7 +121,6 @@ class AlertRepositoryImpl @Inject constructor(
             "LOW_ADHERENCE" -> buildAdherenceTrigger()
             "TONNAGE_DROP" -> buildTonnageDropTrigger(alert)
             "ROUTINE_INACTIVITY" -> buildInactivityTrigger(alert)
-            "ROUTINE_REQUIRES_DELOAD" -> buildDeloadTrigger(alert)
             else -> AlertTriggerData.ProgressionRateTrigger(rate = 0.0, exerciseName = "")
         }
     }
@@ -129,7 +128,7 @@ class AlertRepositoryImpl @Inject constructor(
     private suspend fun buildPlateauTrigger(alert: AlertEntity): AlertTriggerData.PlateauTrigger {
         val exerciseId = alert.exerciseId ?: return AlertTriggerData.PlateauTrigger(emptyList())
         val entries = sessionExerciseDao.getExerciseHistoryEntries(exerciseId)
-        val sessions = entries.filter { !it.isDeload }.take(3).map { entry ->
+        val sessions = entries.take(3).map { entry ->
             AlertTriggerData.PlateauSession(
                 date = entry.date,
                 weightKg = entry.avgWeightKg,
@@ -158,18 +157,6 @@ class AlertRepositoryImpl @Inject constructor(
                     sessionsWithoutProgression = it.sessionsWithoutProgression,
                 )
             }
-    }
-
-    private suspend fun buildDeloadTrigger(alert: AlertEntity): AlertTriggerData.DeloadTrigger {
-        val routineId = alert.routineId
-            ?: return AlertTriggerData.DeloadTrigger(0L, "", emptyList())
-        val routineName = routineDao.getById(routineId)?.name ?: ""
-        val muscleGroups = planAssignmentDao.getMuscleZoneNamesByRoutineId(routineId)
-        return AlertTriggerData.DeloadTrigger(
-            routineId = routineId,
-            routineName = routineName,
-            muscleGroups = muscleGroups,
-        )
     }
 
     private suspend fun buildProgressionRateTrigger(
@@ -233,21 +220,16 @@ class AlertRepositoryImpl @Inject constructor(
         alert: AlertEntity,
     ): AlertTriggerData.TonnageDropTrigger {
         val muscleGroup = alert.muscleGroup
-            ?: return AlertTriggerData.TonnageDropTrigger("", 0.0, 0.0, 0.0, false)
+            ?: return emptyTonnageDropTrigger(muscleGroup = "")
         val closedSessions = sessionDao.getClosedSessionsOrdered()
-        val nonDeloadSessions = closedSessions.filter { it.deloadId == null }
         val routineCount = routineDao.countRoutines()
         val cycleSize = if (routineCount > 0) routineCount else 1
-        val completeMicrocycles = nonDeloadSessions.chunked(cycleSize).filter { it.size == cycleSize }
+        val completeMicrocycles = closedSessions.chunked(cycleSize).filter { it.size == cycleSize }
         if (completeMicrocycles.size < 2) {
-            return AlertTriggerData.TonnageDropTrigger(muscleGroup, 0.0, 0.0, 0.0, false)
+            return emptyTonnageDropTrigger(muscleGroup)
         }
         val currentMicrocycle = completeMicrocycles.last()
         val previousMicrocycle = completeMicrocycles[completeMicrocycles.size - 2]
-        val currentMicrocycleDates = currentMicrocycle.map { it.date }.toSet()
-        val isDeload = closedSessions.any {
-            it.deloadId != null && it.date in currentMicrocycleDates
-        }
 
         val currentTonnageData = exerciseSetDao.getTonnageDataBySessionIds(
             currentMicrocycle.map { it.id },
@@ -275,9 +257,15 @@ class AlertRepositoryImpl @Inject constructor(
             dropPercentage = dropPercentage,
             previousTonnage = prevValue,
             currentTonnage = currValue,
-            isDeloadContextualized = isDeload,
         )
     }
+
+    private fun emptyTonnageDropTrigger(muscleGroup: String) = AlertTriggerData.TonnageDropTrigger(
+        muscleGroup = muscleGroup,
+        dropPercentage = 0.0,
+        previousTonnage = 0.0,
+        currentTonnage = 0.0,
+    )
 
     private suspend fun buildInactivityTrigger(
         alert: AlertEntity,
@@ -305,7 +293,6 @@ class AlertRepositoryImpl @Inject constructor(
     private suspend fun buildCausalAnalysis(alert: AlertEntity): String {
         return when (alert.type) {
             "PLATEAU" -> buildPlateauCausalAnalysis(alert)
-            "ROUTINE_REQUIRES_DELOAD" -> buildDeloadCausalAnalysis(alert)
             "LOW_PROGRESSION_RATE" -> buildProgressionRateCausalAnalysis(alert)
             "RIR_OUT_OF_RANGE" -> buildRirCausalAnalysis(alert)
             "LOW_ADHERENCE" -> buildAdherenceCausalAnalysis()
@@ -350,7 +337,6 @@ class AlertRepositoryImpl @Inject constructor(
         return AlertNarrativeRule.tonnageExplanation(
             muscleGroup = trigger.muscleGroup,
             dropPercentage = trigger.dropPercentage.toInt(),
-            isDeload = trigger.isDeloadContextualized,
         )
     }
 
@@ -374,7 +360,7 @@ class AlertRepositoryImpl @Inject constructor(
         val exercise = exerciseDao.getByIdOnce(exerciseId)
         val difficulty = ProgressionDifficulty.fromCode(exercise?.progressionDifficulty)
         val entries = sessionExerciseDao.getExerciseHistoryEntries(exerciseId)
-        val lastRirs = entries.filter { !it.isDeload }.take(3).map { it.avgRir }
+        val lastRirs = entries.take(3).map { it.avgRir }
 
         val routineId = alert.routineId
         val isGroupStagnant = if (routineId != null) {
@@ -400,21 +386,6 @@ class AlertRepositoryImpl @Inject constructor(
             stalledPairs = resolveStalledPairs(exerciseId)
                 .map { it.equipmentTypeName to it.sessionsWithoutProgression },
         )
-    }
-
-    private suspend fun buildDeloadCausalAnalysis(alert: AlertEntity): String {
-        val routineId = alert.routineId
-            ?: return AlertNarrativeRule.deloadExplanation("", 0)
-        val routineName = routineDao.getById(routineId)?.name ?: ""
-        val sessionIds = sessionDao.getSessionIdsByRoutineInRange(routineId, 4)
-        if (sessionIds.size < 2) {
-            return AlertNarrativeRule.deloadExplanation(routineName, 0)
-        }
-        val counts = sessionExerciseDao.getClassificationCountsForSessions(sessionIds)
-        val totalNonPositive = counts.sumOf { it.totalCount - it.positiveCount }
-        val totalCount = counts.sumOf { it.totalCount }
-        val regressPct = if (totalCount > 0) (totalNonPositive * 100 / totalCount) else 0
-        return AlertNarrativeRule.deloadExplanation(routineName, regressPct)
     }
 
     /**

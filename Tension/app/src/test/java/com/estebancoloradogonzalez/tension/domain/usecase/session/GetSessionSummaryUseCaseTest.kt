@@ -51,7 +51,6 @@ class GetSessionSummaryUseCaseTest {
         isMastered = 0,
         muscleGroup = "Hombro",
         previousTotalReps = 38,
-        isDeload = 0,
     )
 
     private fun pair(
@@ -93,7 +92,6 @@ class GetSessionSummaryUseCaseTest {
                     pair(6L, "Mancuerna", "POSITIVE_PROGRESSION", avgWeightKg = 12.0),
                     pair(8L, "Polea", null, avgWeightKg = 8.0),
                 ),
-                routineRequiresDeload = false,
             )
 
             // When
@@ -123,7 +121,6 @@ class GetSessionSummaryUseCaseTest {
                     pair(6L, "Mancuerna", "POSITIVE_PROGRESSION", avgWeightKg = 12.0),
                     pair(8L, "Polea", "MAINTENANCE", avgWeightKg = 8.0),
                 ),
-                routineRequiresDeload = false,
             )
 
             val item = useCase(sessionId).exercises.single()
@@ -157,7 +154,6 @@ class GetSessionSummaryUseCaseTest {
                         avgWeightKg = 8.0,
                     ),
                 ),
-                routineRequiresDeload = false,
             )
 
             // When
@@ -194,7 +190,6 @@ class GetSessionSummaryUseCaseTest {
                         setCount = 4,
                     ),
                 ),
-                routineRequiresDeload = false,
             )
 
             val item = useCase(sessionId).exercises.single()
@@ -225,7 +220,6 @@ class GetSessionSummaryUseCaseTest {
                     pair(6L, "Mancuerna", "POSITIVE_PROGRESSION"),
                     pair(8L, "Polea", "REGRESSION"),
                 ),
-                routineRequiresDeload = false,
             )
 
             val item = useCase(sessionId).exercises.single()
@@ -239,19 +233,37 @@ class GetSessionSummaryUseCaseTest {
     @Test
     fun `given no pair rows, when building the summary, then the exercise line still resolves`() =
         runTest {
-            // Una sesión de descarga no escribe clasificación por par; la fila del ejercicio
-            // tiene que seguir siendo presentable.
+            // A session without per-pair classification: the exercise line must still be
+            // presentable.
             coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
                 info = info,
                 exercises = listOf(exercise(classification = null)),
                 pairs = emptyList(),
-                routineRequiresDeload = false,
             )
 
             val item = useCase(sessionId).exercises.single()
 
             assertTrue(item.pairs.isEmpty())
             assertTrue(item.signal is ActionSignal.FirstSession)
+        }
+
+    // ----- HU-51: the summary never suggests a deload (CA-51.03, QA-05) -----
+
+    @Test
+    fun `given an exercise that regressed, when building the summary, then it shows the current regression signal`() =
+        runTest {
+            // Given
+            coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
+                info = info,
+                exercises = listOf(exercise(classification = "REGRESSION")),
+                pairs = emptyList(),
+            )
+
+            // When
+            val item = useCase(sessionId).exercises.single()
+
+            // Then — never «Considerar descarga» nor «Sesión de descarga»
+            assertEquals(ActionSignal.MaintainLoad("Mantener carga"), item.signal)
         }
 
     // ----- HU-46: la señal de rango 8–12 manda sobre la comparación con la sesión anterior -----
@@ -261,7 +273,6 @@ class GetSessionSummaryUseCaseTest {
             info = info,
             exercises = listOf(exercise(classification = classification)),
             pairs = listOf(pair),
-            routineRequiresDeload = false,
         )
         return useCase(sessionId).exercises.single().signal
     }
@@ -332,7 +343,6 @@ class GetSessionSummaryUseCaseTest {
                         admitsAddedWeight = true,
                     ),
                 ),
-                routineRequiresDeload = false,
             )
             assertEquals(ActionSignal.AddExtraWeight(4), useCase(sessionId).exercises.single().signal)
         }
@@ -347,7 +357,6 @@ class GetSessionSummaryUseCaseTest {
                 pairs = listOf(
                     pair(9L, "Peso Corporal", "MAINTENANCE", rangeReading = "TOP", topRangeStreak = 4),
                 ),
-                routineRequiresDeload = false,
             )
             assertTrue(useCase(sessionId).exercises.single().signal is ActionSignal.BodyweightSignal)
         }

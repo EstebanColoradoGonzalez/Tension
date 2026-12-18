@@ -1250,6 +1250,10 @@ object Migrations {
      *
      * HU-49 takes it to 27, also without migration: `exercise.body_weight_percent` (default 0)
      * and `exercise_one_rm.achieved_on` (`NOT NULL`, no default — a record always has a date).
+     *
+     * HU-51 takes it to 28, also without migration: it drops the `deload` and
+     * `deload_frozen_version` tables and `session.deload_id` with its index (CA-51.10). The
+     * migrations up to 19 above still create and alter those tables because schema 19 had them.
      */
     const val LAST_MIGRATED_VERSION = 19
 

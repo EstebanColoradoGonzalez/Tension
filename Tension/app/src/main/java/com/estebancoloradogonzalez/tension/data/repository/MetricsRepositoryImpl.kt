@@ -70,7 +70,6 @@ class MetricsRepositoryImpl @Inject constructor(
 
     override suspend fun getSessionIdsGroupedByMicrocycle(): Map<Int, List<Long>> {
         val sessions = sessionDao.getClosedSessionsOrdered()
-            .filter { it.deloadId == null }
         val routineCount = routineDao.countRoutines()
         val cycleSize = if (routineCount > 0) routineCount else 1
         return sessions.chunked(cycleSize).mapIndexed { index, chunk ->

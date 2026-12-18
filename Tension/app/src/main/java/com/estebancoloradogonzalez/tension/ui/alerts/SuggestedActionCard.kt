@@ -31,7 +31,6 @@ private val MIN_TOUCH_TARGET = 48.dp
 fun SuggestedActionCard(
     action: SuggestedAction,
     onNavigateToExerciseHistory: (Long) -> Unit,
-    onNavigateToDeloadManagement: () -> Unit,
     onNavigateToTrainingPlan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,10 +62,6 @@ fun SuggestedActionCard(
                 is SuggestedActionTarget.ExerciseHistory -> ShortcutButton(
                     labelRes = R.string.alert_action_go_to_exercise,
                     onClick = { onNavigateToExerciseHistory(target.exerciseId) },
-                )
-                SuggestedActionTarget.DeloadManagement -> ShortcutButton(
-                    labelRes = R.string.alert_action_manage_deload,
-                    onClick = onNavigateToDeloadManagement,
                 )
                 SuggestedActionTarget.TrainingPlan -> ShortcutButton(
                     labelRes = R.string.alert_action_go_to_plan,

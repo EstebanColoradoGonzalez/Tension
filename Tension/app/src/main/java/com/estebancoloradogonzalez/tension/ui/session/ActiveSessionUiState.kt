@@ -11,8 +11,6 @@ data class ActiveSessionUiState(
     val exercises: List<ExerciseUiItem> = emptyList(),
     val showCloseDialog: Boolean = false,
     val isClosing: Boolean = false,
-    val isDeloadSession: Boolean = false,
-    val deloadProgress: String = "",
     val errorMessage: String? = null,
     /** Cuantos ejercicios ha anadido el ejecutante a esta sesion (CA-43.04). */
     val addedCount: Int = 0,
@@ -80,8 +78,8 @@ data class ExerciseUiItem(
     val withdrawalBlockReason: String? = null,
     /**
      * Lo que el ultimo cierre dijo del peso de este ejercicio, junto al peso propuesto:
-     * bajar, subida o el avance N de 4 (HU-46, CA-46.02, CA-46.04). `null` en descarga
-     * (CA-46.18) o si no hay nada que decir.
+     * bajar, subida o el avance N de 4 (HU-46, CA-46.02, CA-46.04). `null` si no hay nada
+     * que decir.
      */
     val rangeSignal: RangeSignal? = null,
     /**

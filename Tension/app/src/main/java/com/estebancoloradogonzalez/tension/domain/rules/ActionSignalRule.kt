@@ -13,24 +13,21 @@ object ActionSignalRule {
      * Since HU-46 a [rangeSignal] — the reading of the pair against the 8–12 range —
      * **prevails** over the comparison with the previous session, also on the first session:
      * the range needs no history to say «lower» or «1 de 4» (CA-46.01). It is `null` for
-     * isometric exercises, deload sessions and pairs that have no weight signal at all
-     * (CA-46.15, CA-46.16, CA-46.18), and then the reading of always applies.
+     * isometric exercises and pairs that have no weight signal at all (CA-46.15, CA-46.16),
+     * and then the reading of always applies.
      */
     fun resolve(
         classification: ProgressionClassification?,
         prescribedLoadKg: Double?,
         avgWeightKg: Double,
-        routineRequiresDeload: Boolean,
         isBodyweight: Boolean,
         isIsometric: Boolean,
         totalReps: Int,
         previousTotalReps: Int?,
         setCount: Int,
         isMastered: Boolean,
-        isDeload: Boolean = false,
         rangeSignal: RangeSignal? = null,
     ): ActionSignal {
-        if (isDeload) return ActionSignal.DeloadSession
         if (rangeSignal != null && !isIsometric) {
             return fromRange(rangeSignal, prescribedLoadKg ?: avgWeightKg)
         }
@@ -53,13 +50,7 @@ object ActionSignalRule {
         }
 
         return when (classification) {
-            ProgressionClassification.REGRESSION -> {
-                if (routineRequiresDeload) {
-                    ActionSignal.ConsiderDeload
-                } else {
-                    ActionSignal.MaintainLoad("Mantener carga")
-                }
-            }
+            ProgressionClassification.REGRESSION -> ActionSignal.MaintainLoad("Mantener carga")
             ProgressionClassification.POSITIVE_PROGRESSION -> ActionSignal.ProgressInReps
             ProgressionClassification.MAINTENANCE -> {
                 ActionSignal.MaintainLoad("Mantener carga — progresar en reps")

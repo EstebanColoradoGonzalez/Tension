@@ -10,5 +10,4 @@ data class ExerciseHistoryEntry(
     val totalReps: Int,
     val avgRir: Double,
     val classification: ProgressionClassification?,
-    val isDeload: Boolean = false,
 )

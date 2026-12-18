@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -50,7 +49,6 @@ import com.estebancoloradogonzalez.tension.domain.model.WeekDay
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ReassignRoutineDialog
 import com.estebancoloradogonzalez.tension.ui.components.weekDayName
-import com.estebancoloradogonzalez.tension.ui.theme.LocalTensionSemanticColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,13 +117,6 @@ fun SessionPreviewScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 16.dp),
         ) {
-            if (uiState.isDeloadActive) {
-                item {
-                    DeloadBanner(sessionsRemaining = uiState.deloadSessionsRemaining)
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-
             if (uiState.isTemporaryOverride) {
                 item {
                     Text(
@@ -203,32 +194,6 @@ private fun dayRoutineText(weekDay: WeekDay?, routineName: String): String {
         routineName
     } else {
         stringResource(R.string.session_day_routine_format, weekDayName(weekDay), routineName)
-    }
-}
-
-@Composable
-private fun DeloadBanner(sessionsRemaining: Int) {
-    val semanticColors = LocalTensionSemanticColors.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = semanticColors.deloadActive.copy(alpha = 0.12f),
-        ),
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = "\uD83D\uDD04", modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.preview_deload_banner, sessionsRemaining),
-                style = MaterialTheme.typography.bodyMedium,
-                color = semanticColors.deloadActive,
-                fontWeight = FontWeight.Medium,
-            )
-        }
     }
 }
 

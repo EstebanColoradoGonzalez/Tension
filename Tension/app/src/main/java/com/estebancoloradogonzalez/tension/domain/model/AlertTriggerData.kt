@@ -50,19 +50,12 @@ sealed interface AlertTriggerData {
         val dropPercentage: Double,
         val previousTonnage: Double,
         val currentTonnage: Double,
-        val isDeloadContextualized: Boolean,
     ) : AlertTriggerData
 
     data class InactivityTrigger(
         val routineId: Long,
         val routineName: String,
         val daysSinceLastSession: Long,
-        val muscleGroups: List<String>,
-    ) : AlertTriggerData
-
-    data class DeloadTrigger(
-        val routineId: Long,
-        val routineName: String,
         val muscleGroups: List<String>,
     ) : AlertTriggerData
 }

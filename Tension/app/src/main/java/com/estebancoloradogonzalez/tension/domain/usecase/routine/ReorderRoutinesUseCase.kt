@@ -11,9 +11,6 @@ class ReorderRoutinesUseCase @Inject constructor(
 ) {
 
     suspend operator fun invoke(orderedIds: List<Long>) {
-        require(!sessionRepository.hasActiveDeload()) {
-            "No se puede reordenar rutinas durante una descarga activa"
-        }
         val hasActive = sessionRepository.getActiveSession().first() != null
         require(!hasActive) {
             "No se puede reordenar rutinas mientras hay una sesión activa"

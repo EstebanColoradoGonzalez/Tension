@@ -9,7 +9,7 @@ package com.estebancoloradogonzalez.tension.domain.rules
  * **It is not part of the decision engine.** Like [OneRmRule] and [BodyWeightRule], it lives
  * here because it is pure and testable on the JVM. It feeds the tonnage — in every view and in
  * the tonnage-drop alert — and the estimated 1RM, and nothing else: no load prescription,
- * Double Threshold, plateau, regression, fatigue or deload rule reads it (CA-49.09). The set
+ * Double Threshold, plateau or regression rule reads it (CA-49.09). The set
  * itself keeps storing the external load; the real load is always computed, never persisted.
  *
  * The body weight only applies when the three conditions hold (CA-49.07):

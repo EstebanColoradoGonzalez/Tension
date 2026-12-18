@@ -5,10 +5,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.estebancoloradogonzalez.tension.R
-import com.estebancoloradogonzalez.tension.domain.model.DeloadState
 import com.estebancoloradogonzalez.tension.domain.model.SessionAdjustment
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
-import com.estebancoloradogonzalez.tension.domain.usecase.deload.GetDeloadStateUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.CloseSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.util.LoadDisplayMapper
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetSessionExercisesUseCase
@@ -42,7 +40,6 @@ class ActiveSessionViewModel @Inject constructor(
     private val finalizeExerciseUseCase: FinalizeExerciseUseCase,
     private val sessionRepository: SessionRepository,
     private val planRepository: PlanRepository,
-    private val getDeloadStateUseCase: GetDeloadStateUseCase,
     private val getSessionAdjustmentUseCase: GetSessionAdjustmentUseCase,
     private val getAddableExercisesUseCase: GetAddableExercisesUseCase,
     private val addExerciseToSessionUseCase: AddExerciseToSessionUseCase,
@@ -72,18 +69,6 @@ class ActiveSessionViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val deloadId = sessionRepository.getDeloadIdBySessionId(sessionId)
-            val isDeload = deloadId != null
-            val deloadProgressText = if (deloadId != null) {
-                val deloadState = getDeloadStateUseCase()
-                if (deloadState is DeloadState.DeloadActive) {
-                    "${deloadState.progress + 1}/${deloadState.totalSessions}"
-                } else {
-                    ""
-                }
-            } else {
-                ""
-            }
             val dayCategory = getSessionMovementCategoryUseCase(sessionId)
 
             combine(
@@ -96,8 +81,6 @@ class ActiveSessionViewModel @Inject constructor(
                 _uiState.update { current ->
                     current.copy(
                         isLoading = false,
-                        isDeloadSession = isDeload,
-                        deloadProgress = deloadProgressText,
                         routineName = routineVersion?.first ?: "",
                         versionNumber = routineVersion?.second ?: 0,
                         addedCount = adjustment.addedCount,
@@ -110,11 +93,9 @@ class ActiveSessionViewModel @Inject constructor(
                                 ExerciseSessionStatus.COMPLETED -> "Completado"
                             }
                             val loadText = LoadDisplayMapper.mapLoadDisplay(
-                                isDeload = isDeload,
                                 isIsometric = detail.isIsometric,
                                 isBodyweight = detail.isBodyweight,
                                 prescribedLoadKg = detail.prescribedLoadKg,
-                                muscleGroup = detail.muscleGroup,
                             )
                             ExerciseUiItem(
                                 sessionExerciseId = detail.sessionExerciseId,
@@ -141,9 +122,7 @@ class ActiveSessionViewModel @Inject constructor(
                                     completedSets = detail.completedSets,
                                     adjustment = adjustment,
                                 ),
-                                // La descarga prescribe su propia carga: no hay señal de
-                                // rango que mostrar junto a ella (CA-46.18).
-                                rangeSignal = if (isDeload) null else detail.rangeSignal,
+                                rangeSignal = detail.rangeSignal,
                                 canCorrect = detail.canCorrectLastSet,
                             )
                         },

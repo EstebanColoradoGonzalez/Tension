@@ -2,7 +2,6 @@ package com.estebancoloradogonzalez.tension.ui.home
 
 import com.estebancoloradogonzalez.tension.domain.model.ActiveSession
 import com.estebancoloradogonzalez.tension.domain.model.DayOutcome
-import com.estebancoloradogonzalez.tension.domain.model.DeloadState
 import com.estebancoloradogonzalez.tension.domain.model.NextSession
 import com.estebancoloradogonzalez.tension.domain.model.ReassignableRoutine
 import com.estebancoloradogonzalez.tension.domain.model.TodaySession
@@ -11,7 +10,6 @@ import com.estebancoloradogonzalez.tension.domain.model.TreeState
 import com.estebancoloradogonzalez.tension.domain.model.UpcomingSession
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
 import com.estebancoloradogonzalez.tension.domain.usecase.alerts.GetActiveAlertCountUseCase
-import com.estebancoloradogonzalez.tension.domain.usecase.deload.GetDeloadStateUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.ClearTemporaryRoutineUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetActiveSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetMicrocycleCountUseCase
@@ -55,7 +53,6 @@ class HomeViewModelTest {
     private val getActiveSessionUseCase: GetActiveSessionUseCase = mockk()
     private val startSessionUseCase: StartSessionUseCase = mockk()
     private val getMicrocycleCountUseCase: GetMicrocycleCountUseCase = mockk()
-    private val getDeloadStateUseCase: GetDeloadStateUseCase = mockk()
     private val getActiveAlertCountUseCase: GetActiveAlertCountUseCase = mockk()
     private val getReassignableRoutinesUseCase: GetReassignableRoutinesUseCase = mockk()
     private val setTemporaryRoutineUseCase: SetTemporaryRoutineUseCase = mockk()
@@ -70,7 +67,6 @@ class HomeViewModelTest {
         every { getMicrocycleCountUseCase() } returns flowOf(14)
         every { getActiveAlertCountUseCase() } returns flowOf(0)
         every { getReassignableRoutinesUseCase() } returns flowOf(reassignOptions())
-        coEvery { getDeloadStateUseCase() } returns DeloadState.NoDeloadNeeded
         every { getTreeStateUseCase() } returns flowOf(sproutTree())
     }
 
@@ -399,7 +395,6 @@ class HomeViewModelTest {
         getActiveSessionUseCase = getActiveSessionUseCase,
         startSessionUseCase = startSessionUseCase,
         getMicrocycleCountUseCase = getMicrocycleCountUseCase,
-        getDeloadStateUseCase = getDeloadStateUseCase,
         getActiveAlertCountUseCase = getActiveAlertCountUseCase,
         getReassignableRoutinesUseCase = getReassignableRoutinesUseCase,
         setTemporaryRoutineUseCase = setTemporaryRoutineUseCase,

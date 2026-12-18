@@ -30,7 +30,6 @@ class AssignExerciseToVersionUseCaseTest {
 
     @Before
     fun setUp() {
-        coEvery { sessionRepository.hasActiveDeload() } returns false
         coEvery { sessionRepository.hasActiveSessionForVersion(any()) } returns false
         every { exerciseRepository.getEquipmentIdsOfExercise(any()) } returns flowOf(listOf(POLEA))
         coEvery { planRepository.getMovementCategoryOfVersion(2L) } returns MovementCategory.PULL
@@ -45,6 +44,35 @@ class AssignExerciseToVersionUseCaseTest {
 
         coVerify { planRepository.assignExercise(2L, 14L, 3, "8-12", POLEA) }
     }
+
+    @Test
+    fun `given a plan whose routines stall as a whole, when assigning an exercise, then it is never rejected`() =
+        runTest {
+            // Given — CA-51.05, QA-08: Remo Unilateral Polea Alta into v2 of «Pull — Foco Dorsal Ancho»;
+            // the guard only reads the active session, there is no deload left to consult
+            every { exerciseRepository.getExerciseById(37L) } returns flowOf(exercise(MovementCategory.PULL))
+
+            // When
+            useCase(
+                routineVersionId = 2L,
+                exerciseId = 37L,
+                sets = 3,
+                reps = "8-12",
+                suggestedEquipmentTypeId = POLEA,
+            )
+
+            // Then
+            coVerify {
+                planRepository.assignExercise(
+                    routineVersionId = 2L,
+                    exerciseId = 37L,
+                    sets = 3,
+                    reps = "8-12",
+                    suggestedEquipmentTypeId = POLEA,
+                )
+            }
+            coVerify(exactly = 1) { sessionRepository.hasActiveSessionForVersion(2L) }
+        }
 
     @Test(expected = IllegalArgumentException::class)
     fun `given an exercise of another category, when assigning, then it is rejected`() = runTest {

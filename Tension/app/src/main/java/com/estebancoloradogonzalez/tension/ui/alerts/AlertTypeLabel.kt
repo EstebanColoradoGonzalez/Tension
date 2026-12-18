@@ -17,6 +17,5 @@ fun alertTypeDisplayName(type: String): String = when (type) {
     "LOW_ADHERENCE" -> stringResource(R.string.alert_type_low_adherence)
     "TONNAGE_DROP" -> stringResource(R.string.alert_type_tonnage_drop)
     "ROUTINE_INACTIVITY" -> stringResource(R.string.alert_type_routine_inactivity)
-    "ROUTINE_REQUIRES_DELOAD" -> stringResource(R.string.alert_type_routine_requires_deload)
     else -> stringResource(R.string.alert_center_title)
 }

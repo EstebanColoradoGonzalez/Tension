@@ -21,7 +21,6 @@ class GetSessionSummaryUseCase @Inject constructor(
         val pairsBySessionExercise = data.pairs.groupBy { it.sessionExerciseId }
 
         val items = data.exercises.map { dto ->
-            val isDeload = dto.isDeload == 1
             val classification = dto.classification?.let {
                 ProgressionClassification.valueOf(it)
             }
@@ -51,14 +50,12 @@ class GetSessionSummaryUseCase @Inject constructor(
                         classification = pairClassification,
                         prescribedLoadKg = pair.prescribedLoadKg,
                         avgWeightKg = pair.avgWeightKg,
-                        routineRequiresDeload = data.routineRequiresDeload,
                         isBodyweight = dto.isBodyweight == 1,
                         isIsometric = dto.isIsometric == 1,
                         totalReps = pair.totalReps,
                         previousTotalReps = pair.previousTotalReps,
                         setCount = pair.setCount,
                         isMastered = dto.isMastered == 1,
-                        isDeload = isDeload,
                         rangeSignal = rangeSignal,
                     ),
                     weightKg = pair.avgWeightKg,
@@ -74,14 +71,12 @@ class GetSessionSummaryUseCase @Inject constructor(
                 classification = classification,
                 prescribedLoadKg = pairDtos.mapNotNull { it.prescribedLoadKg }.maxOrNull(),
                 avgWeightKg = dto.avgWeightKg,
-                routineRequiresDeload = data.routineRequiresDeload,
                 isBodyweight = dto.isBodyweight == 1,
                 isIsometric = dto.isIsometric == 1,
                 totalReps = dto.totalReps,
                 previousTotalReps = dto.previousTotalReps,
                 setCount = dto.setCount,
                 isMastered = dto.isMastered == 1,
-                isDeload = isDeload,
             )
 
             ExerciseSummaryItem(
@@ -93,7 +88,6 @@ class GetSessionSummaryUseCase @Inject constructor(
                 isBodyweight = dto.isBodyweight == 1,
                 isIsometric = dto.isIsometric == 1,
                 isMastered = dto.isMastered == 1,
-                isDeload = isDeload,
                 completedSets = dto.setCount,
                 prescribedSets = dto.prescribedSets,
                 pairs = pairs,
@@ -114,7 +108,7 @@ class GetSessionSummaryUseCase @Inject constructor(
     /**
      * Lectura del par contra el rango 8–12, ya convertida en señal (HU-46).
      *
-     * `null` cuando el cierre no la evaluó —isométricos y descarga— y cuando el par no tiene
+     * `null` cuando el cierre no la evaluó —isométricos— y cuando el par no tiene
      * ninguna señal de peso: sin carga externa y sin admitir «Peso Añadido» (CA-46.15). En
      * esos casos el resumen conserva la lectura de siempre.
      */

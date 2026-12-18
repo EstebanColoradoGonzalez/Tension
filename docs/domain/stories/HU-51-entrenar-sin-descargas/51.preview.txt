@@ -1,0 +1,147 @@
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝
+
+HU #51 — Entrenar sin descargas impuestas
+Plataforma: mobile / portrait (390 px) · Material 3 · targets ≥ 48 dp
+Ninguna pantalla nueva. Se RETIRA la pantalla de Gestión de descarga
+y todos los bloques de descarga de las pantallas existentes.
+Convención:  ▒▒ texto ▒▒ = elemento que DESAPARECE.
+
+
+────────────────────────────────────────────────────────────────
+ 1. INICIO  ·  sin tarjeta de descarga (CA-51.01)
+────────────────────────────────────────────────────────────────
+
+   ANTES                                 DESPUÉS
++──────────────────────────────+     +──────────────────────────────+
+| Tensión                      |     | Tensión                      |
++──────────────────────────────+     +──────────────────────────────+
+| [ árbol de progreso ]        |     | [ árbol de progreso ]        |
+| Hoy: Lower — Foco Cuádriceps |     | Hoy: Lower — Foco Cuádriceps |
+|   [  Iniciar sesión  ]       |     |   [  Iniciar sesión  ]       |
+| ▒┌────────────────────────┐▒ |     |                              |
+| ▒│ 🔄 Descarga activa      │▒ |     |  (sin tarjeta de descarga)   |
+| ▒│ Sesión 3 de 6 · al 60%  │▒ |     |                              |
+| ▒│ [ Ver descarga ]        │▒ |     |                              |
+| ▒└────────────────────────┘▒ |     |                              |
++──────────────────────────────+     +──────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 2. PREVIEW DE SESIÓN y SESIÓN ACTIVA  ·  sin banner ni insignia
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Lower — Foco Cuádriceps   [PIERNA] ⏱  |
+|    Miércoles · Versión vigente           |
+| ▒ Modo Descarga — 3 sesiones restantes ▒ |  ← desaparece
+| ▒ Descarga · Sesión 3/6               ▒ |  ← desaparece
++──────────────────────────────────────────+
+|  1  Aductores                  0/3   ⋮   |
+|     Máquina Dual Abd./Aducción · 90 kg   |  ← peso = último que
+|  ─────────────────────────────────────   |    usó El Ejecutante,
+|  2  Sentadilla Hack            0/2   ⋮   |    nunca «🔄 54 kg»
+|     Máquina Hack Squat · 120 kg          |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 3. REGISTRAR SERIE  ·  el peso digitado se respeta (CA-51.04)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Sentadilla Hack                       |
+|    Serie 2 de 2  ·  Rango 8–12           |
++──────────────────────────────────────────+
+|  Serie 1   125 kg × 10 reps  RIR 1   ✓   |  ← digitó 125 kg
+|  ─────────────────────────────────────   |
+|  Implemento  [▼ Máquina Hack Squat ]     |
+|  Peso        [ −  ]  125 kg [ +  ]       |  ← precarga 125 kg
+|  Repeticiones [__________]               |    (nunca el 60%)
+|  RIR          [▼ 1                 ]     |
+|          [   Registrar serie   ]         |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 4. RESUMEN POST-SESIÓN  ·  sin señales de descarga (CA-51.03)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Resumen · Lower — Foco Cuádriceps     |
+|    Miércoles · Sesión completada         |
+|    ▒ [ Descarga ] ▒                      |  ← chip desaparece
++──────────────────────────────────────────+
+|  Sentadilla Hack                         |
+|   Máquina Hack Squat  10 · 9             |
+|   ● (señal vigente del motor)            |
+|   ▒ Toca bajar el ritmo: activa la     ▒ |  ← desaparece
+|   ▒ descarga                           ▒ |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 5. ALERTAS  ·  sin «Toca bajar el ritmo» (CA-51.02)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Alertas                               |
++──────────────────────────────────────────+
+| ▒ ⚠ Toca bajar el ritmo               ▒ |  ← nunca se emite
+| ▒   Casi toda la rutina Lower dejó de ▒ |
+| ▒   avanzar a la vez                  ▒ |
+| ▒   [ Activar descarga → ]            ▒ |
+|  ─────────────────────────────────────   |
+|  ⚠ Tu volumen bajó                       |  ← sigue, sin el
+|    Tu volumen de Pecho bajó 18%…         |    texto de contexto
+|  ─────────────────────────────────────   |    de descarga
+|  ⓘ Llevas tiempo sin avanzar             |
+|    …                                     |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 6. PLAN y DÍAS DE LA SEMANA  ·  sin bloqueos (CA-51.05/06)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Pull — Foco Dorsal Ancho · v1         |
++──────────────────────────────────────────+
+|  [ + Asignar ejercicio ]  [ Nueva versión]|  ← siempre habilitados
+|  ▒ No puedes editar el plan durante la ▒ |  ← mensaje que
+|  ▒ descarga                            ▒ |    desaparece
++──────────────────────────────────────────+
+
+   Días de la semana: guardar nunca falla con
+   ▒ «No puedes cambiar los días con una descarga activa» ▒
+
+
+────────────────────────────────────────────────────────────────
+ 7. HISTORIAL DEL EJERCICIO  ·  sin estado «En descarga» (CA-51.08)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Press de Banca Plano · Mancuerna      |
+|    Estado: En progresión                 |  ← nunca
+|    ▒ Estado: En descarga ▒               |    «En descarga»
+|  ─────────────────────────────────────   |
+|  17 dic   24 kg  10 · 9 · 8              |
+|  14 dic   24 kg  10 · 8 · 8              |
+|  ▒ 10 dic  🔄 14 kg  [Descarga] ▒        |  ← ya no existen
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 8. GESTIÓN DE DESCARGA  ·  RETIRADA
+────────────────────────────────────────────────────────────────
+
+   ▒ Pantalla «Descarga» (protocolo 60% · 4 series · 8 reps · RIR 2,
+   ▒ botón «Activar descarga», «Cargas de reinicio (90% pre-descarga)»)
+   ▒ y su ruta de navegación dejan de existir. Ningún botón, tarjeta
+   ▒ ni acción sugerida navega a ella.
+
+
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝

@@ -1,0 +1,145 @@
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝
+
+HU #53 — Progresar es sumar repeticiones
+Plataforma: mobile / portrait (390 px) · Material 3 · targets ≥ 48 dp
+Ninguna pantalla nueva. Cambian textos, clasificaciones y acciones.
+Estado intermedio: la subida sigue mostrando el número de HU-46
+hasta HU-54.
+
+
+────────────────────────────────────────────────────────────────
+ 1. RESUMEN POST-SESIÓN  ·  clasificación única (CA-53.13)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Resumen · Push — Foco Tríceps         |
+|    Jueves · Sesión completada            |
++──────────────────────────────────────────+
+|  Press de Banca Plano · Mancuerna        |
+|   24 kg   12 · 12 · 9    (antes 12·11·10)|
+|   ▲ Progresión                           |  ← ganó en la serie 2
+|  ─────────────────────────────────────   |
+|  Extensión de Tríceps sobre Cabeza       |
+|   14 kg   12 · 12 · 12                   |
+|   ◆ Consolidación 2 de 4                 |
+|     Consolidando — sesión 2 de 4 con 12  |
+|     en todas las series                  |
+|  ─────────────────────────────────────   |
+|  Press Francés · Mancuerna               |
+|   10 kg   12 · 12 · 11                   |  ← una serie < 12:
+|   ▲ Progresión   (racha vuelve a 0)      |    no consolida
+|  ─────────────────────────────────────   |
+|  Aperturas · Máquina Contractor          |
+|   40 kg   11 · 10 · 9    (antes 45 kg)   |
+|   ↓ Peso ajustado                        |  ← no castiga
+|  ─────────────────────────────────────   |
+|  Extensión de Tríceps (Pushdown) · Polea |
+|   30 kg   10 · 9 · 9     (antes 10·9·9)  |
+|   ● Sin avance                           |
+|  ─────────────────────────────────────   |
+|  Cruce de Polea Alta · Polea             |
+|   15 kg   10 · 9 · 8                     |
+|   ○ Primera sesión                       |
++──────────────────────────────────────────+
+
+   Puesto de 2 series (lunes, Press de Banca Plano · Mancuerna;
+   sesión anterior del par: 22 kg 12 · 11):
+|   22 kg   12 · 12        (antes 12 · 11) |
+|   ◆ Consolidación 1 de 4                 |  ← mismas reglas
+|   22 kg   12 · 11        (racha → 0)     |  ← 12-11 no consolida
+
+   Desaparecen: «Progresión positiva», «Mantenimiento», «Regresión»,
+   «Suma repeticiones antes de subir peso», «Mantener carga»,
+   «Mantener — N de 4 sesiones en el tope».
+
+   Con 4 de 4 (estado intermedio hasta HU-54), sin «Consolidando…»:
+|   ◆ Consolidación 4 de 4                 |
+|   ▲ Subir carga → 16.5 kg                |  ← vigente HU-46
+
+
+────────────────────────────────────────────────────────────────
+ 2. REGISTRAR SERIE  ·  aviso al llegar a 12 (CA-53.14)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Extensión de Tríceps sobre Cabeza     |
+|    Serie 2 de 3  ·  Rango 8–12           |
++──────────────────────────────────────────+
+|  Serie 1   14 kg × 12 reps  RIR 1    ✓   |
+|  ┌────────────────────────────────────┐  |
+|  │ ⓘ 12 repeticiones: si todas las    │  |  ← ya no dice
+|  │   series llegan a 12, esta sesión  │  |    «cuenta para
+|  │   cuenta para subir el peso (3 de 4)│ |    la subida»
+|  └────────────────────────────────────┘  |
+|  Peso        [ −  ]  14 kg  [ +  ]       |
+|  Repeticiones [__________]               |
+|          [   Registrar serie   ]         |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 3. ALERTA DE ESTANCAMIENTO  ·  dice qué hacer (CA-53.08)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Alerta                                |
++──────────────────────────────────────────+
+|  Llevas tiempo sin avanzar               |
+|  Pushdown · Polea                        |
+|                                          |
+|  Llevas 20 sesiones con 30 kg sin sumar  |
+|  repeticiones en ninguna serie           |
+|  ─────────────────────────────────────   |
+|  Qué puedes hacer                        |
+|  1. Revisar descanso, técnica y esfuerzo |
+|     (RIR) en las series.                 |
+|  2. Bajar el peso un escalón y volver a  |
+|     construir de 8 a 12 repeticiones.    |
+|  3. Cambiar a la alternativa del puesto. |  ← solo si el puesto
+|     [ Cambiar a la alternativa → ]       |    tiene alternativa
++──────────────────────────────────────────+
+
+   Peso corporal sin carga (Dominadas · Barra Fija):
+|  Llevas 15 sesiones con tu peso corporal |
+|  sin sumar repeticiones en ninguna serie |
+|  1. Revisar descanso, técnica y esfuerzo |  ← sin la acción 2
+|  3. Cambiar a la alternativa del puesto. |
+
+
+────────────────────────────────────────────────────────────────
+ 4. MÉTRICAS  ·  «Sesiones con avance» (CA-53.12)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Métricas                              |
++──────────────────────────────────────────+
+|  Tasa de progresión          4 semanas ▼ |
+|  ┌────────────────────────────────────┐  |
+|  │  78 %                              │  |
+|  │  Sesiones con avance               │  |  ← antes: «Sesiones
+|  │  (progresión o consolidación)      │  |    en las que subiste
+|  └────────────────────────────────────┘  |    carga»
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 5. HISTORIAL DEL EJERCICIO y DETALLE DE EJERCICIO
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Press de Banca Plano · Mancuerna      |
++──────────────────────────────────────────+
+|  17 dic  24 kg  12·12·9   ▲ Progresión   |
+|  14 dic  24 kg  12·11·10  ▲ Progresión   |
+|  10 dic  24 kg  11·10·9   ↓ Peso ajustado|
+|  07 dic  26 kg   8·7·7    ▲ Progresión   |
++──────────────────────────────────────────+
+
+   Detalle de ejercicio:
+   «Se considerará estancado tras 10 sesiones sin sumar repeticiones»
+
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝

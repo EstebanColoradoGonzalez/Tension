@@ -1,0 +1,17 @@
+{
+  "schema_version": "aportes-proyecto-v1",
+  "story_id": "51-entrenar-sin-descargas\r",
+  "decisiones": [],
+  "decisiones_hu": [
+    {
+      "decision_key": "continuidad:51-entrenar-sin-descargas",
+      "tipo": "continuidad",
+      "estado": "resuelta",
+      "conclusion": "Modifica procesos existentes: retira el protocolo de descarga (HU-14) y su detección (HU-12 CA-12.20..24) y quita sus efectos de clasificación/cierre (HU-10, HU-46), resumen (HU-13), métricas (HU-15), alertas (HU-18, HU-33), preview (HU-22), versiones y plan (HU-23, HU-24), memoria de peso (HU-31), umbral (HU-32), días (HU-36), progresión por par (HU-40), 1RM (HU-42) y respaldo (HU-19). No construye nada nuevo.",
+      "evidencia": "DeloadEntity, DeloadFrozenVersionEntity, session.deload_id, ExerciseProgressionDao.transitionToDeload, DeloadNeedRule, DeloadLoadRule, SessionRepositoryImpl.activateDeload/resolvePrefilledLoad, 9 casos de uso con require(!hasActiveDeload()), DeloadManagementScreen, BackupRepositoryImpl; HU-12, HU-14.",
+      "origen": "po_confirmado",
+      "confirmed_at": "2026-12-17"
+    }
+  ],
+  "enmiendas": []
+}

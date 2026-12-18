@@ -1,0 +1,130 @@
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝
+
+HU #52 — Las máquinas reales de mi gimnasio
+Plataforma: mobile / portrait (390 px) · Material 3 · targets ≥ 48 dp
+Ninguna pantalla nueva. Un diálogo nuevo («Nuevo implemento») en
+el formulario de Crear ejercicio.
+
+
+────────────────────────────────────────────────────────────────
+ 1. CREAR EJERCICIO  ·  lista de implementos sin «Máquina» (CA-52.01)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Nuevo ejercicio                       |
++──────────────────────────────────────────+
+|  Nombre (*)                              |
+|  [ Patada de Glúteo________________ ]    |
+|                                          |
+|  Categoría de movimiento (*)             |
+|  (○) Empuje  (○) Jalón  (●) Pierna       |
+|                                          |
+|  Implementos (*)                         |
+|  [ ] Máquina Dual de Abducción y         |  ← hasta 2 líneas
+|      Aducción                            |    (HU-28)
+|  [ ] Máquina Hack Squat                  |
+|  [ ] Máquina Prensa de 45°               |
+|  [ ] Máquina Flexo-Extensión de Pierna   |
+|      Dual                                |
+|  [ ] Máquina Remo T                      |
+|  [ ] Máquina V-Squat                     |
+|  [ ] Máquina Contractor                  |
+|  [ ] …  (19 máquinas específicas)        |
+|  [ ] Máquina Smith                       |
+|  [ ] Polea                               |
+|  [ ] Barra                               |
+|  [x] Mancuerna                           |
+|  [ ] …  (resto de los 14 sin cambio)     |
+|  ─────────────────────────────────────   |
+|  [ + Nuevo implemento ]                  |  ← acción secundaria,
+|                                          |    al final de la lista
+|  Zonas musculares (*) …                  |
+|          [   Guardar ejercicio   ]       |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 2. DIÁLOGO «NUEVO IMPLEMENTO» (CA-52.05)
+────────────────────────────────────────────────────────────────
+
+   +────────────────────────────────────+
+   |  Nuevo implemento                  |
+   |                                    |
+   |  Nombre del implemento (*)         |
+   |  [ Máquina Glúteo Patada_______ ]  |
+   |                                    |
+   |          [ Cancelar ]  [ Crear ]   |
+   +────────────────────────────────────+
+
+   Tras «Crear» → el diálogo se cierra y la lista queda:
+
+|  [x] Mancuerna                           |
+|  [x] Máquina Glúteo Patada               |  ← nuevo, ya marcado,
+|  ─────────────────────────────────────   |    al final (orden de
+|  [ + Nuevo implemento ]                  |    creación)
+
+
+────────────────────────────────────────────────────────────────
+ 3. VALIDACIONES DEL NOMBRE (CA-52.06 / CA-52.07)
+────────────────────────────────────────────────────────────────
+
+   Nombre vacío o solo espacios:
+   +────────────────────────────────────+
+   |  Nuevo implemento                  |
+   |  Nombre del implemento (*)         |
+   |  [________________________]        |  ← borde 2px
+   |  Escribe el nombre del implemento  |  ← mensaje bajo
+   |          [ Cancelar ]  [ Crear ]   |    el campo
+   +────────────────────────────────────+
+
+   Nombre repetido («maquina  contractor», «MÁQUINA CONTRACTOR»):
+   +────────────────────────────────────+
+   |  Nombre del implemento (*)         |
+   |  [ maquina  contractor______ ]     |
+   |  Ese implemento ya existe          |  ← el diálogo sigue
+   |          [ Cancelar ]  [ Crear ]   |    abierto
+   +────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 4. REGISTRAR SERIE  ·  selector con la máquina sugerida (CA-52.04)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Aperturas                             |
+|    Serie 1 de 3  ·  Rango 8–12           |
++──────────────────────────────────────────+
+|  Implemento  [▼ Máquina Contractor ]     |  ← preseleccionado,
+|               ├ Máquina Contractor       |    no impuesto
+|               ├ Mancuerna                |
+|               └ Polea                    |
+|  Peso        [ −  ]  45 kg  [ +  ]       |
+|  Repeticiones [__________]               |
+|          [   Registrar serie   ]         |
++──────────────────────────────────────────+
+
+   Elevación de Pantorrilla de Pie → [▼ Máquina V-Squat ]
+   Hip Thrust                      → [▼ Barra           ]
+   Dominadas con Máquina de Dominadas Asistidas → sin campo de
+   peso (el contrapeso resta esfuerzo, CA-52.11)
+
+
+────────────────────────────────────────────────────────────────
+ 5. DETALLE DE VERSIÓN · Pull — Foco Dorsal Ancho (CA-52.03)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Pull — Foco Dorsal Ancho · v1         |
++──────────────────────────────────────────+
+|  1  Jalón al Pecho / Dominadas   3 × 8-12|
+|  2  Remo Gironda Unilateral      3 × 8-12|  ← renombrado,
+|     Sugerido: Polea                      |    mismo puesto
+|  3  Pull-Over                    3 × 8-12|
+|  …                                       |
++──────────────────────────────────────────+
+
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝

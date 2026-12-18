@@ -1,0 +1,129 @@
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝
+
+HU #54 — Corregir el peso en el momento
+Plataforma: mobile / portrait (390 px) · Material 3 · targets ≥ 48 dp
+Ninguna pantalla nueva. Avisos y bloqueos en el formulario de serie;
+indicación de subida sin número en resumen, lista y preview.
+
+
+────────────────────────────────────────────────────────────────
+ 1. PRIMERA SERIE < 8 REPS  ·  aviso inmediato (CA-54.04)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Press de Banca Plano                  |
+|    Serie 2 de 3  ·  Rango 8–12           |
++──────────────────────────────────────────+
+|  Serie 1   25 kg ×  7 reps  RIR 0    ✓   |  ← se guardó
+|  ┌────────────────────────────────────┐  |
+|  │ ⬇ No llegaste a 8 repeticiones:    │  |
+|  │   este peso es demasiado alto.     │  |
+|  │   Baja el peso para la siguiente   │  |
+|  │   serie                            │  |
+|  └────────────────────────────────────┘  |
+|  Implemento  [▼ Mancuerna          ]     |
+|  Peso        [ −  ]  25 kg  [ +  ]       |  ← precarga 25 kg,
+|  Repeticiones [__________]               |    listo para bajar
+|          [   Registrar serie   ]         |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 2. SEGUNDA SERIE SIN BAJAR  ·  bloqueo (CA-54.05)
+────────────────────────────────────────────────────────────────
+
+|  Peso        [ −  ]  25 kg  [ +  ]       |  ← borde 2px
+|  Baja el peso: en la primera serie no    |  ← mensaje junto
+|  llegaste a 8 repeticiones con 25 kg     |    al campo; NO se
+|  Repeticiones [ 8________ ]              |    guarda
+|          [   Registrar serie   ]         |
+
+   Con 22.5 kg → se guarda. Serie 3 precarga 22.5 kg.
+   Si el ejercicio tiene 2 series → la próxima sesión precarga 22.5 kg.
+   Resumen: ↓ Peso ajustado (sin señal «Bajar peso»).
+   Series 2 y 3 con < 8 (primera ≥ 8): sin aviso ni bloqueo (CA-54.08).
+
+
+────────────────────────────────────────────────────────────────
+ 3. INDICACIÓN DE SUBIDA SIN NÚMERO (CA-54.01)
+────────────────────────────────────────────────────────────────
+
+   Resumen post-sesión:
+|  Extensión de Tríceps sobre Cabeza       |
+|   14 kg   12 · 12 · 12                   |
+|   ◆ Consolidación 4 de 4                 |
+|   ▲ Es momento de subir el peso —        |  ← sin «→ 16 kg»
+|     tú eliges cuánto                     |
+
+   Sesión activa / preview:
+|  2  Extensión de Tríceps sobre Cabeza ⋮  |
+|     Mancuerna · 14 kg                    |  ← último peso
+|     ▲ Es momento de subir el peso        |    registrado,
+|                                          |    sin «▲ subida»
+
+
+────────────────────────────────────────────────────────────────
+ 4. PRIMERA SERIE SIN SUBIR  ·  bloqueo (CA-54.03)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Extensión de Tríceps sobre Cabeza     |
+|    Serie 1 de 3  ·  Rango 8–12           |
+|    ▲ Es momento de subir el peso         |
++──────────────────────────────────────────+
+|  Implemento  [▼ Mancuerna          ]     |
+|  Peso        [ −  ]  14 kg  [ +  ]       |  ← borde 2px
+|  Ya dominaste 14 kg: sube el peso para   |  ← NO se guarda
+|  registrar esta serie                    |
+|  Repeticiones [ 12_______ ]              |
+|          [   Registrar serie   ]         |
++──────────────────────────────────────────+
+
+   Con 16 kg (o 15 kg si así salta su mancuerna) → se guarda,
+   indicación cumplida; series 2 y 3 precargan 16 kg sin restricción.
+   Con otro implemento (Polea) → se guarda sin restricción (CA-54.14).
+
+
+────────────────────────────────────────────────────────────────
+ 5. PESO CORPORAL (CA-54.12 / CA-54.13)
+────────────────────────────────────────────────────────────────
+
+   Dominadas · Barra Fija, primera serie con 6 reps:
+|  ⬇ No llegaste a 8 repeticiones: …       |  ← solo aviso,
+|                                          |    sin bloqueo
+
+   Dominadas · Barra Fija, 4 de 4 (el ejercicio admite «Peso Añadido»):
+|   ▲ Es momento de agregar lastre —       |
+|     tú eliges cuánto                     |
+
+   Siguiente sesión, primera serie con Barra Fija:
+|  Ya dominas tu peso corporal: agrega     |  ← NO se guarda
+|  lastre con «Peso Añadido» para          |
+|  registrar esta serie                    |
+
+   Primera serie con «Peso Añadido» y lastre > 0 → se guarda;
+   indicación cumplida; racha del par sin lastre vuelve a 0.
+
+
+────────────────────────────────────────────────────────────────
+ 6. ALERTA DE PROGRESIÓN LENTA  ·  acciones sin número (CA-54.02)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+|  Progresión muy lenta                    |
+|  Elevación Lateral · Mancuerna           |
+|  ─────────────────────────────────────   |
+|  Qué puedes hacer                        |
+|  1. Revisar descanso, técnica y esfuerzo |
+|     (RIR) en las series.                 |
+|  2. Bajar el peso un escalón y volver a  |
+|     construir de 8 a 12 repeticiones.    |
+|  3. Cambiar a la alternativa del puesto. |
+|  ▒ Prueba subir 2.5 kg… ▒                |  ← desaparece
++──────────────────────────────────────────+
+
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝

@@ -1,0 +1,36 @@
+{
+  "schema_version": "aportes-proyecto-v1",
+  "story_id": "52-maquinas-reales-gimnasio\r",
+  "decisiones": [
+    {
+      "decision_key": "entity-identity:máquina específica|tipo de equipamiento",
+      "tipo": "variante_entidad",
+      "estado": "resuelta",
+      "conclusion": "Las máquinas específicas y los implementos creados por El Ejecutante son nuevos registros del Tipo de Equipamiento existente, no una entidad nueva.",
+      "evidencia": "EquipmentCatalog.kt: tabla equipment_type con tipos atómicos; HU-39.",
+      "origen": "llm_inferido",
+      "confirmed_at": "2026-12-17"
+    },
+    {
+      "decision_key": "entity-identity:remo gironda unilateral|remo unilateral polea baja",
+      "tipo": "variante_entidad",
+      "estado": "resuelta",
+      "conclusion": "Remo Gironda Unilateral es el mismo ejercicio que Remo Unilateral Polea Baja: se renombra conservando identidad, implemento, imagen, zonas e historial; no se crea un registro nuevo.",
+      "evidencia": "ExerciseCatalog.kt id 36 (Remo Unilateral Polea Baja, Polea, remo_unilateral_en_polea_baja_polea); precedentes HU-29 y HU-50.",
+      "origen": "llm_inferido",
+      "confirmed_at": "2026-12-17"
+    }
+  ],
+  "decisiones_hu": [
+    {
+      "decision_key": "continuidad:52-maquinas-reales-gimnasio",
+      "tipo": "continuidad",
+      "estado": "resuelta",
+      "conclusion": "Modifica procesos existentes: delta sobre el catálogo de implementos, el catálogo de ejercicios y el plan por defecto de HU-39/41/50 (19 máquinas específicas en lugar de Máquina, 33 implementos, Remo Gironda Unilateral, sugeridos) y amplía el formulario de creación de ejercicio de HU-03/39 con la creación de implementos.",
+      "evidencia": "EquipmentCatalog.kt (15 tipos, MAQUINA=1, tabla cerrada sin interfaz de alta), ExerciseCatalog.kt (21 ejercicios con MAQUINA), DefaultPlan.kt (sugeridos), CreateExerciseUseCase; HU-39, HU-41, HU-50.",
+      "origen": "po_confirmado",
+      "confirmed_at": "2026-12-17"
+    }
+  ],
+  "enmiendas": []
+}

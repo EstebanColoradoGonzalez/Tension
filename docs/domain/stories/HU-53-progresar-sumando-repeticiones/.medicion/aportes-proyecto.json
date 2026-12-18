@@ -1,0 +1,27 @@
+{
+  "schema_version": "aportes-proyecto-v1",
+  "story_id": "53-progresar-sumando-repeticiones\r",
+  "decisiones": [
+    {
+      "decision_key": "entity-identity:clasificación de sesión|progresión del ejercicio",
+      "tipo": "variante_entidad",
+      "estado": "resuelta",
+      "conclusion": "Las clasificaciones Progresión, Consolidación n de 4, Peso ajustado, Sin avance y Primera sesión son valores del atributo de clasificación existente de la progresión por sesión, no una entidad nueva.",
+      "evidencia": "session_exercise_progression y exercise_progression en domain_and_state_model.md; ProgressionClassificationRule.",
+      "origen": "llm_inferido",
+      "confirmed_at": "2026-12-17"
+    }
+  ],
+  "decisiones_hu": [
+    {
+      "decision_key": "continuidad:53-progresar-sumando-repeticiones",
+      "tipo": "continuidad",
+      "estado": "resuelta",
+      "conclusion": "Modifica procesos existentes: reemplaza la clasificación por sesión de HU-10 como base de meseta, progresión lenta, tasa de progresión y etiquetas del historial, cambia la lectura de sesión del motor de rango de HU-46 de mayoría a todas las series, y recalibra alertas (HU-18, HU-33) y métricas (HU-15, HU-35) con el umbral de HU-32.",
+      "evidencia": "ProgressionClassificationRule.classifyStandard, HypertrophyRangeRule.read (mayoría), PlateauThresholdRule, AlertThresholdRule, CorrectiveActionRule, SessionRepositoryImpl.evaluateLowProgressionRate/evaluateTonnageDrop, GetProgressionRateUseCase; HU-10, HU-46.",
+      "origen": "po_confirmado",
+      "confirmed_at": "2026-12-17"
+    }
+  ],
+  "enmiendas": []
+}

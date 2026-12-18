@@ -1,0 +1,27 @@
+{
+  "schema_version": "aportes-proyecto-v1",
+  "story_id": "54-corregir-peso-en-momento\r",
+  "decisiones": [
+    {
+      "decision_key": "entity-identity:indicación de subida pendiente|progresión del ejercicio",
+      "tipo": "variante_entidad",
+      "estado": "resuelta",
+      "conclusion": "La indicación de subida pendiente es un atributo nuevo de la Progresión del Ejercicio por par ejercicio–implemento, no una entidad distinta.",
+      "evidencia": "ExerciseProgressionEntity (top_range_streak, top_range_weight_kg, last_range_reading); HU-40, HU-46.",
+      "origen": "llm_inferido",
+      "confirmed_at": "2026-12-17"
+    }
+  ],
+  "decisiones_hu": [
+    {
+      "decision_key": "continuidad:54-corregir-peso-en-momento",
+      "tipo": "continuidad",
+      "estado": "resuelta",
+      "conclusion": "Modifica procesos existentes: reemplaza la sugerencia numérica de subida de HU-46 (LoadIncrementResolver por grupo muscular), el aviso de menos de 8 en cualquier serie y la señal Bajar peso del resumen, ajusta la precarga de HU-31/46 e introduce por primera vez dos restricciones al guardar o corregir una serie (HU-06, HU-47) sobre la clasificación de HU-53.",
+      "evidencia": "LoadIncrementResolver, SessionRepositoryImpl.prescribeLoad/rangeNotice, PrefilledLoadRule, LoadDisplayMapper, SetValuesRule (sin validación por progresión), CA-46.05 (avisos no bloquean); HU-31, HU-46, HU-47.",
+      "origen": "po_confirmado",
+      "confirmed_at": "2026-12-17"
+    }
+  ],
+  "enmiendas": []
+}

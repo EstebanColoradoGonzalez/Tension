@@ -14,15 +14,15 @@ private object ClassificationCodes {
     /**
      * Classifications that count as a **session with advance** (CA-53.10, CA-53.12):
      * «Progresión» — a weight raise included —, «Consolidación» and, for isometric and
-     * technical-failure exercises, the progression of always. Mirrors
-     * `ProgressionClassification.isAdvance`: SQL cannot call the domain, so both say the same.
+     * technical-failure exercises, the progression of always. It is the definition of
+     * `ProgressionClassification`, applied here because the counting happens in SQL.
      */
     const val ADVANCE = "'PROGRESSION', 'CONSOLIDATION', 'POSITIVE_PROGRESSION'"
 
     /**
      * **Neutral** classifications (RN-9): the first session of a pair and a «Peso ajustado»
      * count neither for nor against — not in the numerator, not in the denominator, not toward
-     * the minimum of the window. Mirrors `ProgressionClassification.isNeutral`.
+     * the minimum of the window, as `ProgressionClassification` defines them.
      */
     const val NEUTRAL = "'FIRST_SESSION', 'WEIGHT_ADJUSTED'"
 }

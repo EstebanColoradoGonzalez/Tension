@@ -339,8 +339,8 @@ private fun formatClassificationLine(item: ExerciseSummaryItem): String? {
 }
 
 /**
- * Renglón de un implemento. Un par sin clasificación —el estreno de un implemento en un
- * isométrico— se anuncia como «Sin historial» y nunca como una regresión (CA-40.02).
+ * Line of one implement. A pair without classification —breaking in an implement on an
+ * isometric— is announced as «Sin historial» and never as a regression (CA-40.02).
  */
 @Composable
 private fun formatPairClassification(
@@ -358,9 +358,9 @@ private fun formatPairClassification(
 }
 
 /**
- * Señal y, si la tiene, su línea de apoyo: «Tú eliges cuánto» bajo «Bajar peso» —el sistema
- * no prescribe la cantidad (CA-46.02)—. Con 4 de 4 la subida va sin línea de racha: la
- * clasificación ya dice «Consolidación 4 de 4» (CA-53.04).
+ * Signal and, if it has one, its supporting line: «Tú eliges cuánto» under «Bajar peso» —the
+ * system does not prescribe the amount (CA-46.02)—. With 4 de 4 the raise has no streak line:
+ * the classification already says «Consolidación 4 de 4» (CA-53.04).
  */
 @Composable
 private fun SignalLines(
@@ -404,7 +404,7 @@ private fun formatActionSignal(
         } else {
             "Sube a %.1f Kg la próxima vez".format(signal.targetKg)
         }
-        // Solo fuera del rango 8–12: ejercicios al fallo técnico (CA-53.17).
+        // Only outside the 8–12 range: technical-failure exercises (CA-53.17).
         is ActionSignal.ProgressInReps ->
             "Suma repeticiones antes de subir peso"
         is ActionSignal.MaintainLoad ->

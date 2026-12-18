@@ -1,5 +1,6 @@
 package com.estebancoloradogonzalez.tension.ui.session
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.PreselectionOrigin
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
+import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import com.estebancoloradogonzalez.tension.ui.components.CounterText
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.session.components.IsometricChronometer
@@ -69,10 +72,11 @@ fun RegisterSetScreen(
     viewModel: RegisterSetViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.navigateBack.collect { result ->
-            onNavigateBack(result.notice)
+            onNavigateBack(result.message(context))
         }
     }
 
@@ -168,7 +172,7 @@ fun RegisterSetScreen(
                     ),
                 ) {
                     Text(
-                        text = notice,
+                        text = setNoticeText(context, notice),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.padding(16.dp),
@@ -583,4 +587,23 @@ private fun RirSelector(
             }
         }
     }
+}
+
+/**
+ * Text of the live notice (CA-46.05, CA-53.14). One function for the snackbar back in the
+ * session and for the card of the next form, so the two can never say different things.
+ */
+private fun setNoticeText(context: Context, notice: SetRangeNotice): String = when (notice) {
+    is SetRangeNotice.LowerNextSet -> context.getString(R.string.set_notice_lower_next)
+    is SetRangeNotice.TwelveReps -> notice.sessionNumber?.let {
+        context.getString(R.string.set_notice_twelve_reps_counting, it)
+    } ?: context.getString(R.string.set_notice_twelve_reps)
+    is SetRangeNotice.IncreaseDue -> context.getString(R.string.set_notice_increase_due)
+    is SetRangeNotice.AddWeightDue -> context.getString(R.string.set_notice_add_weight_due)
+}
+
+/** What the session shows when the form closes: the correction, the notice, or nothing. */
+private fun SetRegistered.message(context: Context): String? = when {
+    correctedSetNumber != null -> context.getString(R.string.correct_set_done_format, correctedSetNumber)
+    else -> notice?.let { setNoticeText(context, it) }
 }

@@ -97,7 +97,7 @@ class TonnageRuleTest {
         assertEquals(810.0, result["Hombro"]!!, 0.001)
     }
 
-    // ----- HU-53, CA-53.11: la caída de volumen ignora los pares con cambio de peso -----
+    // ----- HU-53, CA-53.11: the tonnage drop ignores the pairs whose weight changed -----
 
     private fun set(
         weightKg: Double,

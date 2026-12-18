@@ -191,7 +191,7 @@ class AlertNarrativeRuleTest {
         }
     }
 
-    // ----- HU-53, CA-53.08 / CA-53.16: titular y acciones del estancamiento (QA-14) -----
+    // ----- HU-53, CA-53.08 / CA-53.16: headline and actions of the plateau (QA-14) -----
 
     @Test
     fun `given a stalled pair in kg, when the headline is written, then it says sessions, weight and no set gained`() {

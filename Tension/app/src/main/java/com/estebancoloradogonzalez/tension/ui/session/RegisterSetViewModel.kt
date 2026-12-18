@@ -36,10 +36,14 @@ import java.util.Locale
 import javax.inject.Inject
 
 /**
- * Result of registering a set: the live notice, if any (CA-46.05). When correcting,
- * the short confirmation that the set was corrected (CA-47.04).
+ * Result of registering a set: the live notice, if any (CA-46.05, CA-53.14). When correcting,
+ * the number of the corrected set, for the short confirmation (CA-47.04). The screen writes
+ * both texts: the ViewModel holds no user-visible wording of the notice.
  */
-data class SetRegistered(val notice: String?)
+data class SetRegistered(
+    val notice: SetRangeNotice? = null,
+    val correctedSetNumber: Int? = null,
+)
 
 @HiltViewModel
 class RegisterSetViewModel @Inject constructor(
@@ -215,22 +219,9 @@ class RegisterSetViewModel @Inject constructor(
                 showChronometer = showChronometer,
                 minSeconds = minSeconds,
                 maxSeconds = maxSeconds,
-                previousSetNotice = info.previousSetNotice?.let { noticeText(it) },
+                previousSetNotice = info.previousSetNotice,
             )
         }
-    }
-
-    /**
-     * Texto del aviso en directo (CA-46.05, CA-53.14). Uno solo para la vuelta a la sesión y para el
-     * formulario de la serie siguiente, de modo que no puedan decir cosas distintas.
-     */
-    private fun noticeText(notice: SetRangeNotice): String = when (notice) {
-        is SetRangeNotice.LowerNextSet -> context.getString(R.string.set_notice_lower_next)
-        is SetRangeNotice.TwelveReps -> notice.sessionNumber?.let {
-            context.getString(R.string.set_notice_twelve_reps_counting, it)
-        } ?: context.getString(R.string.set_notice_twelve_reps)
-        is SetRangeNotice.IncreaseDue -> context.getString(R.string.set_notice_increase_due)
-        is SetRangeNotice.AddWeightDue -> context.getString(R.string.set_notice_add_weight_due)
     }
 
     fun onStartTimer() {
@@ -437,7 +428,7 @@ class RegisterSetViewModel @Inject constructor(
             _uiState.update { it.copy(isSaving = true) }
             try {
                 val correcting = correctingSet
-                val message = if (correcting != null) {
+                val result = if (correcting != null) {
                     // Same validations as the registration, up to here and inside the use
                     // case (CA-47.06). Only what gets persisted changes.
                     correctSetUseCase(
@@ -449,9 +440,9 @@ class RegisterSetViewModel @Inject constructor(
                         captureUnit = state.captureUnit,
                         equipmentTypeName = correcting.equipmentTypeName,
                     )
-                    context.getString(R.string.correct_set_done_format, correcting.setNumber)
+                    SetRegistered(correctedSetNumber = correcting.setNumber)
                 } else {
-                    registerSetUseCase(
+                    val notice = registerSetUseCase(
                         sessionExerciseId = sessionExerciseId,
                         weightKg = weightKg,
                         reps = parsedReps,
@@ -459,9 +450,10 @@ class RegisterSetViewModel @Inject constructor(
                         captureUnit = state.captureUnit,
                         equipmentTypeId = equipmentTypeId,
                         equipmentTypeName = state.selectedEquipmentName,
-                    )?.let { noticeText(it) }
+                    )
+                    SetRegistered(notice = notice)
                 }
-                _navigateBack.emit(SetRegistered(notice = message))
+                _navigateBack.emit(result)
             } catch (_: IllegalArgumentException) {
                 _uiState.update {
                     it.copy(
@@ -481,7 +473,7 @@ class RegisterSetViewModel @Inject constructor(
                     )
                 }
             } catch (_: IllegalStateException) {
-                _navigateBack.emit(SetRegistered(notice = null))
+                _navigateBack.emit(SetRegistered())
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }

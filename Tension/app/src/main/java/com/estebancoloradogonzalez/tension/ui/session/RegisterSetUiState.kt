@@ -4,6 +4,7 @@ import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
 import com.estebancoloradogonzalez.tension.domain.model.PreselectionOrigin
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
+import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 
 enum class TimerState {
     IDLE,
@@ -52,10 +53,11 @@ data class RegisterSetUiState(
     val minSeconds: Int? = null,
     val maxSeconds: Int? = null,
     /**
-     * Aviso de la serie anterior de este ejercicio en la sesión, ya redactado (HU-46,
-     * CA-46.05). Se pinta sobre el formulario sin taparlo: es justo cuando se elige el peso.
+     * Notice of the previous set of this exercise in the session (HU-46, CA-46.05, CA-53.14).
+     * The screen writes it above the form without covering it: it is read right when the
+     * weight is chosen.
      */
-    val previousSetNotice: String? = null,
+    val previousSetNotice: SetRangeNotice? = null,
     /**
      * The form corrects the last registered set instead of registering a new one (HU-47,
      * CA-47.03). The implement arrives as the only option and cannot be changed.

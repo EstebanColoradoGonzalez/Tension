@@ -66,29 +66,29 @@ data class ExerciseProgressionEntity(
     val sessionsWithoutProgression: Int = 0,
 
     /**
-     * Sesiones de consolidación consecutivas del par **con el mismo peso de trabajo**: 12 o más
-     * repeticiones en **todas** las series planificadas, registradas con ese peso (HU-53,
-     * CA-53.03, CA-53.09). A las 4 se indica subir; el conteo se topa en 4.
+     * Consecutive consolidation sessions of the pair **with the same working weight**: 12 or
+     * more reps in **every** planned set, registered with that weight (HU-53, CA-53.03,
+     * CA-53.09). At 4 the raise is indicated; the count is capped at 4.
      *
-     * Es un dato persistido y no una lectura del historial porque la continuidad tiene
-     * excepciones que el historial no dice por sí solo: una sesión sin series del par no la
-     * rompe (CA-46.17, CA-53.09). Viaja en el respaldo (CA-46.19).
+     * It is persisted and not read from the history because continuity has exceptions the
+     * history does not tell by itself: a session without sets of the pair does not break it
+     * (CA-46.17, CA-53.09). It travels in the backup (CA-46.19).
      */
     @ColumnInfo(name = "top_range_streak", defaultValue = "0")
     val topRangeStreak: Int = 0,
 
     /**
-     * Peso de trabajo que sostiene [topRangeStreak]: el de la **última serie** registrada del
-     * par en la última sesión que sumó (HU-53, RN-2). Nulo mientras no hay racha.
+     * Working weight that holds [topRangeStreak]: the one of the **last** registered set of the
+     * pair in the last session that added to it (HU-53, RN-2). Null while there is no streak.
      */
     @ColumnInfo(name = "top_range_weight_kg")
     val topRangeWeightKg: Double? = null,
 
     /**
-     * Última lectura del par en el rango: `BELOW` si la mayoría estricta de las series quedó
-     * por debajo de 8, `WITHIN` si no (`RangeReading`). Es lo que la sesión siguiente necesita
-     * para mostrar «bajar peso» junto al peso propuesto (CA-46.02, estado intermedio de
-     * HU-53 hasta HU-54). Nula si el par nunca se evaluó por rango.
+     * Last reading of the pair against the range: `BELOW` when the strict majority of the sets
+     * stayed under 8, `WITHIN` otherwise (`RangeReading`). It is what the next session needs to
+     * show «bajar peso» next to the proposed weight (CA-46.02, intermediate state of HU-53
+     * until HU-54). Null if the pair was never read by the range.
      */
     @ColumnInfo(name = "last_range_reading")
     val lastRangeReading: String? = null,

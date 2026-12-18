@@ -289,7 +289,7 @@ class ActionSignalRuleTest {
         assertEquals(ActionSignal.Consolidating(1), result)
     }
 
-    // ----- HU-53: clasificaciones del rango (CA-53.13) -----
+    // ----- HU-53: classifications of the range (CA-53.13) -----
 
     @Test
     fun `given a first session without range signal, when resolving, then it is a first session`() {

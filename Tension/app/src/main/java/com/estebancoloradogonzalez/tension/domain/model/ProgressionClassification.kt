@@ -10,6 +10,12 @@ package com.estebancoloradogonzalez.tension.domain.model
  * [POSITIVE_PROGRESSION], [MAINTENANCE] and [REGRESSION] — the reading of HU-10 — survive
  * **only** for isometric and technical-failure exercises, which stay outside the range and
  * keep their classifications (CA-53.17).
+ *
+ * A **session with advance** — what the slow-progression alert, Metrics and the muscle-group
+ * trend count (CA-53.10, CA-53.12) — is [PROGRESSION], [CONSOLIDATION] or
+ * [POSITIVE_PROGRESSION]. [FIRST_SESSION] and [WEIGHT_ADJUSTED] are **neutral**: out of the
+ * numerator, the denominator and the minimum of the window (RN-9). The counting queries of
+ * `SessionExerciseDao` hold that definition, because it is applied in SQL.
  */
 enum class ProgressionClassification {
     /** No previous session of the pair: nothing to compare against. Neutral. */
@@ -30,13 +36,4 @@ enum class ProgressionClassification {
     POSITIVE_PROGRESSION,
     MAINTENANCE,
     REGRESSION,
-    ;
-
-    /** A **session with advance** for the slow-progression alert and Metrics (CA-53.10). */
-    val isAdvance: Boolean
-        get() = this == PROGRESSION || this == CONSOLIDATION || this == POSITIVE_PROGRESSION
-
-    /** Counts neither for nor against: out of numerator, denominator and minimum (RN-9). */
-    val isNeutral: Boolean
-        get() = this == FIRST_SESSION || this == WEIGHT_ADJUSTED
 }

@@ -162,7 +162,7 @@ class ProgressionConsolidationRuleTest {
         )
     }
 
-    // ----- HU-53: sesión con avance y clasificaciones neutras (CA-53.10, RN-9) -----
+    // ----- HU-53: session with advance and neutral classifications (CA-53.10, RN-9) -----
 
     @Test
     fun `given a consolidation and a session without progress, when consolidating, then the exercise advanced`() {
@@ -191,17 +191,5 @@ class ProgressionConsolidationRuleTest {
         )
 
         assertEquals(ProgressionClassification.WEIGHT_ADJUSTED, result)
-        assertTrue(result!!.isNeutral)
-    }
-
-    @Test
-    fun `given the classifications, when asked for advance, then only progression and consolidation count`() {
-        assertTrue(ProgressionClassification.PROGRESSION.isAdvance)
-        assertTrue(ProgressionClassification.CONSOLIDATION.isAdvance)
-        assertFalse(ProgressionClassification.NO_PROGRESS.isAdvance)
-        assertFalse(ProgressionClassification.WEIGHT_ADJUSTED.isAdvance)
-        assertTrue(ProgressionClassification.WEIGHT_ADJUSTED.isNeutral)
-        assertTrue(ProgressionClassification.FIRST_SESSION.isNeutral)
-        assertFalse(ProgressionClassification.NO_PROGRESS.isNeutral)
     }
 }

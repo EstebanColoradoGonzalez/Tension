@@ -53,7 +53,7 @@ class SuggestedActionRuleTest {
         assertNull(target)
     }
 
-    // ----- HU-53, CA-53.08 / CA-53.16: acciones del estancamiento (QA-14) -----
+    // ----- HU-53, CA-53.08 / CA-53.16: actions of the plateau (QA-14) -----
 
     @Test
     fun `given a stalled pair with load and an alternative, when resolved, then it proposes actions 1, 2 and 3`() {

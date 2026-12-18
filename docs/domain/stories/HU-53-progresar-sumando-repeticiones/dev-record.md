@@ -5,8 +5,9 @@
 | # | Tipo | Descripción | Resolución |
 |---|------|-------------|------------|
 | 1 | Test | 6 casos de `ProgressionClassificationRuleTest` esperaban que una subida de RIR ≥ 1.5 cambiara la clasificación | Comportamiento retirado a propósito (decisión 10a, CA-53.18): las expectativas se actualizaron y los tests se renombraron en formato given/when/then |
-| 2 | Test | Un reemplazo automático en `SuggestedActionRuleTest` convirtió en `single(...)` una llamada que debía devolver la lista | Se corrigió la llamada; la suite quedó en verde |
+| 2 | Test | Un reemplazo automático en `SuggestedActionRuleTest` convirtió en `single(...)` una llamada que debía devolver la lista | ✅ Aplicado (ajuste posterior): se retiran `isAdvance`/`isNeutral`; la definición queda en el KDoc del enum y en las constantes SQL |
 | 3 | Revisión | El script que traducía el instrumentado nuevo renombraba también palabras dentro de los comentarios y abortó sin escribir | Se reordenó: primero los comentarios, después los identificadores |
+| 4 | Registro | El conteo de la revisión decía «19 aplicados»; en realidad eran 17 aplicados y 14 sin aplicar | Corregido al aplicar los 14 restantes |
 
 ### Completion Notes
 
@@ -73,47 +74,47 @@
 
 ### Revisión del diff
 
-Herramienta: propia + revisor de estándares independiente — 31 hallazgos, 19 aplicados.
+Herramienta: propia + revisor de estándares independiente — 31 hallazgos: 17 aplicados en el ciclo y los 14 restantes aplicados en el ajuste posterior (2026-12-18), a pedido de esteban.colorado. Todos aplicados.
 
 | # | Categoría | Hallazgo | Archivo | Resultado |
 |---|-----------|----------|---------|-----------|
 | 1 | limpieza | El historial devolvía la racha (0) también en entradas que no son Consolidación | `SessionExerciseDao.kt` | ✅ Aplicado |
-| 2 | limpieza | `isAdvance`/`isNeutral` solo los usan los tests en producción | `ProgressionClassification.kt` | — No aplicado: es el espejo de dominio de la definición SQL, documentado en ambos lados |
+| 2 | limpieza | `isAdvance`/`isNeutral` solo los usan los tests en producción | `ProgressionClassification.kt` | ✅ Aplicado (ajuste posterior): se retiran `isAdvance`/`isNeutral`; la definición queda en el KDoc del enum y en las constantes SQL |
 | 3 | estandares | KDoc en español en la consulta del historial | `SessionExerciseDao.kt` | ✅ Aplicado |
 | 4 | estandares | Constantes SQL a nivel de archivo, fuera de un `object` (§2.5) | `SessionExerciseDao.kt` | ✅ Aplicado |
-| 5 | estandares | Comentarios y KDoc en español (§2.1) | `SessionRepositoryImpl.kt` | — No aplicado: el archivo está en español y el plan fija editarlo respetando su estilo |
-| 6 | estandares | KDoc en español (§2.1) | `ExerciseProgressionEntity.kt` | — No aplicado: mismo motivo que #5 |
-| 7 | estandares | KDoc en español (§2.1) | `GetSessionSummaryUseCase.kt` | — No aplicado: mismo motivo que #5 |
-| 8 | estandares | KDoc en español (§2.1) | `ActiveSessionScreen.kt` | — No aplicado: mismo motivo que #5 |
-| 9 | estandares | KDoc en español (§2.1) | `RegisterSetViewModel.kt` | — No aplicado: mismo motivo que #5 |
-| 10 | estandares | El ViewModel usa `Context.getString` (§3.5) | `RegisterSetViewModel.kt` | — No aplicado: la función ya usaba `Context` antes de esta HU; mover los textos es un refactor de código preexistente |
-| 11 | estandares | Comentarios y KDoc en español (§2.1) | `SessionSummaryScreen.kt` | — No aplicado: mismo motivo que #5 |
+| 5 | estandares | Comentarios y KDoc en español (§2.1) | `SessionRepositoryImpl.kt` | ✅ Aplicado (ajuste posterior): bloques de comentario de HU-53 traducidos completos |
+| 6 | estandares | KDoc en español (§2.1) | `ExerciseProgressionEntity.kt` | ✅ Aplicado (ajuste posterior) |
+| 7 | estandares | KDoc en español (§2.1) | `GetSessionSummaryUseCase.kt` | ✅ Aplicado (ajuste posterior) |
+| 8 | estandares | KDoc en español (§2.1) | `ActiveSessionScreen.kt` | ✅ Aplicado (ajuste posterior) |
+| 9 | estandares | KDoc en español (§2.1) | `RegisterSetViewModel.kt` | ✅ Aplicado (ajuste posterior): el KDoc se fue con la función a la pantalla |
+| 10 | estandares | El ViewModel usa `Context.getString` (§3.5) | `RegisterSetViewModel.kt` | ✅ Aplicado (ajuste posterior): el ViewModel entrega `SetRangeNotice` y el número de la serie corregida; `RegisterSetScreen` redacta el aviso y la confirmación. El ViewModel conserva `Context` para los errores de validación, código anterior a HU-53 fuera del hallazgo |
+| 11 | estandares | Comentarios y KDoc en español (§2.1) | `SessionSummaryScreen.kt` | ✅ Aplicado (ajuste posterior) |
 | 12 | estandares | «Sin historial» como literal (§3.6) | `SessionSummaryScreen.kt` | ✅ Aplicado (`classification_no_history`) |
 | 13 | estandares | Import fuera de orden (§3.2) | `ExerciseHistoryScreen.kt` | ✅ Aplicado |
 | 14 | estandares | Dos líneas en blanco al final (§3.1) | `ExerciseHistoryScreen.kt` | ✅ Aplicado |
 | 15 | estandares | Dos líneas en blanco al final (§3.1) | `SessionDetailScreen.kt` | ✅ Aplicado |
 | 16 | estandares | Tres parámetros en una línea (§3.1) | `AlertNarrativeRule.kt` | ✅ Aplicado |
 | 17 | estandares | Helpers con 4–5 parámetros en una línea (§3.1) | `TonnageRuleTest.kt` | ✅ Aplicado |
-| 18 | estandares | Comentario de sección en español (§2.1) | `TonnageRuleTest.kt` | — No aplicado: los comentarios de sección del archivo están en español |
-| 19 | estandares | Comentario de sección en español (§2.1) | `ActionSignalRuleTest.kt` | — No aplicado: mismo motivo que #18 |
+| 18 | estandares | Comentario de sección en español (§2.1) | `TonnageRuleTest.kt` | ✅ Aplicado (ajuste posterior) |
+| 19 | estandares | Comentario de sección en español (§2.1) | `ActionSignalRuleTest.kt` | ✅ Aplicado (ajuste posterior) |
 | 20 | estandares | Línea > 120 (§3.1) | `ActionSignalRuleTest.kt` | ✅ Aplicado |
 | 21 | estandares | Líneas > 120 (§3.1) | `HypertrophyRangeRuleTest.kt` | ✅ Aplicado |
 | 22 | estandares | Líneas > 120 (§3.1) | `ProgressionConsolidationRuleTest.kt` | ✅ Aplicado |
-| 23 | estandares | Comentario de sección en español (§2.1) | `ProgressionConsolidationRuleTest.kt` | — No aplicado: mismo motivo que #18 |
-| 24 | estandares | Comentario de sección en español (§2.1) | `AlertNarrativeRuleTest.kt` | — No aplicado: mismo motivo que #18 |
-| 25 | estandares | Comentario de sección en español (§2.1) | `SuggestedActionRuleTest.kt` | — No aplicado: mismo motivo que #18 |
+| 23 | estandares | Comentario de sección en español (§2.1) | `ProgressionConsolidationRuleTest.kt` | ✅ Aplicado (ajuste posterior) |
+| 24 | estandares | Comentario de sección en español (§2.1) | `AlertNarrativeRuleTest.kt` | ✅ Aplicado (ajuste posterior) |
+| 25 | estandares | Comentario de sección en español (§2.1) | `SuggestedActionRuleTest.kt` | ✅ Aplicado (ajuste posterior) |
 | 26 | estandares | Seis tests renombrados fuera del formato given/when/then (§5.3) | `ProgressionClassificationRuleTest.kt` | ✅ Aplicado |
-| 27 | estandares | Comentarios «Then» en español (§2.1) | `ProgresionPorEquipamientoTest.kt` | — No aplicado: mismo motivo que #18 |
+| 27 | estandares | Comentarios «Then» en español (§2.1) | `ProgresionPorEquipamientoTest.kt` | ✅ Aplicado (ajuste posterior) |
 | 28 | estandares | Tests nuevos fuera del formato `given_..._when_..._then_` (§5.3) | `ProgresionPorRangoYCategoriaTest.kt` | ✅ Aplicado |
-| 29 | estandares | Nombres y comentarios en español (§2.1) | `ProgresionPorRangoYCategoriaTest.kt` | ✅ Aplicado en los nombres de test; los comentarios siguen el estilo del archivo |
+| 29 | estandares | Nombres y comentarios en español (§2.1) | `ProgresionPorRangoYCategoriaTest.kt` | ✅ Aplicado: nombres de test en el ciclo; comentarios en el ajuste posterior |
 | 30 | estandares | Identificadores, KDoc y comentarios en español (§2.1) | `ProgresarSumandoRepeticionesTest.kt` | ✅ Aplicado (la clase conserva el nombre de la historia, como todos los instrumentados del proyecto) |
 | 31 | estandares | Tres parámetros en una línea (§3.1) | `ProgresarSumandoRepeticionesTest.kt` | ✅ Aplicado |
 
-Revisar primero: `TensionDatabase.kt` y `SessionExerciseProgressionEntity.kt` (esquema 28 → 29) · `SessionRepositoryImpl.kt` (hallazgo #5 sin aplicar; cierre de sesión) · `ExerciseProgressionEntity.kt` (#6 sin aplicar) · `GetSessionSummaryUseCase.kt` (#7) · `ActiveSessionScreen.kt` (#8) · `RegisterSetViewModel.kt` (#9, #10) · `SessionSummaryScreen.kt` (#11) · `ProgressionClassification.kt` (#2) · `TonnageRuleTest.kt`, `ActionSignalRuleTest.kt`, `ProgressionConsolidationRuleTest.kt`, `AlertNarrativeRuleTest.kt`, `SuggestedActionRuleTest.kt`, `ProgresionPorEquipamientoTest.kt`, `ProgresionPorRangoYCategoriaTest.kt` (comentarios en español sin aplicar)
+Revisar primero: `TensionDatabase.kt` y `SessionExerciseProgressionEntity.kt` (esquema 28 → 29) · `RegisterSetViewModel.kt` y `RegisterSetScreen.kt` (hallazgo #10: el texto del aviso pasó a la pantalla)
 
 ### Verificación
 
-`./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest` → BUILD SUCCESSFUL. Tests unitarios: 1145/1145, 0 fallos. Instrumentados: compilados, sin ejecutar porque requieren dispositivo.
+`./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :app:assembleDebugAndroidTest` → BUILD SUCCESSFUL. Tests unitarios: 1145/1145, 0 fallos. Tras el ajuste posterior de la revisión: build + lint + `assembleDebugAndroidTest` en verde y 1144/1144 (se retiró el test de `isAdvance`/`isNeutral`). Instrumentados: compilados, sin ejecutar porque requieren dispositivo.
 
 ### Métricas Dev-Rápido
 

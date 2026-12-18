@@ -420,10 +420,10 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Señal que el par que gobierna la carga propuesta arrastra a esta sesión (CA-46.02,
-     * CA-46.04). Los isométricos y los ejercicios al fallo no la tienen: están fuera del rango
-     * 8–12 (CA-53.17). Un par sin carga externa que no admite «Peso Añadido» tampoco: no hay
-     * peso que proponer (CA-46.15).
+     * Signal the pair that governs the proposed load carries into this session (CA-46.02,
+     * CA-46.04). Isometric and technical-failure exercises have none: they are outside the
+     * 8–12 range (CA-53.17). Neither does a pair without external load that does not admit
+     * «Peso Añadido»: there is no weight to propose (CA-46.15).
      */
     private fun carriedRangeSignal(detail: SessionExerciseWithDetails): RangeSignal? {
         if (detail.isIsometric == 1 || detail.isToTechnicalFailure == 1) return null
@@ -538,10 +538,10 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Aviso en directo de una serie (CA-53.14). Nada en isométricos ni en ejercicios al fallo,
-     * que están fuera del rango 8–12 (CA-53.17). La racha que se lee es la del par **antes** de
-     * esta sesión, y el peso de trabajo anterior es el de la última serie de su sesión cerrada
-     * más reciente (RN-2): la sesión en curso todavía no cuenta.
+     * Live notice of a set (CA-53.14). Nothing for isometric or technical-failure exercises,
+     * which are outside the 8–12 range (CA-53.17). The streak read is the pair's **before** this
+     * session, and the previous working weight is the last set of its most recent closed
+     * session (RN-2): the session in progress does not count yet.
      */
     private suspend fun rangeNotice(
         info: SetExerciseInfo,
@@ -1108,17 +1108,17 @@ class SessionRepositoryImpl @Inject constructor(
             val stalledCandidates = mutableListOf<StalledCandidate>()
             val loadProfile = pairLoadProfile(exercise.exerciseId, isBodyweight, isIsometric)
 
-            // Una sola lectura de la sesión para los ejercicios del rango 8–12 (HU-53). Los
-            // isométricos y los ejercicios al fallo quedan fuera y conservan su clasificación
+            // A single reading of the session for the exercises of the 8–12 range (HU-53).
+            // Isometric and technical-failure exercises stay out and keep their classification
             // (CA-53.17).
             val inRange = !isIsometric && exercise.isToTechnicalFailure == 0
 
             for (equipmentTypeId in equipmentIdsInSession) {
                 val pairSets = currentSetDtos.filter { it.equipmentTypeId == equipmentTypeId }
 
-                // El término de comparación es la última sesión **del mismo par**. Estrenar
-                // un implemento no tiene contra qué compararse: es «Primera sesión», nunca
-                // una regresión (CA-40.02, CA-53.13).
+                // The comparison term is the last session **of the same pair**. Breaking in an
+                // implement has nothing to compare against: it is «Primera sesión», never a
+                // regression (CA-40.02, CA-53.13).
                 val previousSetDtos = exerciseSetDao.getLastHistoricalSetsForPair(
                     exercise.exerciseId,
                     equipmentTypeId,
@@ -1200,10 +1200,10 @@ class SessionRepositoryImpl @Inject constructor(
                     ),
                 )
 
-                // La clasificación del par se persiste aparte de la consolidada: es lo que
-                // el resumen post-sesión y el historial presentan por implemento. La racha, la
-                // lectura y la subida de este cierre viajan con ella por la misma razón que la
-                // carga: es un registro fiel, no un valor que sesiones posteriores muevan.
+                // The pair's classification is persisted apart from the consolidated one: it is
+                // what the post-session summary and the history show per implement. The streak,
+                // the reading and the raise of this close travel with it for the same reason as
+                // the load: it is a faithful record, not a value later sessions may move.
                 sessionExerciseProgressionDao.upsert(
                     SessionExerciseProgressionEntity(
                         sessionExerciseId = exercise.sessionExerciseId,
@@ -1281,8 +1281,8 @@ class SessionRepositoryImpl @Inject constructor(
     )
 
     /**
-     * Titular de la alerta de estancamiento (CA-53.08): las sesiones Sin avance y el peso de
-     * trabajo del par de esta sesión que más lleva parado, en su unidad de captura (HU-30).
+     * Headline of the plateau alert (CA-53.08): the sessions without progress and the working
+     * weight of the pair of this session stalled the longest, in its capture unit (HU-30).
      */
     private fun plateauHeadline(candidates: List<StalledCandidate>, threshold: Int): String {
         val stalled = candidates.maxByOrNull { it.counter }
@@ -1294,14 +1294,14 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Carga que se propone para la siguiente sesión del par.
+     * Load proposed for the pair's next session.
      *
-     * Solo la subida la mueve: peso de trabajo + el incremento de siempre (CA-53.04, estado
-     * intermedio hasta HU-54). Con cualquier otra señal la propuesta **es el peso de
-     * trabajo**, no una subida anterior que no se alcanzó: dejarla viva haría que la precarga
-     * siguiera ofreciendo un peso mayor después de un «Bajar peso» o de un «Peso ajustado».
-     * Si El Ejecutante no sube y vuelve a consolidar, la racha sigue en 4 de 4 y la subida se
-     * vuelve a proponer.
+     * Only the raise moves it: working weight + the usual increment (CA-53.04, intermediate
+     * state until HU-54). With any other signal the proposal **is the working weight**, not an
+     * earlier raise that was never reached: keeping it alive would make the prefill keep
+     * offering a higher weight after a «Bajar peso» or a «Peso ajustado». If the executant does
+     * not raise and consolidates again, the streak stays at 4 de 4 and the raise is proposed
+     * again.
      */
     private fun prescribeLoad(
         range: SessionRangeReading,
@@ -1688,8 +1688,8 @@ class SessionRepositoryImpl @Inject constructor(
         val currentMicrocycle = completeMicrocycles.last()
         val previousMicrocycle = completeMicrocycles[completeMicrocycles.size - 2]
 
-        // Los pares que cambiaron su peso de trabajo en el microciclo evaluado no entran en la
-        // comparación, ni en este microciclo ni en el anterior (CA-53.11).
+        // The pairs whose working weight changed in the evaluated microcycle do not enter the
+        // comparison, neither in this microcycle nor in the previous one (CA-53.11).
         val weightChangedPairs = sessionExerciseProgressionDao
             .getWeightChangedPairsBySessionIds(currentMicrocycle.map { it.id })
             .toSet()

@@ -761,14 +761,14 @@ class RegisterSetViewModelTest {
 
     @Test
     fun `given the previous set was under 8, when the form opens, then the notice is shown above it`() = runTest {
-        every { context.getString(R.string.set_notice_lower_next) } returns "Baja el peso en la próxima serie"
         coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns
             info(previousSetNotice = SetRangeNotice.LowerNextSet)
 
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        assertEquals("Baja el peso en la próxima serie", viewModel.uiState.value.previousSetNotice)
+        // The screen writes the text; the ViewModel hands over the notice itself
+        assertEquals(SetRangeNotice.LowerNextSet, viewModel.uiState.value.previousSetNotice)
     }
 
     @Test
@@ -783,7 +783,6 @@ class RegisterSetViewModelTest {
 
     @Test
     fun `given a top set, when confirming, then the session receives the informative notice`() = runTest {
-        every { context.getString(R.string.set_notice_twelve_reps_counting, 2) } returns "12 repeticiones (2 de 4)"
         coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns info(lastWeightKg = 60.0)
         coEvery {
             registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
@@ -802,7 +801,7 @@ class RegisterSetViewModelTest {
         advanceUntilIdle()
 
         coVerify { registerSetUseCase(sessionExerciseId, any(), 12, 1, any(), any(), any()) }
-        assertEquals(listOf(SetRegistered(notice = "12 repeticiones (2 de 4)")), results)
+        assertEquals(listOf(SetRegistered(notice = SetRangeNotice.TwelveReps(sessionNumber = 2))), results)
         collector.cancel()
     }
 
@@ -854,7 +853,6 @@ class RegisterSetViewModelTest {
     fun `given a correction, when confirming, then the correction is persisted and not a new set`() =
         runTest {
             // Given — QA-05: 18 × 18 → 10 × 10
-            every { context.getString(R.string.correct_set_done_format, 3) } returns "Serie 3 corregida"
             coEvery { getCorrectableSetUseCase(sessionExerciseId) } returns correctable()
             coEvery { correctSetUseCase(any(), any(), any(), any(), any(), any(), any()) } just runs
 
@@ -876,7 +874,7 @@ class RegisterSetViewModelTest {
                 correctSetUseCase(sessionExerciseId, 77L, 10.0, 10, 1, WeightUnit.KG, mancuerna.name)
             }
             coVerify(exactly = 0) { registerSetUseCase(any(), any(), any(), any(), any(), any(), any()) }
-            assertEquals(listOf(SetRegistered(notice = "Serie 3 corregida")), results)
+            assertEquals(listOf(SetRegistered(correctedSetNumber = 3)), results)
             collector.cancel()
         }
 
@@ -1039,7 +1037,7 @@ class RegisterSetViewModelTest {
             viewModel.onConfirm()
             advanceUntilIdle()
 
-            assertEquals(listOf(SetRegistered(notice = null)), results)
+            assertEquals(listOf(SetRegistered()), results)
             collector.cancel()
         }
 }

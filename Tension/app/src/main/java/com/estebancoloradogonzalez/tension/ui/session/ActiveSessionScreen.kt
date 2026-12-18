@@ -821,9 +821,9 @@ private fun LoadText(exercise: ExerciseUiItem) {
 }
 
 /**
- * Indicación que acompaña al peso propuesto (HU-46): bajar, subida o la consolidación n de 4
- * (CA-46.02, CA-53.03). Siempre con símbolo, nunca solo con color (RNF05). Dentro del rango
- * no se dice nada: mantener el peso es lo que el peso propuesto ya expresa.
+ * Indication next to the proposed weight (HU-46): lower, raise or the consolidation n de 4
+ * (CA-46.02, CA-53.03). Always with a symbol, never by color alone (RNF05). Inside the range
+ * nothing is said: keeping the weight is what the proposed weight already expresses.
  */
 @Composable
 private fun rangeHint(signal: RangeSignal): String? = when (signal) {

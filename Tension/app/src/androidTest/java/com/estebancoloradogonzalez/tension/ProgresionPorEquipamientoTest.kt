@@ -117,7 +117,7 @@ class ProgresionPorEquipamientoTest {
         // When — se estrena la polea con un peso menor por razones puramente mecánicas
         val sesionPolea = entrenar(fecha = "2026-09-06", equipamiento = polea, pesoKg = 8.0)
 
-        // Then — la clasificación del ejercicio es «Primera sesión» (HU-53), jamás REGRESSION
+        // Then — the exercise reads as «Primera sesión» (HU-53), never REGRESSION
         val clasificacionConsolidada = leerTexto(
             "SELECT progression_classification FROM session_exercise " +
                 "WHERE session_id = $sesionPolea",
@@ -193,8 +193,8 @@ class ProgresionPorEquipamientoTest {
         // When — se vuelve a la mancuerna, subiendo carga
         val sesion = entrenar(fecha = "2026-09-06", equipamiento = mancuerna, pesoKg = 12.5)
 
-        // Then — la mancuerna se compara con la mancuerna, no con lo último que se hizo: la
-        // subida de 11.5 a 12.5 Kg es «Progresión» (HU-53, CA-53.06)
+        // Then — the dumbbell is compared with the dumbbell, not with whatever came last: the
+        // raise from 11.5 to 12.5 kg is «Progresión» (HU-53, CA-53.06)
         assertEquals(
             "PROGRESSION",
             leerTexto(

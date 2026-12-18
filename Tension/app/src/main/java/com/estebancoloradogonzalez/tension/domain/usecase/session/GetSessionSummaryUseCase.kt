@@ -112,11 +112,11 @@ class GetSessionSummaryUseCase @Inject constructor(
     }
 
     /**
-     * Lectura del par contra el rango 8–12, ya convertida en señal (HU-46).
+     * Reading of the pair against the 8–12 range, already turned into a signal (HU-46).
      *
-     * `null` cuando el cierre no la evaluó —isométricos y al fallo— y cuando el par no tiene
-     * ninguna señal de peso: sin carga externa y sin admitir «Peso Añadido» (CA-46.15). En
-     * esos casos el resumen conserva la lectura de siempre.
+     * `null` when the close did not evaluate it —isometric and technical-failure exercises—
+     * and when the pair has no weight signal at all: no external load and no «Peso Añadido»
+     * (CA-46.15). In those cases the summary keeps the reading of always.
      */
     @Suppress("LongParameterList")
     private fun rangeSignalOf(

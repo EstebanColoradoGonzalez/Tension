@@ -9,19 +9,20 @@ import com.estebancoloradogonzalez.tension.data.local.dao.ProfileDao
 import com.estebancoloradogonzalez.tension.data.local.dao.RoutineDao
 import com.estebancoloradogonzalez.tension.data.local.dao.SessionDao
 import com.estebancoloradogonzalez.tension.data.local.dao.SessionExerciseDao
+import com.estebancoloradogonzalez.tension.data.local.dao.SessionExerciseProgressionDao
 import com.estebancoloradogonzalez.tension.data.local.entity.AlertEntity
 import com.estebancoloradogonzalez.tension.domain.model.AlertDetail
 import com.estebancoloradogonzalez.tension.domain.model.AlertItem
 import com.estebancoloradogonzalez.tension.domain.model.AlertTriggerData
 import com.estebancoloradogonzalez.tension.domain.model.PlateauCause
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
-import com.estebancoloradogonzalez.tension.domain.model.SetForTonnage
 import com.estebancoloradogonzalez.tension.domain.model.SuggestedAction
 import com.estebancoloradogonzalez.tension.domain.repository.AlertRepository
 import com.estebancoloradogonzalez.tension.domain.rules.AdherenceRule
 import com.estebancoloradogonzalez.tension.domain.rules.AlertNarrativeRule
 import com.estebancoloradogonzalez.tension.domain.rules.AlertThresholdRule
 import com.estebancoloradogonzalez.tension.domain.rules.AvgRirRule
+import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
 import com.estebancoloradogonzalez.tension.domain.rules.LoadIncrementResolver
 import com.estebancoloradogonzalez.tension.domain.rules.PlateauCausalAnalysisRule
 import com.estebancoloradogonzalez.tension.domain.rules.PlateauThresholdRule
@@ -47,6 +48,7 @@ class AlertRepositoryImpl @Inject constructor(
     private val profileDao: ProfileDao,
     private val routineDao: RoutineDao,
     private val planAssignmentDao: PlanAssignmentDao,
+    private val sessionExerciseProgressionDao: SessionExerciseProgressionDao,
 ) : AlertRepository {
 
     override fun countActive(): Flow<Int> = alertDao.countActive()
@@ -98,7 +100,7 @@ class AlertRepositoryImpl @Inject constructor(
             createdAt = alert.createdAt,
             triggerData = buildTriggerData(alert),
             causalAnalysis = buildCausalAnalysis(alert),
-            suggestedAction = buildSuggestedAction(alert),
+            suggestedActions = buildSuggestedActions(alert),
             exerciseId = alert.exerciseId,
         )
     }
@@ -231,17 +233,18 @@ class AlertRepositoryImpl @Inject constructor(
         val currentMicrocycle = completeMicrocycles.last()
         val previousMicrocycle = completeMicrocycles[completeMicrocycles.size - 2]
 
-        val currentTonnageData = exerciseSetDao.getTonnageDataBySessionIds(
-            currentMicrocycle.map { it.id },
+        // The same comparison the close evaluated: without the pairs whose working weight
+        // changed in the evaluated microcycle (CA-53.11).
+        val weightChangedPairs = sessionExerciseProgressionDao
+            .getWeightChangedPairsBySessionIds(currentMicrocycle.map { it.id })
+            .toSet()
+        val currentTonnage = TonnageRule.microcycleTonnage(
+            exerciseSetDao.getTonnageDataBySessionIds(currentMicrocycle.map { it.id }),
+            weightChangedPairs,
         )
-        val currentTonnage = TonnageRule.calculateForMuscleGroup(
-            currentTonnageData.map { SetForTonnage(it.realLoadKg, it.reps, it.muscleGroup) },
-        )
-        val previousTonnageData = exerciseSetDao.getTonnageDataBySessionIds(
-            previousMicrocycle.map { it.id },
-        )
-        val previousTonnage = TonnageRule.calculateForMuscleGroup(
-            previousTonnageData.map { SetForTonnage(it.realLoadKg, it.reps, it.muscleGroup) },
+        val previousTonnage = TonnageRule.microcycleTonnage(
+            exerciseSetDao.getTonnageDataBySessionIds(previousMicrocycle.map { it.id }),
+            weightChangedPairs,
         )
 
         val prevValue = previousTonnage[muscleGroup] ?: 0.0
@@ -389,20 +392,28 @@ class AlertRepositoryImpl @Inject constructor(
     }
 
     /**
-     * The block of what the executant can do. Which action applies, and whether it can
-     * actually be carried out, is decided by [SuggestedActionRule]; this only gathers
-     * the context that rule needs and hands the chosen action to the narrative.
+     * The block of what the executant can do. Which actions apply, and whether they can
+     * actually be carried out, is decided by [SuggestedActionRule]; this only gathers the
+     * context that rule needs and hands each chosen action to the narrative.
      */
-    private suspend fun buildSuggestedAction(alert: AlertEntity): SuggestedAction {
+    private suspend fun buildSuggestedActions(alert: AlertEntity): List<SuggestedAction> {
         val exercise = alert.exerciseId?.let { exerciseDao.getByIdOnce(it) }
         val routineName = alert.routineId?.let { routineDao.getById(it)?.name } ?: ""
-        // El contador que sostiene la meseta declarada es el **mayor** entre los pares: la
-        // meseta del ejercicio es una conjunción, así que se alcanza cuando el último par
-        // cruza el umbral, y ese es el que explica cuánto lleva parado (CA-40.05).
-        val sessionsWithoutProgression = alert.exerciseId?.let {
-            exerciseProgressionDao.getAllByExercise(it)
-                .maxOfOrNull { pair -> pair.sessionsWithoutProgression }
-        } ?: 0
+
+        // The pair that holds the declared plateau is the one stalled the longest: the
+        // plateau of the exercise is a conjunction, reached when the last pair crosses the
+        // threshold (CA-40.05). Whether it carries external load decides if «lower the
+        // weight» can be proposed at all (CA-53.16).
+        val stalledPair = alert.exerciseId?.let {
+            exerciseProgressionDao.getPairStatesByExercise(it)
+                .maxByOrNull { pair -> pair.sessionsWithoutProgression }
+        }
+        val hasExternalLoad = exercise != null && stalledPair != null &&
+            ExternalLoadRule.isCaptureEnabled(
+                isBodyweight = exercise.isBodyweight == 1,
+                isIsometric = exercise.isIsometric == 1,
+                equipmentName = stalledPair.equipmentTypeName,
+            )
 
         val context = SuggestedActionContext(
             alertType = alert.type,
@@ -411,26 +422,25 @@ class AlertRepositoryImpl @Inject constructor(
             hasSlotAlternative = alert.exerciseId?.let {
                 planAssignmentDao.hasSlotAlternative(it)
             } ?: false,
-            sessionsWithoutProgression = sessionsWithoutProgression,
-            plateauThreshold = alert.exerciseId?.let { resolvePlateauThreshold(it) }
-                ?: PlateauThresholdRule.DEFAULT_BASE_THRESHOLD,
+            hasExternalLoad = hasExternalLoad,
             isRirLow = alert.type == "RIR_OUT_OF_RANGE" && isRirLowAlert(alert),
         )
-        val (kind, target) = SuggestedActionRule.resolve(context)
 
         val muscleGroup = alert.exerciseId?.let {
             sessionExerciseDao.getPrimaryMuscleGroupByExercise(it)
         }
-        return SuggestedAction(
-            kind = kind,
-            text = AlertNarrativeRule.suggestedActionText(
+        return SuggestedActionRule.resolve(context).map { (kind, target) ->
+            SuggestedAction(
                 kind = kind,
-                exerciseName = exercise?.name ?: "",
-                routineName = routineName,
-                incrementKg = LoadIncrementResolver.resolve(muscleGroup),
-            ),
-            target = target,
-        )
+                text = AlertNarrativeRule.suggestedActionText(
+                    kind = kind,
+                    exerciseName = exercise?.name ?: "",
+                    routineName = routineName,
+                    incrementKg = LoadIncrementResolver.resolve(muscleGroup),
+                ),
+                target = target,
+            )
+        }
     }
 
     /** Effective plateau threshold of an exercise: base threshold scaled by its difficulty. */

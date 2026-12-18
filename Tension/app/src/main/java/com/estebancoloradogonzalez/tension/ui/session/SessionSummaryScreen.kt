@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,8 +49,8 @@ import com.estebancoloradogonzalez.tension.domain.model.SessionSummary
 import com.estebancoloradogonzalez.tension.domain.rules.HypertrophyRangeRule
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ProgressionIndicator
-import com.estebancoloradogonzalez.tension.ui.theme.LocalTensionSemanticColors
-import com.estebancoloradogonzalez.tension.ui.theme.TensionSemanticColors
+import com.estebancoloradogonzalez.tension.ui.components.classificationColor
+import com.estebancoloradogonzalez.tension.ui.components.classificationLabel
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -238,8 +237,6 @@ private fun ExerciseSummaryRow(
     item: ExerciseSummaryItem,
     onClick: () -> Unit,
 ) {
-    val semanticColors = LocalTensionSemanticColors.current
-
     // Alto mínimo y no fijo: un ejercicio entrenado con dos implementos gana un renglón por
     // cada uno (CA-40.02). Con uno solo la fila mide lo mismo que siempre (CA-40.08).
     ListItem(
@@ -292,7 +289,7 @@ private fun ExerciseSummaryRow(
                                 text = "${pair.equipmentTypeName} · " +
                                     formatPairClassification(pair, item),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = classificationColor(pair.classification, semanticColors),
+                                color = classificationColor(pair.classification),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -306,7 +303,7 @@ private fun ExerciseSummaryRow(
                         Text(
                             text = classificationText,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = classificationColor(item.classification, semanticColors),
+                            color = classificationColor(item.classification),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -329,25 +326,29 @@ private fun ExerciseSummaryRow(
     )
 }
 
+@Composable
 private fun formatClassificationLine(item: ExerciseSummaryItem): String? {
-    val classification = item.classification ?: return null
+    val classification = classificationLabel(item.classification, item.consolidationStreak)
+        ?: return null
     val context = when {
         item.isBodyweight -> "Peso corporal"
         item.isIsometric -> "Isométrico"
         else -> "%.1f Kg".format(item.weightKg)
     }
-    return "${classificationText(classification)} · $context"
+    return "$classification · $context"
 }
 
 /**
- * Renglón de un implemento. Un par sin historial se anuncia como tal — «Sin historial» — y
- * nunca como una regresión: es el estreno de un implemento, no un retroceso (CA-40.02).
+ * Renglón de un implemento. Un par sin clasificación —el estreno de un implemento en un
+ * isométrico— se anuncia como «Sin historial» y nunca como una regresión (CA-40.02).
  */
+@Composable
 private fun formatPairClassification(
     pair: ExercisePairSummary,
     item: ExerciseSummaryItem,
 ): String {
-    val classText = pair.classification?.let { classificationText(it) } ?: "Sin historial"
+    val classText = classificationLabel(pair.classification, pair.consolidationStreak)
+        ?: stringResource(R.string.classification_no_history)
     val context = when {
         item.isBodyweight -> "Peso corporal"
         item.isIsometric -> "Isométrico"
@@ -356,28 +357,10 @@ private fun formatPairClassification(
     return "$classText · $context"
 }
 
-private fun classificationText(classification: ProgressionClassification): String =
-    when (classification) {
-        ProgressionClassification.POSITIVE_PROGRESSION -> "Progresión positiva"
-        ProgressionClassification.MAINTENANCE -> "Mantenimiento"
-        ProgressionClassification.REGRESSION -> "Regresión"
-    }
-
-@Composable
-private fun classificationColor(
-    classification: ProgressionClassification?,
-    semanticColors: TensionSemanticColors,
-): Color = when (classification) {
-    ProgressionClassification.POSITIVE_PROGRESSION -> semanticColors.progressionPositive
-    ProgressionClassification.MAINTENANCE -> semanticColors.maintenance
-    ProgressionClassification.REGRESSION -> semanticColors.regression
-    null -> MaterialTheme.colorScheme.onSurfaceVariant
-}
-
 /**
- * Señal y, si la tiene, su línea de apoyo (HU-46): «Tú eliges cuánto» bajo «Bajar peso» —el
- * sistema no prescribe la cantidad (CA-46.02)— y el avance hacia la subida bajo «Subir carga»
- * o «Añadir peso extra».
+ * Señal y, si la tiene, su línea de apoyo: «Tú eliges cuánto» bajo «Bajar peso» —el sistema
+ * no prescribe la cantidad (CA-46.02)—. Con 4 de 4 la subida va sin línea de racha: la
+ * clasificación ya dice «Consolidación 4 de 4» (CA-53.04).
  */
 @Composable
 private fun SignalLines(
@@ -388,34 +371,18 @@ private fun SignalLines(
         text = formatActionSignal(signal, classification),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
-    val detail = signalDetail(signal)
-    if (detail != null) {
+    if (signal is ActionSignal.DecreaseLoad) {
         Text(
-            text = detail,
+            text = stringResource(R.string.summary_signal_decrease_detail),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun signalDetail(signal: ActionSignal): String? {
-    val streak = when (signal) {
-        is ActionSignal.DecreaseLoad -> return stringResource(R.string.summary_signal_decrease_detail)
-        is ActionSignal.IncreaseLoad -> signal.streak
-        is ActionSignal.AddExtraWeight -> signal.streak
-        else -> null
-    } ?: return null
-    // El conteo puede pasar de 4 si no se sube; el avance se lee contra la meta.
-    return stringResource(
-        R.string.summary_signal_streak_detail,
-        streak.coerceAtMost(HypertrophyRangeRule.SESSIONS_TO_INCREASE),
-    )
 }
 
 @Composable
@@ -426,8 +393,10 @@ private fun formatActionSignal(
     return when (signal) {
         is ActionSignal.DecreaseLoad -> stringResource(R.string.summary_signal_decrease)
         is ActionSignal.AddExtraWeight -> stringResource(R.string.summary_signal_add_extra_weight)
-        is ActionSignal.TopOfRange ->
-            stringResource(R.string.summary_signal_top_of_range, signal.streak)
+        is ActionSignal.Consolidating -> stringResource(
+            R.string.summary_signal_consolidating,
+            signal.streak.coerceAtMost(HypertrophyRangeRule.SESSIONS_TO_INCREASE),
+        )
         is ActionSignal.WithinRange -> stringResource(R.string.summary_signal_within_range)
         // Ganada por el rango (HU-46) lleva su conteo; sin él es la lectura de siempre.
         is ActionSignal.IncreaseLoad -> if (signal.streak != null) {
@@ -435,6 +404,7 @@ private fun formatActionSignal(
         } else {
             "Sube a %.1f Kg la próxima vez".format(signal.targetKg)
         }
+        // Solo fuera del rango 8–12: ejercicios al fallo técnico (CA-53.17).
         is ActionSignal.ProgressInReps ->
             "Suma repeticiones antes de subir peso"
         is ActionSignal.MaintainLoad ->
@@ -453,7 +423,7 @@ private fun formatActionSignal(
                 ProgressionClassification.POSITIVE_PROGRESSION -> "Progresando"
                 ProgressionClassification.MAINTENANCE -> "Manteniendo"
                 ProgressionClassification.REGRESSION -> "Regresando"
-                null -> ""
+                else -> ""
             }
             "${signal.setCount}×${signal.avgSeconds}s — $statusText"
         }

@@ -2,7 +2,7 @@
 
 > Este documento define la arquitectura estructural de la memoria del sistema y el ciclo de vida de sus entidades. Actúa simultáneamente como Modelo Entidad-Relación, Diccionario de Datos y Máquina de Estados. Se utiliza una sintaxis declarativa (pseudo-código estilo Prisma/TypeScript) para definir las estructuras, utilizando los comentarios inline como el diccionario de datos.
 >
-> **Versión de esquema:** 28 (migraciones registradas: v1 → v2 → … → v18 → v19). **Ni v20, ni v21, ni v22, ni v23, ni v24, ni v25 tienen migración**: v20 (HU-39) retira `exercise.equipment_type_id`, introduce `exercise_equipment` y añade `exercise_set.equipment_type_id`; v21 (HU-40) reclave `exercise_progression` por el par `(exercise_id, equipment_type_id)` e introduce `session_exercise_progression`; v22 (HU-41) añade `muscle_zone.sort_order`, `exercise_muscle_zone.is_primary` y `plan_assignment.suggested_equipment_type_id`; v23 (HU-42) introduce `exercise_one_rm`; v24 (HU-43) añade `session_exercise.is_extra`, `prescribed_sets` y `prescribed_reps`, e introduce `session_withdrawal`; v25 (HU-46) añade `exercise.movement_category` y `routine.movement_category` —`NOT NULL` y sin default—, el conteo hacia la subida en `exercise_progression` (`top_range_streak`, `top_range_weight_kg`, `last_range_reading`) y en `session_exercise_progression` (`range_reading`, `top_range_streak`), y sube a 10 el default de `profile.plateau_base_threshold`; v26 (HU-48) retira `profile.experience_level`; v27 (HU-49) añade `exercise.body_weight_percent` (default 0) y `exercise_one_rm.achieved_on` (`NOT NULL`, sin default); v28 (HU-51) retira las tablas `deload` y `deload_frozen_version` y la columna `session.deload_id`, sin migración. La excepción documentada a RNF19 (ADR-019) resuelve estos cambios sobre instalación fresca. Una base anterior no puede abrir el build vigente — el reinicio lo realiza el ejecutante desinstalando y reinstalando, no la aplicación, y el historial anterior se pierde como consecuencia aceptada.
+> **Versión de esquema:** 29 (migraciones registradas: v1 → v2 → … → v18 → v19). **Ni v20, ni v21, ni v22, ni v23, ni v24, ni v25 tienen migración**: v20 (HU-39) retira `exercise.equipment_type_id`, introduce `exercise_equipment` y añade `exercise_set.equipment_type_id`; v21 (HU-40) reclave `exercise_progression` por el par `(exercise_id, equipment_type_id)` e introduce `session_exercise_progression`; v22 (HU-41) añade `muscle_zone.sort_order`, `exercise_muscle_zone.is_primary` y `plan_assignment.suggested_equipment_type_id`; v23 (HU-42) introduce `exercise_one_rm`; v24 (HU-43) añade `session_exercise.is_extra`, `prescribed_sets` y `prescribed_reps`, e introduce `session_withdrawal`; v25 (HU-46) añade `exercise.movement_category` y `routine.movement_category` —`NOT NULL` y sin default—, el conteo hacia la subida en `exercise_progression` (`top_range_streak`, `top_range_weight_kg`, `last_range_reading`) y en `session_exercise_progression` (`range_reading`, `top_range_streak`), y sube a 10 el default de `profile.plateau_base_threshold`; v26 (HU-48) retira `profile.experience_level`; v27 (HU-49) añade `exercise.body_weight_percent` (default 0) y `exercise_one_rm.achieved_on` (`NOT NULL`, sin default); v28 (HU-51) retira las tablas `deload` y `deload_frozen_version` y la columna `session.deload_id`, sin migración; v29 (HU-53) añade `session_exercise_progression.weight_raised` (`NOT NULL`, default 0), sin migración. La excepción documentada a RNF19 (ADR-019) resuelve estos cambios sobre instalación fresca. Una base anterior no puede abrir el build vigente — el reinicio lo realiza el ejecutante desinstalando y reinstalando, no la aplicación, y el historial anterior se pierde como consecuencia aceptada.
 >
 > El código declara la frontera en `Migrations.LAST_MIGRATED_VERSION` (**19**): por debajo de ella la cadena de migraciones es continua y sin huecos, y el salto de ahí a la versión del esquema es la excepción de ADR-019, que sube historia por historia de forma deliberada. Las migraciones `16→17`, `17→18` y `18→19`, ausentes durante tres versiones, se repusieron después de dejar la aplicación incapaz de abrir cualquier base existente.
 
@@ -249,7 +249,7 @@ model session_exercise {
   is_finalized              INTEGER  @notNull @default(0)                    // Booleano. 1 = ejercicio finalizado (explícitamente o al cerrar sesión). Determina estado Completado.
   pending_selection         INTEGER  @notNull @default(0)                    // Columna legacy. Siempre 0. Mantenida por compatibilidad de esquema (v12).
   slot                      INTEGER  @notNull @default(0)                    // Número de puesto (slot) correspondiente a plan_assignment.slot. Permite identificar alternativas disponibles. Sin significado cuando is_extra = 1.
-  progression_classification TEXT    @optional                               // Clasificación asignada al cierre: "POSITIVE_PROGRESSION", "MAINTENANCE", "REGRESSION". NULL si sin historial previo. Ver Enum ProgressionClassification.
+  progression_classification TEXT    @optional                               // Clasificación CONSOLIDADA del ejercicio al cierre (ProgressionConsolidationRule). Rango 8–12: "FIRST_SESSION", "WEIGHT_ADJUSTED", "CONSOLIDATION", "PROGRESSION", "NO_PROGRESS" (HU-53). Isométricos y al fallo: "POSITIVE_PROGRESSION", "MAINTENANCE", "REGRESSION", o NULL sin historial previo. Es lo que leen la progresión lenta, Métricas y la tendencia por grupo. Ver Enum ProgressionClassification.
   is_extra                  INTEGER  @notNull @default(0)                    // Booleano (v24, HU-43). 1 = añadido por el ejecutante a la sesión en curso; 0 = traído por el plan. Marca para ORDENAR (los añadidos van al final), SEÑALAR y CONTAR el presupuesto de retiro. **Nunca para excluir**: las series del añadido cuentan para progresión, tonelaje, KPIs y 1RM como cualquier otra (CA-43.08).
   prescribed_sets           INTEGER  @optional                               // Series propias del añadido (v24, HU-43). NULL en las filas del plan: las suyas viven en plan_assignment. 3 por defecto (CA-43.03).
   prescribed_reps           TEXT     @optional                               // Rango propio del añadido (v24, HU-43). NULL en las filas del plan. Mismo vocabulario que plan_assignment.reps: "8-12", "30-45_SEC", "TO_TECHNICAL_FAILURE" — ajustado al modo del ejercicio.
@@ -339,11 +339,11 @@ model exercise_progression {
   exercise_id                  INTEGER  @fk(exercise.id)                              // PK compuesta y FK → exercise. ON DELETE RESTRICT.
   equipment_type_id            INTEGER  @fk(equipment_type.id)                        // PK compuesta y FK → equipment_type. ON DELETE RESTRICT. Sin default: el esquema cambia por instalación fresca (ADR-019) y un default permitiría un estado de progresión sin el implemento que lo identifica. Índice propio: no encabeza la PK.
   status                       TEXT     @notNull @default("NO_HISTORY")               // Estado actual del ciclo de vida DEL PAR. Ver Enum ExerciseProgressionStatus.
-  prescribed_load_kg           REAL     @optional @check(">= 0")                      // Carga objetivo del PAR para la próxima sesión en Kg. Desde HU-46 la calcula la progresión por rango 8–12 (HypertrophyRangeRule): con 4 o más sesiones consecutivas en el tope y el mismo peso de referencia, peso de referencia + incremento (+2.5 / +5); con cualquier otra señal, el peso de referencia. NULL para pares sin carga externa e isométricos.
-  sessions_without_progression INTEGER  @notNull @default(0) @check(">= 0")           // Contador de sesiones consecutivas sin progresión DEL PAR. Se incrementa con MAINTENANCE o REGRESSION; se resetea a 0 con POSITIVE_PROGRESSION. Umbral de meseta: umbral efectivo = techo(profile.plateau_base_threshold × multiplicador de exercise.progression_difficulty) — la dificultad sigue siendo del EJERCICIO, porque es una propiedad del movimiento, y solo se compara contra el contador de cada par. Con la base por defecto (10, desde HU-46): 10 sesiones para dificultad LOW, 15 para MEDIUM y 20 para HIGH. El contador es agnóstico del umbral — acumula siempre y solo se compara al cierre — de modo que cambiar la dificultad reevalúa la condición sin descartar lo acumulado. Umbrales de acción escalonada: 4 y 6.
-  top_range_streak             INTEGER  @notNull @default(0) @check(">= 0")           // HU-46. Sesiones consecutivas del PAR en el tope del rango (mayoría estricta de series con 12 o más) CON EL MISMO PESO DE REFERENCIA. A las 4 se propone subir (CA-46.03). Vuelve a 0 con una sesión dentro o por debajo del rango y a 1 en el tope con otro peso (CA-46.17). Una sesión sin series del par no lo toca. Persistido, no derivado: el historial no dice por sí solo esas excepciones.
-  top_range_weight_kg          REAL     @optional                                     // HU-46. Peso de referencia que sostiene la racha: el MAYOR de las series del par en la sesión, nunca el promedio (CA-46.03). NULL sin racha.
-  last_range_reading           TEXT     @optional @enum(RangeReading)                 // HU-46. Última lectura del par: TOP, WITHIN o BELOW. Es lo que la sesión siguiente muestra junto al peso propuesto («bajar peso», CA-46.02). NULL si el par nunca se leyó por el rango.
+  prescribed_load_kg           REAL     @optional @check(">= 0")                      // Carga objetivo del PAR para la próxima sesión en Kg. Desde HU-46 la calcula la progresión por rango 8–12 (HypertrophyRangeRule), y desde HU-53 sobre el PESO DE TRABAJO (el de la última serie registrada): con 4 de 4 sesiones de consolidación, peso de trabajo + incremento (+2.5 / +5); con cualquier otra señal, el peso de trabajo (estado intermedio hasta HU-54). NULL para pares sin carga externa, isométricos y ejercicios al fallo.
+  sessions_without_progression INTEGER  @notNull @default(0) @check(">= 0")           // Contador de sesiones consecutivas sin progresión DEL PAR. Desde HU-53 se incrementa SOLO con NO_PROGRESS (ninguna serie ganó repeticiones y no hubo consolidación) —con MAINTENANCE o REGRESSION en isométricos y al fallo— y se resetea a 0 con cualquier otra clasificación: PROGRESSION (incluida una subida), CONSOLIDATION o WEIGHT_ADJUSTED. FIRST_SESSION no lo toca. Umbral de meseta: umbral efectivo = techo(profile.plateau_base_threshold × multiplicador de exercise.progression_difficulty) — la dificultad sigue siendo del EJERCICIO, porque es una propiedad del movimiento, y solo se compara contra el contador de cada par. Con la base por defecto (10, desde HU-46): 10 sesiones para dificultad LOW, 15 para MEDIUM y 20 para HIGH. El contador es agnóstico del umbral — acumula siempre y solo se compara al cierre — de modo que cambiar la dificultad reevalúa la condición sin descartar lo acumulado.
+  top_range_streak             INTEGER  @notNull @default(0) @check(">= 0")           // HU-53. Racha de CONSOLIDACIÓN del PAR: sesiones consecutivas con 12 o más repeticiones en TODAS las series planificadas del puesto, registradas con el peso de trabajo, CON EL MISMO PESO DE TRABAJO. Se topa en 4; a las 4 se indica subir (CA-53.04). Vuelve a 0 con cualquier otra clasificación —incluida una sesión con menos series de las planificadas— y empieza en 1 cuando una subida consolida (CA-53.06). Primera sesión y Peso ajustado no suman. Un cambio en el número de series planificadas (2 o 3) no la reinicia. Una sesión sin series del par no la toca. Persistido, no derivado.
+  top_range_weight_kg          REAL     @optional                                     // HU-53. Peso de trabajo que sostiene la racha: el de la ÚLTIMA serie registrada del par (RN-2). NULL sin racha.
+  last_range_reading           TEXT     @optional @enum(RangeReading)                 // HU-46. Última lectura del par: WITHIN o BELOW (mayoría estricta de series bajo 8). Es lo que la sesión siguiente muestra junto al peso propuesto («bajar peso», CA-46.02; vigente hasta HU-54). NULL si el par nunca se leyó por el rango.
   // CONSTRAINT: PRIMARY KEY(exercise_id, equipment_type_id).
   // LECTURA CONSOLIDADA (ProgressionConsolidationRule), NO PERSISTIDA: el ejercicio progresa si ALGUNO de sus pares progresó (disyunción) y entra en meseta solo si TODOS alcanzaron el umbral efectivo (conjunción). No existe fila consolidada: se deriva en cada evaluación, así que no hay copia que pueda desincronizarse.
 }
@@ -362,10 +362,11 @@ model exercise_progression {
 model session_exercise_progression {
   session_exercise_id       INTEGER  @fk(session_exercise.id)   // PK compuesta y FK → session_exercise. ON DELETE CASCADE: una sesión descartada ya arrastra sus exercise_set por la misma vía, y esta fila es del mismo orden de dato que una serie.
   equipment_type_id         INTEGER  @fk(equipment_type.id)     // PK compuesta y FK → equipment_type. ON DELETE RESTRICT. Índice propio.
-  progression_classification TEXT    @optional                  // Clasificación del par. NULL = sin historial de ese par, jamás una regresión. Ver Enum ProgressionClassification.
+  progression_classification TEXT    @optional                  // Clasificación del par en ese cierre. Rango 8–12: FIRST_SESSION cuando el par no tiene sesión anterior, jamás una regresión. Isométricos y al fallo: NULL sin historial. Es la que muestran el resumen y el historial del ejercicio. Ver Enum ProgressionClassification.
   prescribed_load_kg        REAL     @optional @check(">= 0")   // Carga que el motor prescribió a ese par EN ESE CIERRE. Se persiste en lugar de leerse en vivo para que el resumen sea un registro fiel y no un valor que sesiones posteriores ya movieron.
-  range_reading             TEXT     @optional @enum(RangeReading) // HU-46. Lectura de ese cierre contra el rango 8–12. NULL si la regla no aplicó (isométricos): el resumen conserva entonces la señal de siempre.
-  top_range_streak          INTEGER  @optional                  // HU-46. Racha del par TRAS ese cierre: el «N de 4» del resumen.
+  range_reading             TEXT     @optional @enum(RangeReading) // HU-46. Lectura de ese cierre para «Bajar peso». NULL si la regla no aplicó (isométricos y al fallo): el resumen conserva entonces la señal de siempre.
+  top_range_streak          INTEGER  @optional                  // HU-53. Racha de consolidación del par TRAS ese cierre: el «n de 4» de «Consolidación n de 4».
+  weight_raised             INTEGER  @notNull @default(0)       // HU-53. 1 si ese cierre subió el peso de trabajo del par frente a su sesión anterior. Con WEIGHT_ADJUSTED, decide qué pares quedan fuera de la comparación de TONNAGE_DROP de ese microciclo (CA-53.11).
   // CONSTRAINT: PRIMARY KEY(session_exercise_id, equipment_type_id).
 }
 
@@ -553,10 +554,21 @@ enum SessionStatus {
 }
 
 enum ProgressionClassification {
-  POSITIVE_PROGRESSION  // Progresión positiva: aumentó carga y/o repeticiones con RIR estable o mejorado respecto a la sesión anterior del mismo ejercicio.
-  MAINTENANCE           // Mantenimiento: misma carga y repeticiones, RIR estable. Sin retroceso pero sin avance.
-  REGRESSION            // Regresión: disminuyó carga o repeticiones, o el RIR promedió subió ≥ 1.5 puntos con la misma carga.
-  // NULL es válido: indica que el ejercicio no tiene historial previo ("Sin Historial"). No se emite clasificación.
+  // HU-53 — lectura única de la sesión de los ejercicios del rango 8–12 (HypertrophyRangeRule.readSession).
+  // Se compara con la sesión anterior del MISMO par y se aplica la primera que se cumpla:
+  FIRST_SESSION    // Primera sesión: el par no tiene sesión anterior. Neutra.
+  WEIGHT_ADJUSTED  // Peso ajustado: el peso de trabajo (el de la última serie registrada) bajó, lo pida la aplicación o lo decida El Ejecutante. Neutra; es la nueva base de comparación.
+  CONSOLIDATION    // Consolidación n de 4: 12 o más repeticiones en TODAS las series planificadas, registradas con el peso de trabajo. Cuenta como avance.
+  PROGRESSION      // Progresión: el peso de trabajo subió, o con el mismo peso alguna posición común (registrada con el peso de trabajo en ambas sesiones) ganó repeticiones, aunque otra haya perdido. Cuenta como avance.
+  NO_PROGRESS      // Sin avance: ninguna de las anteriores. Suma al contador de estancamiento.
+  // La caída de repeticiones dentro de la sesión (12→10→9) nunca interviene, ni el peso medio, ni las repeticiones totales, ni el RIR (CA-53.18).
+  // Isométricos y ejercicios al fallo técnico (fuera del rango, CA-53.17) conservan su lectura por segundos/repeticiones totales, sin RIR:
+  POSITIVE_PROGRESSION  // Progresando: más segundos/repeticiones totales (o más carga, al fallo con carga).
+  MAINTENANCE           // Manteniendo: los mismos totales con la misma carga.
+  REGRESSION            // Regresando: menos totales, o menos carga al fallo con carga.
+  // NULL solo en isométricos y al fallo sin historial previo.
+  // SESIÓN CON AVANCE (progresión lenta, Métricas, tendencia por grupo): PROGRESSION, CONSOLIDATION, POSITIVE_PROGRESSION.
+  // NEUTRAS (fuera del numerador, del denominador y del mínimo de la ventana): FIRST_SESSION, WEIGHT_ADJUSTED (RN-9).
 }
 
 enum ProgressionDifficulty {
@@ -567,8 +579,8 @@ enum ProgressionDifficulty {
 
 enum ExerciseProgressionStatus {
   NO_HISTORY    // Estado inicial. El ejercicio se ha ejecutado 0 o 1 vez. Sin base de comparación suficiente.
-  IN_PROGRESSION // El ejercicio muestra progresión positiva entre sesiones consecutivas. Estado saludable.
-  IN_PLATEAU    // El contador de sesiones consecutivas sin progresión positiva alcanzó el umbral efectivo del ejercicio. El motor ha emitido alerta y recomienda acciones correctivas escalonadas.
+  IN_PROGRESSION // El par avanza o ajustó el peso: su contador de estancamiento está por debajo del umbral. Estado saludable.
+  IN_PLATEAU    // El contador de sesiones consecutivas Sin avance (ninguna serie sumó repeticiones) alcanzó el umbral efectivo del ejercicio (HU-53). La alerta propone revisar descanso/técnica/RIR, bajar el peso un escalón y cambiar a la alternativa del puesto.
   MASTERED      // Estado terminal exclusivo para ejercicios isométricos. Todas las series prescritas alcanzaron ≥ 45 segundos. El ejercicio ya no ofrece estímulo progresivo suficiente en su variante actual.
 }
 
@@ -593,10 +605,9 @@ enum MovementCategory {
 }
 
 enum RangeReading {
-  TOP     // La mayoría estricta de las series del par llegó a 12 o más repeticiones.
-  WITHIN  // Ni una ni otra mayoría. Incluye el empate 2 en el tope y 2 por debajo.
-  BELOW   // La mayoría estricta de las series se quedó en menos de 8: el peso es demasiado alto.
-  // HU-46 (CA-46.01). Se calcula sobre las series REALMENTE registradas del par; las series que prescribe el plan y el RIR no intervienen (CA-46.06).
+  WITHIN  // La mayoría estricta de las series NO quedó bajo 8.
+  BELOW   // La mayoría estricta de las series se quedó en menos de 8: el peso es demasiado alto («Bajar peso»).
+  // HU-46 (CA-46.01). Desde HU-53 solo alimenta «Bajar peso», vigente hasta HU-54. La lectura por mayoría de 12 (TOP) se retiró: la consolidación exige 12 en TODAS las series.
 }
 
 enum WeightUnit {
@@ -612,7 +623,7 @@ enum TreeGrowthStage {
 }
 
 enum RepsMode {
-  STANDARD           // "8-12" — rango estándar de repeticiones para la mayoría de ejercicios. Se aplica la progresión por rango (HU-46): bajar por debajo de 8, subir tras 4 sesiones consecutivas en 12 o más con el mismo peso.
+  STANDARD           // "8-12" — rango estándar de repeticiones para la mayoría de ejercicios. Se aplica la lectura única de HU-53: progresar es sumar repeticiones en cualquier serie; consolidar es 12 o más en todas las series planificadas con el peso de trabajo, y 4 consolidaciones seguidas con el mismo peso indican subir; bajar por mayoría de series bajo 8 hasta HU-54.
   TO_TECHNICAL_FAILURE // "TO_TECHNICAL_FAILURE" — sin límite superior. Solo para Flexiones (is_to_technical_failure=1). Progresión por repeticiones totales.
   ISOMETRIC_SECONDS  // "30-45_SEC" — rango en segundos para ejercicios isométricos (is_isometric=1). Progresión por segundos sostenidos.
 }
@@ -694,7 +705,7 @@ enum MuscleGroup {
 - **Progresa** si **alguno** de sus pares progresó — disyunción. Es lo que impide que alternar implementos diluya la progresión general.
 - **Entra en meseta** solo si **todos** sus pares alcanzaron el umbral efectivo — conjunción. Es lo que impide declarar una meseta que un implemento desmiente.
 
-La clasificación consolidada de cada sesión se persiste en `session_exercise.progression_classification` con el orden `POSITIVE_PROGRESSION > MAINTENANCE > REGRESSION > NULL`: se conserva el mejor par clasificado, los pares sin historial se ignoran y, cuando **todos** lo están, el resultado es `NULL` — que es el caso de estrenar un implemento.
+La clasificación consolidada de cada sesión se persiste en `session_exercise.progression_classification` con el orden `CONSOLIDATION > PROGRESSION > POSITIVE_PROGRESSION > NO_PROGRESS > MAINTENANCE > REGRESSION > WEIGHT_ADJUSTED > FIRST_SESSION > NULL` (HU-53): un par con avance basta, las neutras solo quedan si todos los pares lo son, y estrenar un implemento es `FIRST_SESSION` (o `NULL` en isométricos), nunca una regresión.
 
 - **Estado Inicial (Nacimiento):** `NO_HISTORY` — se crea al registrar la primera serie **del par**.
 - **Estado Final (Terminación):** `MASTERED` — exclusivo para ejercicios isométricos. Una vez alcanzado, no retrocede.
@@ -702,10 +713,10 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
 | **Estado Origen** | **Evento / Trigger** | **Estado Destino** | **Condiciones / Validaciones Previas** |
 | --- | --- | --- | --- |
 | `NO_HISTORY` | Se cierra una sesión con ≥ 2 registros históricos **del par** | `IN_PROGRESSION` o `IN_PLATEAU` | Con al menos 2 sesiones del mismo par, el motor puede calcular progresión. Aplica la clasificación correspondiente. Una sesión en la que el ejercicio se entrenó **solo con otro implemento** no cuenta como sesión anterior del par. |
-| `IN_PROGRESSION` | Se cierra sesión con clasificación `POSITIVE_PROGRESSION` | `IN_PROGRESSION` | `sessions_without_progression` se resetea a 0. |
-| `IN_PROGRESSION` | Se cierra sesión con clasificación `MAINTENANCE` o `REGRESSION` | `IN_PROGRESSION` o `IN_PLATEAU` | `sessions_without_progression` **del par** se incrementa. Si alcanza el umbral efectivo del ejercicio → el par transita a `IN_PLATEAU`. El umbral efectivo se compone en cada evaluación, de modo que cambiar la dificultad del ejercicio o el umbral base reevalúa la condición sin reiniciar el contador ni recalcular estados ya asignados. **El ejercicio no se declara en meseta —ni se emite la alerta `PLATEAU`— hasta que todos sus pares alcanzan el umbral.** |
-| `IN_PLATEAU` | Se cierra sesión con clasificación `POSITIVE_PROGRESSION` | `IN_PROGRESSION` | `sessions_without_progression` se resetea a 0. La meseta se resuelve. |
-| `IN_PLATEAU` | Se cierra sesión con clasificación `MAINTENANCE` o `REGRESSION` | `IN_PLATEAU` | `sessions_without_progression` continúa acumulando. Se emiten acciones correctivas escalonadas (umbral 4, umbral 6). |
+| `IN_PROGRESSION` | Se cierra sesión con `PROGRESSION`, `CONSOLIDATION` o `WEIGHT_ADJUSTED` (`POSITIVE_PROGRESSION` fuera del rango) | `IN_PROGRESSION` | `sessions_without_progression` se resetea a 0 (CA-53.07). |
+| `IN_PROGRESSION` | Se cierra sesión con `NO_PROGRESS` (`MAINTENANCE` o `REGRESSION` fuera del rango) | `IN_PROGRESSION` o `IN_PLATEAU` | `sessions_without_progression` **del par** se incrementa. Si alcanza el umbral efectivo del ejercicio → el par transita a `IN_PLATEAU`. El umbral efectivo se compone en cada evaluación, de modo que cambiar la dificultad del ejercicio o el umbral base reevalúa la condición sin reiniciar el contador ni recalcular estados ya asignados. **El ejercicio no se declara en meseta —ni se emite la alerta `PLATEAU`— hasta que todos sus pares alcanzan el umbral.** |
+| `IN_PLATEAU` | Se cierra sesión con `PROGRESSION`, `CONSOLIDATION` o `WEIGHT_ADJUSTED` (`POSITIVE_PROGRESSION` fuera del rango) | `IN_PROGRESSION` | `sessions_without_progression` se resetea a 0. La meseta y su alerta se resuelven solas (CA-53.08). |
+| `IN_PLATEAU` | Se cierra sesión con `NO_PROGRESS` (`MAINTENANCE` o `REGRESSION` fuera del rango) | `IN_PLATEAU` | `sessions_without_progression` continúa acumulando. La alerta `PLATEAU` ya emitida propone sus tres acciones, sin pesos numéricos (CA-53.08). |
 | `IN_EXECUTION` (isométrico) | Se cierra sesión con todas las series ≥ 45 segundos | `MASTERED` | Solo para ejercicios con `is_isometric = 1`. Estado terminal: el ejercicio no ofrece más estímulo progresivo en su variante actual. |
 
 ---

@@ -44,31 +44,32 @@ object ProgressionConsolidationRule {
      * CA-40.02 / CA-40.04 — the classification of the exercise in one session, consolidated
      * from the classification of each pair trained in it.
      *
-     * CA-40.04 states the consolidation in boolean terms (progresses / does not) while the
-     * classification has three values and a null. The disjunction is preserved by keeping
-     * the *best* classified pair, ordering
-     * `POSITIVE_PROGRESSION > MAINTENANCE > REGRESSION`:
+     * CA-40.04 states the consolidation in boolean terms (progresses / does not). The
+     * disjunction is preserved by keeping the *best* classified pair, in [PRECEDENCE]:
      *
-     * - any pair progressed → the exercise progressed;
-     * - `REGRESSION` only survives when every classified pair regressed;
+     * - any pair with advance — a consolidation or a progression — makes it a session with
+     *   advance (HU-53, CA-53.10);
+     * - a stalled reading only survives when no pair advanced;
+     * - the neutral readings — «Peso ajustado», «Primera sesión» — only survive when every
+     *   pair is neutral, so a neutral implement never hides what another one did (RN-9);
      * - unclassified pairs are ignored, and when *all* of them are unclassified the result
-     *   is null — which is precisely the case of breaking in a new implement: no history to
-     *   compare against is not a regression.
+     *   is null — breaking in a new isometric implement is not a regression.
      */
     fun consolidate(
         pairClassifications: List<ProgressionClassification?>,
     ): ProgressionClassification? {
         val classified = pairClassifications.filterNotNull()
-        if (classified.isEmpty()) return null
-
-        return when {
-            classified.contains(ProgressionClassification.POSITIVE_PROGRESSION) ->
-                ProgressionClassification.POSITIVE_PROGRESSION
-
-            classified.contains(ProgressionClassification.MAINTENANCE) ->
-                ProgressionClassification.MAINTENANCE
-
-            else -> ProgressionClassification.REGRESSION
-        }
+        return PRECEDENCE.firstOrNull { it in classified }
     }
+
+    private val PRECEDENCE = listOf(
+        ProgressionClassification.CONSOLIDATION,
+        ProgressionClassification.PROGRESSION,
+        ProgressionClassification.POSITIVE_PROGRESSION,
+        ProgressionClassification.NO_PROGRESS,
+        ProgressionClassification.MAINTENANCE,
+        ProgressionClassification.REGRESSION,
+        ProgressionClassification.WEIGHT_ADJUSTED,
+        ProgressionClassification.FIRST_SESSION,
+    )
 }

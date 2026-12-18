@@ -19,8 +19,11 @@ sealed interface ActionSignal {
     /** Bodyweight pair that admits «Peso Añadido», after [streak] top sessions (CA-46.15). */
     data class AddExtraWeight(val streak: Int) : ActionSignal
 
-    /** At the top of the range, [streak] of the sessions needed to increase (CA-46.04). */
-    data class TopOfRange(val streak: Int) : ActionSignal
+    /**
+     * Consolidating the weight: «Consolidando — sesión [streak] de 4 con 12 en todas las
+     * series» (HU-53, CA-53.13).
+     */
+    data class Consolidating(val streak: Int) : ActionSignal
 
     /** Inside the 8–12 range: keep the weight. */
     data object WithinRange : ActionSignal

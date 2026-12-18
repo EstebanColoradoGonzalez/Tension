@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionExerciseProgressionEntity
+import com.estebancoloradogonzalez.tension.domain.model.ExercisePairKey
 
 /**
  * Per-pair classification of a session (HU-40).
@@ -100,6 +101,24 @@ interface SessionExerciseProgressionDao {
         """,
     )
     suspend fun getPairSummariesForSession(sessionId: Long): List<SessionPairSummaryDto>
+
+    /**
+     * Pairs whose working weight changed in any of the given sessions — raised, or lowered
+     * into a «Peso ajustado» (HU-53, CA-53.11). Their tonnage does not enter the
+     * microcycle comparison: it moved because the weight did, not because the effort fell.
+     */
+    @Query(
+        """
+        SELECT DISTINCT
+            se.exercise_id AS exerciseId,
+            sep.equipment_type_id AS equipmentTypeId
+        FROM session_exercise_progression sep
+        INNER JOIN session_exercise se ON sep.session_exercise_id = se.id
+        WHERE se.session_id IN (:sessionIds)
+          AND (sep.weight_raised = 1 OR sep.progression_classification = 'WEIGHT_ADJUSTED')
+        """,
+    )
+    suspend fun getWeightChangedPairsBySessionIds(sessionIds: List<Long>): List<ExercisePairKey>
 }
 
 /** One (session exercise, implement) line of the post-session summary. */

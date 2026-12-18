@@ -821,8 +821,8 @@ private fun LoadText(exercise: ExerciseUiItem) {
 }
 
 /**
- * Indicación que acompaña al peso propuesto (HU-46): bajar, subida o el avance N de 4
- * (CA-46.02, CA-46.04). Siempre con símbolo, nunca solo con color (RNF05). Dentro del rango
+ * Indicación que acompaña al peso propuesto (HU-46): bajar, subida o la consolidación n de 4
+ * (CA-46.02, CA-53.03). Siempre con símbolo, nunca solo con color (RNF05). Dentro del rango
  * no se dice nada: mantener el peso es lo que el peso propuesto ya expresa.
  */
 @Composable
@@ -830,7 +830,8 @@ private fun rangeHint(signal: RangeSignal): String? = when (signal) {
     is RangeSignal.Decrease -> stringResource(R.string.session_range_hint_decrease)
     is RangeSignal.Increase -> stringResource(R.string.session_range_hint_increase)
     is RangeSignal.AddExtraWeight -> stringResource(R.string.session_range_hint_add_weight)
-    is RangeSignal.Progressing -> stringResource(R.string.session_range_hint_streak, signal.streak)
+    is RangeSignal.Consolidating ->
+        stringResource(R.string.session_range_hint_consolidating, signal.streak)
     is RangeSignal.InRange -> null
 }
 

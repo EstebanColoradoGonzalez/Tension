@@ -3,6 +3,8 @@ package com.estebancoloradogonzalez.tension.domain.rules
 import com.estebancoloradogonzalez.tension.domain.model.PlateauCause
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
 import com.estebancoloradogonzalez.tension.domain.model.SuggestedActionKind
+import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
+import com.estebancoloradogonzalez.tension.domain.util.WeightConverter
 import java.util.Locale
 
 /**
@@ -26,8 +28,26 @@ object AlertNarrativeRule {
 
     // ---------------------------------------------------------------- headlines
 
-    fun plateauHeadline(exerciseName: String, sessions: Int): String =
-        "$exerciseName lleva $sessions ${sessionWord(sessions)} sin subir carga"
+    /**
+     * Headline of the plateau alert (HU-53, CA-53.08): how many sessions, with which working
+     * weight — in the executant's capture unit (HU-30) — and that no set gained reps. A
+     * [workingWeightKg] of null is a pair without external load: «con tu peso corporal»
+     * (CA-53.16). The exercise is named by the alert itself, next to the headline.
+     */
+    fun plateauHeadline(
+        sessions: Int,
+        workingWeightKg: Double?,
+        captureUnit: WeightUnit,
+    ): String {
+        val load = if (workingWeightKg == null) {
+            "tu peso corporal"
+        } else {
+            val value = WeightConverter.fromKg(workingWeightKg, captureUnit)
+            "${weight(value)} ${captureUnit.name.lowercase()}"
+        }
+        return "Llevas $sessions ${sessionWord(sessions)} con $load sin sumar repeticiones en " +
+            "ninguna serie"
+    }
 
     fun progressionRateHeadline(exerciseName: String, rate: Int, weeks: Long): String =
         "$exerciseName solo avanzó en el $rate% de sus sesiones de las últimas $weeks semanas"
@@ -79,11 +99,11 @@ object AlertNarrativeRule {
             val detail = stalledPairs.joinToString(" y ") { (name, count) ->
                 "$count con ${name.lowercase()}"
             }
-            "$exerciseName lleva $detail sin subir carga ni repeticiones. " +
+            "$exerciseName lleva $detail sin sumar repeticiones en ninguna serie. " +
                 "Los ${stalledPairs.size} implementos están estancados a la vez."
         } else {
-            "$exerciseName lleva $sessions ${sessionWord(sessions)} sin subir " +
-                "carga ni repeticiones."
+            "$exerciseName lleva $sessions ${sessionWord(sessions)} sin sumar " +
+                "repeticiones en ninguna serie."
         }
         return "$opening ${paceNote(difficulty, sessions)} ${causeNote(cause)}"
     }
@@ -155,16 +175,15 @@ object AlertNarrativeRule {
             "Prueba subir ${decimal(incrementKg)} kg en $exerciseName aunque bajes un par " +
                 "de repeticiones. Si te quedas corto, vuelve a la carga anterior la " +
                 "sesión siguiente."
-        SuggestedActionKind.EXTEND_REPS_BEFORE_LOAD ->
-            "Antes de subir peso en $exerciseName, añade una repetición por serie durante " +
-                "un par de sesiones. Cuando las tengas todas limpias, sube " +
-                "${decimal(incrementKg)} kg."
+        SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT ->
+            "Revisar descanso, técnica y esfuerzo (RIR) en las series."
+        SuggestedActionKind.LOWER_WEIGHT_AND_REBUILD ->
+            "Bajar el peso un escalón y volver a construir de 8 a 12 repeticiones."
+        SuggestedActionKind.TRY_SLOT_ALTERNATIVE ->
+            "Cambiar a la alternativa del puesto."
         SuggestedActionKind.SWITCH_TO_SLOT_ALTERNATIVE ->
             "Cambia $exerciseName por la alternativa que tienes configurada en ese puesto. " +
                 "Un estímulo distinto suele desatascar lo que la carga sola no mueve."
-        SuggestedActionKind.ROTATE_ROUTINE_VERSION ->
-            "Rota a otra versión de $routineName. Cambiar el orden y la selección de " +
-                "ejercicios rompe la adaptación que te tiene parado."
         SuggestedActionKind.REDUCE_VOLUME ->
             "Revisa cuántas series estás haciendo en $routineName. Si recortaste sin " +
                 "querer, vuelve a las que tenías; si el recorte fue por fatiga, mantenlo " +
@@ -231,4 +250,8 @@ object AlertNarrativeRule {
     private fun weekWord(count: Int): String = if (count == 1) "semana" else "semanas"
 
     private fun decimal(value: Double): String = String.format(Locale.US, "%.1f", value)
+
+    /** A weight without a useless decimal: «60», «17.5». */
+    private fun weight(value: Double): String =
+        if (value % 1.0 == 0.0) value.toLong().toString() else decimal(value)
 }

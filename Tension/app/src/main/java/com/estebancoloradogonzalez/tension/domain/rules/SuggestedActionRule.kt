@@ -1,6 +1,5 @@
 package com.estebancoloradogonzalez.tension.domain.rules
 
-import com.estebancoloradogonzalez.tension.domain.model.CorrectiveAction
 import com.estebancoloradogonzalez.tension.domain.model.SuggestedActionKind
 import com.estebancoloradogonzalez.tension.domain.model.SuggestedActionTarget
 
@@ -14,20 +13,27 @@ data class SuggestedActionContext(
     val level: String,
     val exerciseId: Long?,
     val hasSlotAlternative: Boolean,
-    val sessionsWithoutProgression: Int,
-    val plateauThreshold: Int,
+    /** Whether the stalled pair carries external load: without it there is no weight to lower. */
+    val hasExternalLoad: Boolean,
     val isRirLow: Boolean,
 )
 
+/** One proposed action and, when the app can take the executant there, where. */
+typealias SuggestedActionChoice = Pair<SuggestedActionKind, SuggestedActionTarget?>
+
 /**
- * Decides which action an alert proposes and whether it is reachable by navigation.
+ * Decides which actions an alert proposes and whether they are reachable by navigation.
  *
  * Two invariants:
  * - **Every alert gets an action.** The fallback branch covers any type the rule does
  *   not know, so no alert can end up describing a problem and proposing nothing.
  * - **The action must be executable.** Switching an exercise for the alternative in its
- *   slot is only proposed when the slot actually has one; otherwise the rule falls back
- *   to something the executant can do right now.
+ *   slot is only proposed when the slot actually has one.
+ *
+ * The plateau alert proposes up to three actions, in this order and never with a number
+ * (HU-53, CA-53.08): review rest, technique and effort; lower the weight one step and
+ * rebuild from 8 to 12 — only with external load (CA-53.16) —; switch to the alternative of
+ * the slot — only if it has one —. They replace the escalated corrective actions of HU-18.
  */
 object SuggestedActionRule {
 
@@ -40,43 +46,34 @@ object SuggestedActionRule {
 
     private const val LEVEL_CRISIS = "CRISIS"
 
-    fun resolve(
-        context: SuggestedActionContext,
-    ): Pair<SuggestedActionKind, SuggestedActionTarget?> {
+    /** The actions of the alert, in the order they are shown. Never empty. */
+    fun resolve(context: SuggestedActionContext): List<SuggestedActionChoice> {
         return when (context.alertType) {
             TYPE_PLATEAU -> resolvePlateau(context)
-            TYPE_LOW_PROGRESSION_RATE -> resolveProgressionRate(context)
-            TYPE_RIR_OUT_OF_RANGE -> resolveRir(context)
+            TYPE_LOW_PROGRESSION_RATE -> listOf(resolveProgressionRate(context))
+            TYPE_RIR_OUT_OF_RANGE -> listOf(resolveRir(context))
             TYPE_LOW_ADHERENCE ->
-                SuggestedActionKind.INCREASE_WEEKLY_FREQUENCY to null
+                listOf(SuggestedActionKind.INCREASE_WEEKLY_FREQUENCY to null)
             TYPE_TONNAGE_DROP ->
-                SuggestedActionKind.REDUCE_VOLUME to SuggestedActionTarget.TrainingPlan
+                listOf(SuggestedActionKind.REDUCE_VOLUME to SuggestedActionTarget.TrainingPlan)
             TYPE_ROUTINE_INACTIVITY ->
-                SuggestedActionKind.RESUME_MODULE to SuggestedActionTarget.TrainingPlan
-            else -> SuggestedActionKind.REVIEW_TECHNIQUE to null
+                listOf(SuggestedActionKind.RESUME_MODULE to SuggestedActionTarget.TrainingPlan)
+            else -> listOf(SuggestedActionKind.REVIEW_TECHNIQUE to null)
         }
     }
 
-    private fun resolvePlateau(
-        context: SuggestedActionContext,
-    ): Pair<SuggestedActionKind, SuggestedActionTarget?> {
-        val actions = CorrectiveActionRule.recommend(
-            context.sessionsWithoutProgression,
-            context.plateauThreshold,
-        )
-        if (!actions.contains(CorrectiveAction.ROTATE_VERSION)) {
-            return SuggestedActionKind.EXTEND_REPS_BEFORE_LOAD to exerciseTarget(context)
+    private fun resolvePlateau(context: SuggestedActionContext): List<SuggestedActionChoice> =
+        buildList {
+            add(SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT to null)
+            if (context.hasExternalLoad) {
+                add(SuggestedActionKind.LOWER_WEIGHT_AND_REBUILD to null)
+            }
+            if (context.hasSlotAlternative) {
+                add(SuggestedActionKind.TRY_SLOT_ALTERNATIVE to SuggestedActionTarget.TrainingPlan)
+            }
         }
-        return if (context.hasSlotAlternative) {
-            SuggestedActionKind.SWITCH_TO_SLOT_ALTERNATIVE to SuggestedActionTarget.TrainingPlan
-        } else {
-            SuggestedActionKind.ROTATE_ROUTINE_VERSION to SuggestedActionTarget.TrainingPlan
-        }
-    }
 
-    private fun resolveProgressionRate(
-        context: SuggestedActionContext,
-    ): Pair<SuggestedActionKind, SuggestedActionTarget?> {
+    private fun resolveProgressionRate(context: SuggestedActionContext): SuggestedActionChoice {
         return if (context.level == LEVEL_CRISIS && context.hasSlotAlternative) {
             SuggestedActionKind.SWITCH_TO_SLOT_ALTERNATIVE to SuggestedActionTarget.TrainingPlan
         } else {
@@ -84,9 +81,7 @@ object SuggestedActionRule {
         }
     }
 
-    private fun resolveRir(
-        context: SuggestedActionContext,
-    ): Pair<SuggestedActionKind, SuggestedActionTarget?> {
+    private fun resolveRir(context: SuggestedActionContext): SuggestedActionChoice {
         return if (context.isRirLow) {
             SuggestedActionKind.LEAVE_REPS_IN_RESERVE to null
         } else {

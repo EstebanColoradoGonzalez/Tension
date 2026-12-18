@@ -278,13 +278,51 @@ class GetSessionSummaryUseCaseTest {
     }
 
     @Test
-    fun `given the first session at the top, when building the summary, then it is 1 of 4 and not a first session`() =
+    fun `given a first consolidation, when building the summary, then it is consolidating 1 of 4`() =
         runTest {
-            // QA-01: «Mantener — 1 de 4» sin sesiones previas
+            // HU-53, QA-06 S1: «Consolidando — sesión 1 de 4 con 12 en todas las series»
             val signal = singlePairSignal(
-                pair(6L, "Mancuerna", classification = null, rangeReading = "TOP", topRangeStreak = 1),
+                pair(6L, "Mancuerna", "CONSOLIDATION", rangeReading = "WITHIN", topRangeStreak = 1),
+                classification = "CONSOLIDATION",
             )
-            assertEquals(ActionSignal.TopOfRange(1), signal)
+            assertEquals(ActionSignal.Consolidating(1), signal)
+        }
+
+    @Test
+    fun `given a consolidation, when building the summary, then the item and the pair carry its n of 4`() =
+        runTest {
+            // HU-53, QA-21: «Consolidación 2 de 4»
+            coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
+                info = info,
+                exercises = listOf(exercise(classification = "CONSOLIDATION")),
+                pairs = listOf(
+                    pair(6L, "Mancuerna", "CONSOLIDATION", rangeReading = "WITHIN", topRangeStreak = 2),
+                ),
+            )
+
+            val item = useCase(sessionId).exercises.single()
+
+            assertEquals(ProgressionClassification.CONSOLIDATION, item.classification)
+            assertEquals(2, item.consolidationStreak)
+            assertEquals(2, item.pairs.single().consolidationStreak)
+        }
+
+    @Test
+    fun `given a progression, when building the summary, then no consolidation streak is shown`() =
+        runTest {
+            coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
+                info = info,
+                exercises = listOf(exercise(classification = "PROGRESSION")),
+                pairs = listOf(
+                    pair(6L, "Mancuerna", "PROGRESSION", rangeReading = "WITHIN", topRangeStreak = 0),
+                ),
+            )
+
+            val item = useCase(sessionId).exercises.single()
+
+            assertEquals(ProgressionClassification.PROGRESSION, item.classification)
+            assertNull(item.consolidationStreak)
+            assertEquals(ActionSignal.WithinRange, item.signal)
         }
 
     @Test
@@ -305,13 +343,13 @@ class GetSessionSummaryUseCaseTest {
                 pair(
                     6L,
                     "Mancuerna",
-                    "MAINTENANCE",
+                    "CONSOLIDATION",
                     prescribedLoadKg = 62.5,
                     avgWeightKg = 60.0,
-                    rangeReading = "TOP",
+                    rangeReading = "WITHIN",
                     topRangeStreak = 4,
                 ),
-                classification = "MAINTENANCE",
+                classification = "CONSOLIDATION",
             )
             assertEquals(ActionSignal.IncreaseLoad(62.5, 4), signal)
         }
@@ -338,7 +376,7 @@ class GetSessionSummaryUseCaseTest {
                         5L,
                         "Barra Fija",
                         "MAINTENANCE",
-                        rangeReading = "TOP",
+                        rangeReading = "WITHIN",
                         topRangeStreak = 4,
                         admitsAddedWeight = true,
                     ),
@@ -355,7 +393,7 @@ class GetSessionSummaryUseCaseTest {
                 info = info,
                 exercises = listOf(exercise().copy(isBodyweight = 1)),
                 pairs = listOf(
-                    pair(9L, "Peso Corporal", "MAINTENANCE", rangeReading = "TOP", topRangeStreak = 4),
+                    pair(9L, "Peso Corporal", "MAINTENANCE", rangeReading = "WITHIN", topRangeStreak = 4),
                 ),
             )
             assertTrue(useCase(sessionId).exercises.single().signal is ActionSignal.BodyweightSignal)

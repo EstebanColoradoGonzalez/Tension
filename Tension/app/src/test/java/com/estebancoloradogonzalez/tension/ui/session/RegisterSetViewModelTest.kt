@@ -783,11 +783,11 @@ class RegisterSetViewModelTest {
 
     @Test
     fun `given a top set, when confirming, then the session receives the informative notice`() = runTest {
-        every { context.getString(R.string.set_notice_top_of_range, 2) } returns "Tope del rango (sesión 2 de 4)"
+        every { context.getString(R.string.set_notice_twelve_reps_counting, 2) } returns "12 repeticiones (2 de 4)"
         coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns info(lastWeightKg = 60.0)
         coEvery {
             registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
-        } returns SetRangeNotice.TopOfRange(sessionNumber = 2)
+        } returns SetRangeNotice.TwelveReps(sessionNumber = 2)
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -802,7 +802,7 @@ class RegisterSetViewModelTest {
         advanceUntilIdle()
 
         coVerify { registerSetUseCase(sessionExerciseId, any(), 12, 1, any(), any(), any()) }
-        assertEquals(listOf(SetRegistered(notice = "Tope del rango (sesión 2 de 4)")), results)
+        assertEquals(listOf(SetRegistered(notice = "12 repeticiones (2 de 4)")), results)
         collector.cancel()
     }
 

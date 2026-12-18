@@ -94,7 +94,7 @@
 - **Historial de Logs:** La acumulación cronológica de todos los registros de series del ejecutante. Es el activo principal del sistema; toda capacidad analítica depende de su volumen y continuidad. Se acumula indefinidamente y no se puede reducir (los registros son inmutables).
 - **Tonelaje por Zona Muscular:** La acumulación del volumen total de carga movida (peso × repeticiones × series) por cada zona muscular a través del tiempo. Indicador principal de la carga de estímulo recibida.
 - **Posición en la Rotación Cíclica:** El estado persistente que indica en qué punto de la secuencia de rutinas y versiones se encuentra el ejecutante. Se acumula sesión a sesión y nunca se reinicia por ausencias.
-- **Contador de Sesiones sin Progresión por Ejercicio:** Acumulación del número de sesiones consecutivas sin progresión positiva en un ejercicio dado. Cuando alcanza el umbral de tres, activa el estado de meseta.
+- **Contador de Sesiones sin Progresión por Ejercicio:** Acumulación del número de sesiones consecutivas "Sin avance" —ninguna serie suma repeticiones y no hay consolidación— de un ejercicio e implemento. Cualquier otra lectura lo reinicia, incluido un Peso ajustado. Cuando alcanza el umbral efectivo (base × dificultad), activa el estado de meseta (HU-53).
 
 ---
 
@@ -105,7 +105,7 @@
 *Cómo circulan la información y las acciones para generar crecimiento o mantener el equilibrio.*
 
 - **Bucle de Refuerzo (Progresión):** El ejecutante entrena y registra datos → el sistema analiza los registros y calcula la progresión → el sistema prescribe la carga objetivo para la próxima sesión (incrementada si se cumplió el Doble Umbral) → el ejecutante entrena con mayor carga → genera nuevos registros con mayor tonelaje → el sistema confirma la progresión y vuelve a prescribir. Cada ciclo refuerza el anterior, produciendo acumulación de estímulo creciente.
-- **Bucle de Corrección de Meseta:** Tres sesiones consecutivas sin progresión en un ejercicio activan el estado de meseta → el sistema diagnostica la causa probable (límite de carga, carga conservadora, fatiga sistémica) → prescribe acciones correctivas escalonadas (microincremento, extensión de repeticiones, rotación de versión) → el estímulo cambia → el ejercicio retoma progresión positiva.
+- **Bucle de Corrección de Meseta:** N sesiones consecutivas sin sumar repeticiones en ninguna serie activan el estado de meseta → el sistema diagnostica la causa probable (límite de carga, carga conservadora, fatiga sistémica) → propone, sin pesos numéricos, revisar descanso, técnica y esfuerzo; bajar el peso un escalón y reconstruir de 8 a 12; o cambiar a la alternativa del puesto → el estímulo cambia → una serie vuelve a sumar repeticiones y la meseta se resuelve sola (HU-53).
 
 ### 4.2. Absorción de Anomalías (Resiliencia)
 

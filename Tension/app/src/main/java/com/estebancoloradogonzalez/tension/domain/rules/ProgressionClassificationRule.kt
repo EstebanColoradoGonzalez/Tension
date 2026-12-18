@@ -2,11 +2,18 @@ package com.estebancoloradogonzalez.tension.domain.rules
 
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionData
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
-import kotlin.math.abs
 
+/**
+ * Classification of the exercises **outside** the 8–12 range — isometric and
+ * technical-failure ones (CA-53.17) — and the plateau counter of every pair.
+ *
+ * The exercises of the range are read by `HypertrophyRangeRule.readSession` since HU-53. What
+ * stays here keeps its classifications and labels («Progresando / Manteniendo / Regresando»),
+ * compared by total seconds or reps against the previous session of the pair. The RIR no
+ * longer decides any classification (CA-53.18): it only feeds its own alert.
+ */
 object ProgressionClassificationRule {
 
-    const val RIR_SIGNIFICANT_RISE = 1.5
     const val ISOMETRIC_MASTERED_THRESHOLD = 45
     private const val WEIGHT_TOLERANCE = 0.01
 
@@ -20,8 +27,7 @@ object ProgressionClassificationRule {
         if (current.sets.isEmpty()) return null
 
         return when {
-            isIsometric -> classifyIsometric(current, previous)
-            isBodyweight -> classifyBodyweight(current, previous)
+            isIsometric || isBodyweight -> byTotal(current.totalReps - previous.totalReps)
             else -> classifyStandard(current, previous)
         }
     }
@@ -45,10 +51,14 @@ object ProgressionClassificationRule {
      * parameter is intentionally required: a default would let a new caller silently
      * inherit an implicit threshold.
      *
-     * The counter itself is threshold-agnostic — it always accumulates and only resets
-     * on positive progression — so changing an exercise's difficulty re-evaluates the
-     * condition without discarding what was already accumulated. Splitting the counter per
-     * pair preserves that property: each pair keeps accumulating over its own history.
+     * Since HU-53 the counter adds one **only** for a session in which no set gained reps —
+     * «Sin avance», or «Mantenimiento»/«Regresión» outside the range — and any other reading
+     * resets it: a progression, a consolidation, a raise or a «Peso ajustado» (CA-53.07). The
+     * first session of a pair leaves the state untouched: there is nothing yet to stall.
+     *
+     * The counter is threshold-agnostic — it accumulates until it resets — so changing an
+     * exercise's difficulty re-evaluates the condition without discarding what was already
+     * accumulated.
      *
      * The status returned here is the status of the pair. The reading of the exercise —
      * whether it progresses, whether it plateaus — is derived from all its pairs by
@@ -67,10 +77,12 @@ object ProgressionClassificationRule {
         if (currentStatus == "MASTERED") return currentStatus to currentCounter
 
         return when (classification) {
-            ProgressionClassification.POSITIVE_PROGRESSION -> "IN_PROGRESSION" to 0
+            ProgressionClassification.FIRST_SESSION -> currentStatus to currentCounter
 
+            ProgressionClassification.NO_PROGRESS,
             ProgressionClassification.MAINTENANCE,
-            ProgressionClassification.REGRESSION -> {
+            ProgressionClassification.REGRESSION,
+            -> {
                 val newCounter = currentCounter + 1
                 val newStatus = when {
                     newCounter >= plateauThreshold -> "IN_PLATEAU"
@@ -78,75 +90,35 @@ object ProgressionClassificationRule {
                 }
                 newStatus to newCounter
             }
+
+            ProgressionClassification.PROGRESSION,
+            ProgressionClassification.CONSOLIDATION,
+            ProgressionClassification.WEIGHT_ADJUSTED,
+            ProgressionClassification.POSITIVE_PROGRESSION,
+            -> "IN_PROGRESSION" to 0
         }
     }
 
+    /** Technical failure with external load: the reading of HU-10, without RIR. */
     private fun classifyStandard(
         current: ExerciseSessionData,
         previous: ExerciseSessionData,
-    ): ProgressionClassification {
-        val repsDiff = current.totalReps - previous.totalReps
-        val rirRise = current.avgRir - previous.avgRir
+    ): ProgressionClassification = when {
+        isWeightLower(current.avgWeightKg, previous.avgWeightKg) ->
+            ProgressionClassification.REGRESSION
 
-        return when {
-            isWeightLower(current.avgWeightKg, previous.avgWeightKg) ->
-                ProgressionClassification.REGRESSION
+        isWeightHigher(current.avgWeightKg, previous.avgWeightKg) ->
+            ProgressionClassification.POSITIVE_PROGRESSION
 
-            isWeightEqual(current.avgWeightKg, previous.avgWeightKg) && repsDiff < 0 ->
-                ProgressionClassification.REGRESSION
-
-            isWeightEqual(current.avgWeightKg, previous.avgWeightKg) &&
-                rirRise >= RIR_SIGNIFICANT_RISE ->
-                ProgressionClassification.REGRESSION
-
-            isWeightHigher(current.avgWeightKg, previous.avgWeightKg) &&
-                rirRise < RIR_SIGNIFICANT_RISE ->
-                ProgressionClassification.POSITIVE_PROGRESSION
-
-            isWeightEqual(current.avgWeightKg, previous.avgWeightKg) &&
-                repsDiff > 0 && rirRise < RIR_SIGNIFICANT_RISE ->
-                ProgressionClassification.POSITIVE_PROGRESSION
-
-            else -> ProgressionClassification.MAINTENANCE
-        }
+        else -> byTotal(current.totalReps - previous.totalReps)
     }
 
-    private fun classifyBodyweight(
-        current: ExerciseSessionData,
-        previous: ExerciseSessionData,
-    ): ProgressionClassification {
-        val repsDiff = current.totalReps - previous.totalReps
-        val rirRise = current.avgRir - previous.avgRir
-
-        return when {
-            repsDiff < 0 -> ProgressionClassification.REGRESSION
-            rirRise >= RIR_SIGNIFICANT_RISE && repsDiff <= 0 ->
-                ProgressionClassification.REGRESSION
-            repsDiff > 0 && rirRise < RIR_SIGNIFICANT_RISE ->
-                ProgressionClassification.POSITIVE_PROGRESSION
-            else -> ProgressionClassification.MAINTENANCE
-        }
+    /** Isometric (seconds) and bodyweight (reps): only the total moves the reading. */
+    private fun byTotal(diff: Int): ProgressionClassification = when {
+        diff < 0 -> ProgressionClassification.REGRESSION
+        diff > 0 -> ProgressionClassification.POSITIVE_PROGRESSION
+        else -> ProgressionClassification.MAINTENANCE
     }
-
-    private fun classifyIsometric(
-        current: ExerciseSessionData,
-        previous: ExerciseSessionData,
-    ): ProgressionClassification {
-        val secondsDiff = current.totalReps - previous.totalReps
-        val rirRise = current.avgRir - previous.avgRir
-
-        return when {
-            secondsDiff < 0 -> ProgressionClassification.REGRESSION
-            rirRise >= RIR_SIGNIFICANT_RISE && secondsDiff <= 0 ->
-                ProgressionClassification.REGRESSION
-            secondsDiff > 0 && rirRise < RIR_SIGNIFICANT_RISE ->
-                ProgressionClassification.POSITIVE_PROGRESSION
-            else -> ProgressionClassification.MAINTENANCE
-        }
-    }
-
-    private fun isWeightEqual(a: Double, b: Double): Boolean =
-        abs(a - b) < WEIGHT_TOLERANCE
 
     private fun isWeightHigher(a: Double, b: Double): Boolean =
         a - b >= WEIGHT_TOLERANCE

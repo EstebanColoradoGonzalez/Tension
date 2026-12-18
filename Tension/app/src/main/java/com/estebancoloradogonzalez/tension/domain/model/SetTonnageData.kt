@@ -18,7 +18,13 @@ data class SetTonnageData(
     val bodyWeightPercent: Int = 0,
     val isIsometric: Boolean = false,
     val equipmentTypeName: String? = null,
+    /** Exercise of the set: with [equipmentTypeId], the pair it belongs to (HU-53). */
+    val exerciseId: Long = 0,
+    val equipmentTypeId: Long = 0,
 ) {
+    val pair: ExercisePairKey
+        get() = ExercisePairKey(exerciseId = exerciseId, equipmentTypeId = equipmentTypeId)
+
     /** The load the tonnage multiplies by the repetitions (CA-49.01). */
     val realLoadKg: Double
         get() = RealLoadRule.realLoadKg(

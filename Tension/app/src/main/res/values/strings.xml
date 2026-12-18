@@ -347,7 +347,7 @@
     <string name="metrics_rir_risk">Riesgo</string>
     <string name="metrics_rir_insufficient">Insuficiente</string>
     <string name="metrics_progression_title">Tasa de progresión</string>
-    <string name="metrics_progression_description">Sesiones en las que subiste carga</string>
+    <string name="metrics_progression_description">Sesiones con avance</string>
     <string name="metrics_period_4_weeks">4 semanas</string>
     <string name="metrics_period_8_weeks">8 semanas</string>
     <string name="metrics_period_12_weeks">12 semanas</string>
@@ -437,6 +437,7 @@
     <string name="alert_detail_suggested_action_title">Qué puedes hacer</string>
     <string name="alert_action_go_to_exercise">Ver ejercicio \u2192</string>
     <string name="alert_action_go_to_plan">Ir al plan \u2192</string>
+    <string name="alert_action_switch_alternative">Cambiar a la alternativa \u2192</string>
 
     <!-- Alert Types -->
     <string name="alert_type_plateau">Llevas tiempo sin avanzar</string>
@@ -556,7 +557,7 @@
     <string name="exercise_difficulty_medium_description">Dificultad de progresión media</string>
     <string name="exercise_difficulty_high_description">Dificultad de progresión alta</string>
     <string name="exercise_effective_plateau_threshold">Se considerará estancado tras %1$d sesiones
-        sin progresar</string>
+        sin sumar repeticiones</string>
     <string name="exercise_progression_difficulty_hint">Los ejercicios de aislamiento progresan más
         lento que los compuestos. Ajusta este valor para que el sistema no te marque un
         estancamiento antes de tiempo.</string>
@@ -668,20 +669,32 @@ Retíralo de esas rutinas primero.</string>
     <!-- HU-46: progresión por rango 8–12 -->
     <string name="set_notice_lower_next">Baja el peso en la próxima serie</string>
     <string name="set_notice_lower_next_detail">%1$d reps: por debajo del rango 8–12</string>
-    <string name="set_notice_top_of_range">Tope del rango — cuenta para la subida (sesión %1$d de 4)</string>
     <string name="set_notice_increase_due">Ya toca subir el peso</string>
     <string name="set_notice_add_weight_due">Ya toca añadir peso extra</string>
     <string name="summary_signal_decrease">▼ Bajar peso</string>
     <string name="summary_signal_decrease_detail">Tú eliges cuánto según el implemento</string>
     <string name="summary_signal_increase">▲ Subir carga → %1$s kg</string>
     <string name="summary_signal_add_extra_weight">▲ Añadir peso extra</string>
-    <string name="summary_signal_top_of_range">● Mantener — %1$d de 4 sesiones en el tope</string>
     <string name="summary_signal_within_range">● Mantener — dentro del rango 8–12</string>
-    <string name="summary_signal_streak_detail">%1$d de 4 sesiones en el tope</string>
     <string name="session_range_hint_decrease">▼ bajar peso</string>
     <string name="session_range_hint_increase">▲ subida</string>
     <string name="session_range_hint_add_weight">▲ añadir peso extra</string>
-    <string name="session_range_hint_streak">· %1$d de 4 en el tope</string>
+    <string name="session_range_hint_consolidating">· consolidando %1$d de 4</string>
+    <!-- HU-53: progresar es sumar repeticiones -->
+    <string name="set_notice_twelve_reps">12 repeticiones</string>
+    <string name="set_notice_twelve_reps_counting">12 repeticiones: si todas las series llegan a 12,
+        esta sesión cuenta para subir el peso (%1$d de 4)</string>
+    <string name="summary_signal_consolidating">Consolidando — sesión %1$d de 4 con 12 en todas las
+        series</string>
+    <string name="classification_progression">Progresión</string>
+    <string name="classification_consolidation">Consolidación %1$d de 4</string>
+    <string name="classification_weight_adjusted">Peso ajustado</string>
+    <string name="classification_no_progress">Sin avance</string>
+    <string name="classification_first_session">Primera sesión</string>
+    <string name="classification_positive_progression">Progresión positiva</string>
+    <string name="classification_maintenance">Mantenimiento</string>
+    <string name="classification_regression">Regresión</string>
+    <string name="classification_no_history">Sin historial</string>
     <string name="import_backup_no_movement_category">Este respaldo se generó con una versión
         anterior de la aplicación y no registra la categoría de movimiento de los ejercicios y
         de las rutinas. La categoría es una decisión, no un cálculo, así que no se puede

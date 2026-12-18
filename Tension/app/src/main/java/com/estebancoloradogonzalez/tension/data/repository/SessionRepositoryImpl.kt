@@ -62,7 +62,6 @@ import com.estebancoloradogonzalez.tension.domain.model.SessionExerciseDetail
 import com.estebancoloradogonzalez.tension.domain.model.SessionHistoryItem
 import com.estebancoloradogonzalez.tension.domain.model.SessionPreviewExercise
 import com.estebancoloradogonzalez.tension.domain.model.SetData
-import com.estebancoloradogonzalez.tension.domain.model.SetForTonnage
 import com.estebancoloradogonzalez.tension.domain.model.TodaySession
 import com.estebancoloradogonzalez.tension.domain.model.UpcomingSession
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
@@ -73,6 +72,7 @@ import com.estebancoloradogonzalez.tension.domain.rules.AdherenceRule
 import com.estebancoloradogonzalez.tension.domain.rules.AlertNarrativeRule
 import com.estebancoloradogonzalez.tension.domain.rules.AlertThresholdRule
 import com.estebancoloradogonzalez.tension.domain.rules.AvgRirRule
+import com.estebancoloradogonzalez.tension.domain.rules.ConsolidationStreak
 import com.estebancoloradogonzalez.tension.domain.rules.DailyRoutineRule
 import com.estebancoloradogonzalez.tension.domain.rules.DayResolutionRule
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
@@ -87,11 +87,12 @@ import com.estebancoloradogonzalez.tension.domain.rules.ProgressionClassificatio
 import com.estebancoloradogonzalez.tension.domain.rules.ProgressionConsolidationRule
 import com.estebancoloradogonzalez.tension.domain.rules.ProgressionRateRule
 import com.estebancoloradogonzalez.tension.domain.rules.RangeReading
+import com.estebancoloradogonzalez.tension.domain.rules.RangeSet
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
 import com.estebancoloradogonzalez.tension.domain.rules.SessionAdjustmentRule
+import com.estebancoloradogonzalez.tension.domain.rules.SessionRangeReading
 import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import com.estebancoloradogonzalez.tension.domain.rules.TonnageRule
-import com.estebancoloradogonzalez.tension.domain.rules.TopRangeStreak
 import com.estebancoloradogonzalez.tension.domain.rules.WithdrawalVerdict
 import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -420,11 +421,12 @@ class SessionRepositoryImpl @Inject constructor(
 
     /**
      * Señal que el par que gobierna la carga propuesta arrastra a esta sesión (CA-46.02,
-     * CA-46.04). Los isométricos no la tienen (CA-46.16), y un par sin carga externa que no
-     * admite «Peso Añadido» tampoco: no hay peso que proponer (CA-46.15).
+     * CA-46.04). Los isométricos y los ejercicios al fallo no la tienen: están fuera del rango
+     * 8–12 (CA-53.17). Un par sin carga externa que no admite «Peso Añadido» tampoco: no hay
+     * peso que proponer (CA-46.15).
      */
     private fun carriedRangeSignal(detail: SessionExerciseWithDetails): RangeSignal? {
-        if (detail.isIsometric == 1) return null
+        if (detail.isIsometric == 1 || detail.isToTechnicalFailure == 1) return null
         val hasExternalLoad = ExternalLoadRule.isCaptureEnabled(
             isBodyweight = detail.isBodyweight == 1,
             isIsometric = false,
@@ -433,7 +435,7 @@ class SessionRepositoryImpl @Inject constructor(
         if (!hasExternalLoad && !detail.admitsAddedWeight) return null
         return HypertrophyRangeRule.carriedSignal(
             lastReading = RangeReading.fromCode(detail.rangeReading),
-            streak = TopRangeStreak(count = detail.topRangeStreak, referenceWeightKg = null),
+            streak = ConsolidationStreak(count = detail.topRangeStreak, weightKg = null),
             hasExternalLoad = hasExternalLoad,
             admitsAddedWeight = detail.admitsAddedWeight,
         )
@@ -536,9 +538,10 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Aviso en directo de una serie (CA-46.05). Nada en isométricos, que miden resistencia
-     * (CA-46.16). El conteo que se lee es el del par **antes** de esta sesión: la sesión en
-     * curso todavía no cuenta.
+     * Aviso en directo de una serie (CA-53.14). Nada en isométricos ni en ejercicios al fallo,
+     * que están fuera del rango 8–12 (CA-53.17). La racha que se lee es la del par **antes** de
+     * esta sesión, y el peso de trabajo anterior es el de la última serie de su sesión cerrada
+     * más reciente (RN-2): la sesión en curso todavía no cuenta.
      */
     private suspend fun rangeNotice(
         info: SetExerciseInfo,
@@ -548,14 +551,18 @@ class SessionRepositoryImpl @Inject constructor(
         hasExternalLoad: Boolean,
         admitsAddedWeight: Boolean,
     ): SetRangeNotice? {
-        if (info.isIsometric == 1) return null
+        if (info.isIsometric == 1 || info.isToTechnicalFailure == 1) return null
         val progression = exerciseProgressionDao.getByPair(info.exerciseId, equipmentTypeId)
+        val previousWorkingWeightKg = exerciseSetDao
+            .getLastHistoricalSetsForPair(info.exerciseId, equipmentTypeId, info.sessionId)
+            .lastOrNull()?.weightKg
         return HypertrophyRangeRule.setNotice(
             reps = reps,
             weightKg = weightKg,
-            streak = TopRangeStreak(
+            previousWorkingWeightKg = previousWorkingWeightKg,
+            streak = ConsolidationStreak(
                 count = progression?.topRangeStreak ?: 0,
-                referenceWeightKg = progression?.topRangeWeightKg,
+                weightKg = progression?.topRangeWeightKg,
             ),
             hasExternalLoad = hasExternalLoad,
             admitsAddedWeight = admitsAddedWeight,
@@ -1098,44 +1105,60 @@ class SessionRepositoryImpl @Inject constructor(
             )
 
             val pairClassifications = mutableListOf<ProgressionClassification?>()
+            val stalledCandidates = mutableListOf<StalledCandidate>()
             val loadProfile = pairLoadProfile(exercise.exerciseId, isBodyweight, isIsometric)
+
+            // Una sola lectura de la sesión para los ejercicios del rango 8–12 (HU-53). Los
+            // isométricos y los ejercicios al fallo quedan fuera y conservan su clasificación
+            // (CA-53.17).
+            val inRange = !isIsometric && exercise.isToTechnicalFailure == 0
 
             for (equipmentTypeId in equipmentIdsInSession) {
                 val pairSets = currentSetDtos.filter { it.equipmentTypeId == equipmentTypeId }
-                val currentData = ExerciseSessionData(
-                    sets = pairSets.map { SetData(it.weightKg, it.reps, it.rir) },
-                )
 
                 // El término de comparación es la última sesión **del mismo par**. Estrenar
-                // un implemento no tiene contra qué compararse, y eso es «Sin Historial»,
-                // nunca una regresión (CA-40.02).
+                // un implemento no tiene contra qué compararse: es «Primera sesión», nunca
+                // una regresión (CA-40.02, CA-53.13).
                 val previousSetDtos = exerciseSetDao.getLastHistoricalSetsForPair(
                     exercise.exerciseId,
                     equipmentTypeId,
                     sessionId,
                 )
-                val previousData = if (previousSetDtos.isNotEmpty()) {
-                    ExerciseSessionData(
-                        sets = previousSetDtos.map { SetData(it.weightKg, it.reps, it.rir) },
+                val currentProgression = exerciseProgressionDao
+                    .getByPair(exercise.exerciseId, equipmentTypeId)
+                val hasExternalLoad = loadProfile.hasExternalLoad(equipmentTypeId)
+
+                val range = if (inRange) {
+                    HypertrophyRangeRule.readSession(
+                        current = pairSets.map { RangeSet(it.weightKg, it.reps) },
+                        previous = previousSetDtos.map { RangeSet(it.weightKg, it.reps) },
+                        plannedSets = exercise.plannedSets,
+                        previousStreak = currentProgression
+                            ?.let { ConsolidationStreak(it.topRangeStreak, it.topRangeWeightKg) }
+                            ?: ConsolidationStreak.NONE,
                     )
                 } else {
                     null
                 }
 
-                val classification = ProgressionClassificationRule.classify(
-                    current = currentData,
-                    previous = previousData,
-                    isBodyweight = isBodyweight,
-                    isIsometric = isIsometric,
+                val currentData = ExerciseSessionData(
+                    sets = pairSets.map { SetData(it.weightKg, it.reps, it.rir) },
                 )
+                val classification = range?.classification
+                    ?: ProgressionClassificationRule.classify(
+                        current = currentData,
+                        previous = previousSetDtos.takeIf { it.isNotEmpty() }?.let { sets ->
+                            ExerciseSessionData(sets.map { SetData(it.weightKg, it.reps, it.rir) })
+                        },
+                        isBodyweight = isBodyweight,
+                        isIsometric = isIsometric,
+                    )
                 pairClassifications.add(classification)
+
+                currentProgression ?: continue
 
                 val isMastered = isIsometric &&
                     ProgressionClassificationRule.isIsometricMastered(currentData)
-
-                val currentProgression = exerciseProgressionDao
-                    .getByPair(exercise.exerciseId, equipmentTypeId)
-                    ?: continue
 
                 val (newStatus, newCounter) =
                     ProgressionClassificationRule.resolveNewProgressionState(
@@ -1147,28 +1170,18 @@ class SessionRepositoryImpl @Inject constructor(
                         plateauThreshold = effectivePlateauThreshold,
                     )
 
-                // Progresión por el rango 8–12 (HU-46). Sustituye al Doble Umbral de HU-11:
-                // ni las series que prescribe el plan ni el RIR intervienen (CA-46.06). Los
-                // isométricos quedan fuera y conservan su progresión por segundos (CA-46.16).
-                val hasExternalLoad = loadProfile.hasExternalLoad(equipmentTypeId)
-                val range = if (isIsometric) {
-                    null
-                } else {
-                    evaluateRange(
-                        pairSets = pairSets.map { it.weightKg to it.reps },
-                        previous = TopRangeStreak(
-                            count = currentProgression.topRangeStreak,
-                            referenceWeightKg = currentProgression.topRangeWeightKg,
-                        ),
+                val signal = range?.let {
+                    HypertrophyRangeRule.sessionSignal(
+                        reading = it.rangeReading,
+                        streak = it.streak,
                         hasExternalLoad = hasExternalLoad,
                         admitsAddedWeight = loadProfile.admitsAddedWeight,
                     )
                 }
-
-                val prescribedLoadKg = if (range == null || !hasExternalLoad) {
+                val prescribedLoadKg = if (range == null || signal == null || !hasExternalLoad) {
                     null
                 } else {
-                    prescribeLoad(range, exercise.muscleGroup)
+                    prescribeLoad(range, signal, exercise.muscleGroup)
                 }
 
                 exerciseProgressionDao.update(
@@ -1178,26 +1191,37 @@ class SessionRepositoryImpl @Inject constructor(
                         prescribedLoadKg = prescribedLoadKg,
                         topRangeStreak = range?.streak?.count ?: currentProgression.topRangeStreak,
                         topRangeWeightKg = if (range != null) {
-                            range.streak.referenceWeightKg
+                            range.streak.weightKg
                         } else {
                             currentProgression.topRangeWeightKg
                         },
-                        lastRangeReading = range?.reading?.name ?: currentProgression.lastRangeReading,
+                        lastRangeReading = range?.rangeReading?.name
+                            ?: currentProgression.lastRangeReading,
                     ),
                 )
 
                 // La clasificación del par se persiste aparte de la consolidada: es lo que
-                // el resumen post-sesión presenta como un renglón por implemento. La lectura
-                // y el conteo de este cierre viajan con ella por la misma razón que la carga:
-                // el resumen es un registro fiel, no un valor que sesiones posteriores muevan.
+                // el resumen post-sesión y el historial presentan por implemento. La racha, la
+                // lectura y la subida de este cierre viajan con ella por la misma razón que la
+                // carga: es un registro fiel, no un valor que sesiones posteriores muevan.
                 sessionExerciseProgressionDao.upsert(
                     SessionExerciseProgressionEntity(
                         sessionExerciseId = exercise.sessionExerciseId,
                         equipmentTypeId = equipmentTypeId,
                         progressionClassification = classification?.name,
                         prescribedLoadKg = prescribedLoadKg,
-                        rangeReading = range?.reading?.name,
+                        rangeReading = range?.rangeReading?.name,
                         topRangeStreak = range?.streak?.count,
+                        weightRaised = if (range?.weightRaised == true) 1 else 0,
+                    ),
+                )
+
+                val lastSet = pairSets.last()
+                stalledCandidates.add(
+                    StalledCandidate(
+                        counter = newCounter,
+                        workingWeightKg = if (hasExternalLoad) lastSet.weightKg else null,
+                        captureUnit = WeightUnit.fromCode(lastSet.captureUnit),
                     ),
                 )
             }
@@ -1231,10 +1255,7 @@ class SessionRepositoryImpl @Inject constructor(
                         level = "HIGH_ALERT",
                         exerciseId = exercise.exerciseId,
                         routineId = routineId,
-                        message = AlertNarrativeRule.plateauHeadline(
-                            exercise.exerciseName,
-                            effectivePlateauThreshold,
-                        ),
+                        message = plateauHeadline(stalledCandidates, effectivePlateauThreshold),
                         isActive = 1,
                         createdAt = today,
                     ),
@@ -1251,52 +1272,46 @@ class SessionRepositoryImpl @Inject constructor(
         try { evaluateTonnageDrop(today) } catch (_: Exception) { }
     }
 
-    /** Lectura, conteo y señal de un par en un cierre (HU-46). */
-    private data class RangeEvaluation(
-        val reading: RangeReading,
-        val referenceWeightKg: Double,
-        val streak: TopRangeStreak,
-        val signal: RangeSignal,
+    /** A pair of the closed session, as the plateau headline needs it (CA-53.08). */
+    private data class StalledCandidate(
+        val counter: Int,
+        /** Null without external load: «con tu peso corporal» (CA-53.16). */
+        val workingWeightKg: Double?,
+        val captureUnit: WeightUnit,
     )
 
-    private fun evaluateRange(
-        pairSets: List<Pair<Double, Int>>,
-        previous: TopRangeStreak,
-        hasExternalLoad: Boolean,
-        admitsAddedWeight: Boolean,
-    ): RangeEvaluation {
-        val reading = HypertrophyRangeRule.read(pairSets.map { it.second })
-        val referenceWeightKg = HypertrophyRangeRule.referenceWeight(pairSets.map { it.first })
-        val streak = HypertrophyRangeRule.nextStreak(previous, reading, referenceWeightKg)
-        return RangeEvaluation(
-            reading = reading,
-            referenceWeightKg = referenceWeightKg,
-            streak = streak,
-            signal = HypertrophyRangeRule.sessionSignal(
-                reading = reading,
-                streak = streak,
-                hasExternalLoad = hasExternalLoad,
-                admitsAddedWeight = admitsAddedWeight,
-            ),
+    /**
+     * Titular de la alerta de estancamiento (CA-53.08): las sesiones Sin avance y el peso de
+     * trabajo del par de esta sesión que más lleva parado, en su unidad de captura (HU-30).
+     */
+    private fun plateauHeadline(candidates: List<StalledCandidate>, threshold: Int): String {
+        val stalled = candidates.maxByOrNull { it.counter }
+        return AlertNarrativeRule.plateauHeadline(
+            sessions = stalled?.counter?.coerceAtLeast(threshold) ?: threshold,
+            workingWeightKg = stalled?.workingWeightKg,
+            captureUnit = stalled?.captureUnit ?: WeightUnit.KG,
         )
     }
 
     /**
      * Carga que se propone para la siguiente sesión del par.
      *
-     * Solo la subida la mueve: peso de referencia + el incremento de siempre (CA-46.03). Con
-     * cualquier otra señal la propuesta **es el peso de referencia**, no una subida anterior
-     * que no se alcanzó: dejarla viva haría que la precarga siguiera ofreciendo un peso mayor
-     * después de un «Bajar peso» o de una sesión dentro del rango, y el peso nunca se sube sin
-     * 4 sesiones en el tope (RN-4). Si El Ejecutante no sube y vuelve a cerrar en el tope, el
-     * conteo sigue por encima de 4 y la subida se vuelve a proponer.
+     * Solo la subida la mueve: peso de trabajo + el incremento de siempre (CA-53.04, estado
+     * intermedio hasta HU-54). Con cualquier otra señal la propuesta **es el peso de
+     * trabajo**, no una subida anterior que no se alcanzó: dejarla viva haría que la precarga
+     * siguiera ofreciendo un peso mayor después de un «Bajar peso» o de un «Peso ajustado».
+     * Si El Ejecutante no sube y vuelve a consolidar, la racha sigue en 4 de 4 y la subida se
+     * vuelve a proponer.
      */
-    private fun prescribeLoad(range: RangeEvaluation, muscleGroup: String?): Double =
-        if (range.signal is RangeSignal.Increase) {
-            range.referenceWeightKg + LoadIncrementResolver.resolve(muscleGroup)
-        } else {
-            range.referenceWeightKg
-        }
+    private fun prescribeLoad(
+        range: SessionRangeReading,
+        signal: RangeSignal,
+        muscleGroup: String?,
+    ): Double = if (signal is RangeSignal.Increase) {
+        range.workingWeightKg + LoadIncrementResolver.resolve(muscleGroup)
+    } else {
+        range.workingWeightKg
+    }
 
     /**
      * Lo que decide, por par, qué señales de peso caben (CA-46.15): si el implemento lleva
@@ -1437,6 +1452,7 @@ class SessionRepositoryImpl @Inject constructor(
                 classification = dto.classification?.let { parseClassification(it) },
                 sets = sets,
                 isExtra = dto.isExtra,
+                consolidationStreak = dto.consolidationStreak,
             )
         }
         // Los retiros repuestos no se anuncian: el ejercicio acabó estando en la sesión, y
@@ -1473,6 +1489,7 @@ class SessionRepositoryImpl @Inject constructor(
                 totalReps = dto.totalReps,
                 avgRir = dto.avgRir,
                 classification = dto.classification?.let { parseClassification(it) },
+                consolidationStreak = dto.consolidationStreak,
             )
         }
 
@@ -1671,22 +1688,18 @@ class SessionRepositoryImpl @Inject constructor(
         val currentMicrocycle = completeMicrocycles.last()
         val previousMicrocycle = completeMicrocycles[completeMicrocycles.size - 2]
 
-        val currentTonnageData = exerciseSetDao.getTonnageDataBySessionIds(
-            currentMicrocycle.map { it.id },
+        // Los pares que cambiaron su peso de trabajo en el microciclo evaluado no entran en la
+        // comparación, ni en este microciclo ni en el anterior (CA-53.11).
+        val weightChangedPairs = sessionExerciseProgressionDao
+            .getWeightChangedPairsBySessionIds(currentMicrocycle.map { it.id })
+            .toSet()
+        val currentTonnage = TonnageRule.microcycleTonnage(
+            exerciseSetDao.getTonnageDataBySessionIds(currentMicrocycle.map { it.id }),
+            weightChangedPairs,
         )
-        val currentTonnage = TonnageRule.calculateForMuscleGroup(
-            currentTonnageData.map {
-                SetForTonnage(it.realLoadKg, it.reps, it.muscleGroup)
-            },
-        )
-
-        val previousTonnageData = exerciseSetDao.getTonnageDataBySessionIds(
-            previousMicrocycle.map { it.id },
-        )
-        val previousTonnage = TonnageRule.calculateForMuscleGroup(
-            previousTonnageData.map {
-                SetForTonnage(it.realLoadKg, it.reps, it.muscleGroup)
-            },
+        val previousTonnage = TonnageRule.microcycleTonnage(
+            exerciseSetDao.getTonnageDataBySessionIds(previousMicrocycle.map { it.id }),
+            weightChangedPairs,
         )
 
         val allMuscleGroups = (currentTonnage.keys + previousTonnage.keys).toSet()

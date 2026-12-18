@@ -337,9 +337,11 @@ Formato: `` `given <condición>, when <acción>, then <resultado esperado>` ``
 
 | Señal | Color claro | Color oscuro |
 |-------|-------------|--------------|
-| Progresión positiva | `#2E7D32` | `#81C784` |
-| Mantenimiento | `#8D6E00` | `#FFD54F` |
-| Regresión | `#C62828` | `#EF9A9A` |
+| Progresión positiva — Progresión, Consolidación (HU-53) | `#2E7D32` | `#81C784` |
+| Mantenimiento — Sin avance (HU-53) | `#8D6E00` | `#FFD54F` |
+| Regresión — solo isométricos y al fallo técnico | `#C62828` | `#EF9A9A` |
+
+Peso ajustado y Primera sesión son neutras: usan `onSurfaceVariant`, nunca el color de regresión (ajustar el peso no castiga, HU-53). El texto y el ícono de cada clasificación salen de un único formateador (`ui/components/ClassificationLabel.kt`).
 
 ### 6.2. Tipografía (ADR-13)
 

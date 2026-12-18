@@ -423,6 +423,9 @@ interface ExerciseSetDao {
      * saved last on a tie, as in `WeightRecordDao.getLatestWeight` (CA-49.06) —, the
      * exercise's percentage, whether it is isometric and the implement.
      * `SetTonnageData.realLoadKg` decides; the external load in `weight_kg` is untouched.
+     *
+     * The pair of each row (exercise, implement) lets the tonnage-drop alert leave out the
+     * pairs whose weight changed in the evaluated microcycle (HU-53, CA-53.11).
      */
     @Query(
         """
@@ -430,6 +433,8 @@ interface ExerciseSetDao {
             es.weight_kg AS weightKg,
             es.reps,
             mz.muscle_group AS muscleGroup,
+            se.exercise_id AS exerciseId,
+            es.equipment_type_id AS equipmentTypeId,
             (SELECT wr.weight_kg FROM weight_record wr
              WHERE wr.date <= s.date
              ORDER BY wr.date DESC, wr.id DESC LIMIT 1) AS bodyWeightKg,

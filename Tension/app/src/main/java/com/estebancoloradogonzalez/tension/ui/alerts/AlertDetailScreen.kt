@@ -185,10 +185,10 @@ private fun AlertDetailContent(
             )
         }
 
-        // Every alert carries an action, so this block is unconditional.
+        // Every alert carries at least one action, so this block is unconditional.
         item {
             SuggestedActionCard(
-                action = detail.suggestedAction,
+                actions = detail.suggestedActions,
                 onNavigateToExerciseHistory = onNavigateToExerciseHistory,
                 onNavigateToTrainingPlan = onNavigateToTrainingPlan,
             )

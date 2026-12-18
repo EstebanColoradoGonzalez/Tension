@@ -9,39 +9,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
-import com.estebancoloradogonzalez.tension.ui.theme.LocalTensionSemanticColors
 
+/**
+ * Icon of a classification. A signal is never carried by color alone (RNF05): every
+ * classification has its own glyph, and the color comes from [classificationColor].
+ */
 @Composable
 fun ProgressionIndicator(classification: ProgressionClassification?) {
-    val semanticColors = LocalTensionSemanticColors.current
-
     Box(
         modifier = Modifier.size(24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        when (classification) {
-            ProgressionClassification.POSITIVE_PROGRESSION -> {
-                Text(
-                    text = "↑",
-                    fontSize = 24.sp,
-                    color = semanticColors.progressionPositive,
-                )
-            }
-            ProgressionClassification.MAINTENANCE -> {
-                Text(
-                    text = "=",
-                    fontSize = 24.sp,
-                    color = semanticColors.maintenance,
-                )
-            }
-            ProgressionClassification.REGRESSION -> {
-                Text(
-                    text = "↓",
-                    fontSize = 24.sp,
-                    color = semanticColors.regression,
-                )
-            }
-            null -> { /* No icon for first session */ }
-        }
+        val glyph = glyphOf(classification) ?: return@Box
+        Text(
+            text = glyph,
+            fontSize = 20.sp,
+            color = classificationColor(classification),
+        )
     }
+}
+
+private fun glyphOf(classification: ProgressionClassification?): String? = when (classification) {
+    ProgressionClassification.PROGRESSION -> "▲"
+    ProgressionClassification.CONSOLIDATION -> "◆"
+    ProgressionClassification.WEIGHT_ADJUSTED -> "↓"
+    ProgressionClassification.NO_PROGRESS -> "●"
+    ProgressionClassification.FIRST_SESSION -> "○"
+    ProgressionClassification.POSITIVE_PROGRESSION -> "↑"
+    ProgressionClassification.MAINTENANCE -> "="
+    ProgressionClassification.REGRESSION -> "↓"
+    null -> null
 }

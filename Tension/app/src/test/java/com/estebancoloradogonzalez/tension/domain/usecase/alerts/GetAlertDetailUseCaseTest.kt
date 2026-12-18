@@ -28,10 +28,12 @@ class GetAlertDetailUseCaseTest {
             createdAt = "2026-02-15",
             triggerData = AlertTriggerData.PlateauTrigger(emptyList()),
             causalAnalysis = "Análisis causal",
-            suggestedAction = SuggestedAction(
-                kind = SuggestedActionKind.EXTEND_REPS_BEFORE_LOAD,
-                text = "Añade una repetición por serie antes de subir peso",
-                target = SuggestedActionTarget.ExerciseHistory(5L),
+            suggestedActions = listOf(
+                SuggestedAction(
+                    kind = SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT,
+                    text = "Revisar descanso, técnica y esfuerzo (RIR) en las series.",
+                    target = SuggestedActionTarget.ExerciseHistory(5L),
+                ),
             ),
             exerciseId = 5L,
         )
@@ -41,7 +43,7 @@ class GetAlertDetailUseCaseTest {
 
         assertEquals(1L, result.alertId)
         assertEquals("PLATEAU", result.type)
-        assertEquals(SuggestedActionTarget.ExerciseHistory(5L), result.suggestedAction.target)
+        assertEquals(SuggestedActionTarget.ExerciseHistory(5L), result.suggestedActions.single().target)
     }
 
     // ----- CA-40.05: la alerta identifica qué pares están estancados -----
@@ -90,10 +92,12 @@ class GetAlertDetailUseCaseTest {
         createdAt = "2026-09-07",
         triggerData = AlertTriggerData.PlateauTrigger(emptyList(), stalledPairs),
         causalAnalysis = "Análisis causal",
-        suggestedAction = SuggestedAction(
-            kind = SuggestedActionKind.EXTEND_REPS_BEFORE_LOAD,
-            text = "Añade una repetición por serie antes de subir peso",
-            target = SuggestedActionTarget.ExerciseHistory(10L),
+        suggestedActions = listOf(
+            SuggestedAction(
+                kind = SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT,
+                text = "Revisar descanso, técnica y esfuerzo (RIR) en las series.",
+                target = SuggestedActionTarget.ExerciseHistory(10L),
+            ),
         ),
         exerciseId = 10L,
     )

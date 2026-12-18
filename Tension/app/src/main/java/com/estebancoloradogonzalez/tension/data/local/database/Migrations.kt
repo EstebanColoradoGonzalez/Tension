@@ -1254,6 +1254,10 @@ object Migrations {
      * HU-51 takes it to 28, also without migration: it drops the `deload` and
      * `deload_frozen_version` tables and `session.deload_id` with its index (CA-51.10). The
      * migrations up to 19 above still create and alter those tables because schema 19 had them.
+     *
+     * HU-53 takes it to 29, also without migration: `session_exercise_progression.weight_raised`
+     * (`NOT NULL`, default 0) records whether a close raised the pair's working weight, so the
+     * tonnage-drop alert can leave that pair out of the comparison (CA-53.11).
      */
     const val LAST_MIGRATED_VERSION = 19
 

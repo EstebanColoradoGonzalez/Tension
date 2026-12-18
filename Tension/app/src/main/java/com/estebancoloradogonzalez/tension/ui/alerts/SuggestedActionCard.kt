@@ -17,19 +17,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.SuggestedAction
+import com.estebancoloradogonzalez.tension.domain.model.SuggestedActionKind
 import com.estebancoloradogonzalez.tension.domain.model.SuggestedActionTarget
 
 private val MIN_TOUCH_TARGET = 48.dp
 
 /**
  * The block that turns an alert into a decision: what the executant can do about it and,
- * when the app can take them there, a shortcut that does it. Without a destination the
- * block is text only — resting more or reviewing technique is not something to navigate
- * to.
+ * when the app can take them there, a shortcut that does it. Without a destination an action
+ * is text only — resting more or reviewing technique is not something to navigate to.
+ *
+ * With more than one action — the plateau alert, HU-53 (CA-53.08) — they are numbered in the
+ * order the rule proposed them, each with its own shortcut.
  */
 @Composable
 fun SuggestedActionCard(
-    action: SuggestedAction,
+    actions: List<SuggestedAction>,
     onNavigateToExerciseHistory: (Long) -> Unit,
     onNavigateToTrainingPlan: () -> Unit,
     modifier: Modifier = Modifier,
@@ -52,21 +55,28 @@ fun SuggestedActionCard(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Text(
-                text = action.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            when (val target = action.target) {
-                null -> Unit
-                is SuggestedActionTarget.ExerciseHistory -> ShortcutButton(
-                    labelRes = R.string.alert_action_go_to_exercise,
-                    onClick = { onNavigateToExerciseHistory(target.exerciseId) },
+            val numbered = actions.size > 1
+            actions.forEachIndexed { index, action ->
+                Text(
+                    text = if (numbered) "${index + 1}. ${action.text}" else action.text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-                SuggestedActionTarget.TrainingPlan -> ShortcutButton(
-                    labelRes = R.string.alert_action_go_to_plan,
-                    onClick = onNavigateToTrainingPlan,
-                )
+                when (val target = action.target) {
+                    null -> Unit
+                    is SuggestedActionTarget.ExerciseHistory -> ShortcutButton(
+                        labelRes = R.string.alert_action_go_to_exercise,
+                        onClick = { onNavigateToExerciseHistory(target.exerciseId) },
+                    )
+                    SuggestedActionTarget.TrainingPlan -> ShortcutButton(
+                        labelRes = if (action.kind == SuggestedActionKind.TRY_SLOT_ALTERNATIVE) {
+                            R.string.alert_action_switch_alternative
+                        } else {
+                            R.string.alert_action_go_to_plan
+                        },
+                        onClick = onNavigateToTrainingPlan,
+                    )
+                }
             }
         }
     }

@@ -23,11 +23,13 @@ data class ExerciseSummaryItem(
      * before this story (CA-40.08).
      */
     val pairs: List<ExercisePairSummary> = emptyList(),
+    /** The «n de 4» when [classification] is a «Consolidación» (HU-53); null otherwise. */
+    val consolidationStreak: Int? = null,
 )
 
 /**
  * What one implement did in the session: its own classification, its own signal and the
- * load its own double-threshold evaluation prescribed.
+ * load its own range evaluation prescribed.
  */
 data class ExercisePairSummary(
     val equipmentTypeId: Long,
@@ -36,4 +38,6 @@ data class ExercisePairSummary(
     val signal: ActionSignal,
     val weightKg: Double,
     val completedSets: Int,
+    /** The «n de 4» when [classification] is a «Consolidación» (HU-53); null otherwise. */
+    val consolidationStreak: Int? = null,
 )

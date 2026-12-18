@@ -9,6 +9,24 @@ import com.estebancoloradogonzalez.tension.domain.model.ClassificationCountByGro
 import com.estebancoloradogonzalez.tension.domain.model.ExercisePairSessionRange
 import kotlinx.coroutines.flow.Flow
 
+/** The classification codes the counting queries share (HU-53). */
+private object ClassificationCodes {
+    /**
+     * Classifications that count as a **session with advance** (CA-53.10, CA-53.12):
+     * «Progresión» — a weight raise included —, «Consolidación» and, for isometric and
+     * technical-failure exercises, the progression of always. Mirrors
+     * `ProgressionClassification.isAdvance`: SQL cannot call the domain, so both say the same.
+     */
+    const val ADVANCE = "'PROGRESSION', 'CONSOLIDATION', 'POSITIVE_PROGRESSION'"
+
+    /**
+     * **Neutral** classifications (RN-9): the first session of a pair and a «Peso ajustado»
+     * count neither for nor against — not in the numerator, not in the denominator, not toward
+     * the minimum of the window. Mirrors `ProgressionClassification.isNeutral`.
+     */
+    const val NEUTRAL = "'FIRST_SESSION', 'WEIGHT_ADJUSTED'"
+}
+
 data class SessionExerciseWithDetails(
     val sessionExerciseId: Long,
     val exerciseId: Long?,
@@ -67,6 +85,14 @@ data class SessionExerciseForProgression(
     val isIsometric: Int,
     val progressionDifficulty: String,
     val muscleGroup: String?,
+    /** Whether the exercise is done to technical failure: outside the 8–12 range (CA-53.17). */
+    val isToTechnicalFailure: Int = 0,
+    /**
+     * Sets planned for the exercise in this session — the same resolution as
+     * [SetExerciseInfo.totalSets]. A session consolidates only if it completed them
+     * (CA-53.15).
+     */
+    val plannedSets: Int = 0,
 )
 
 data class ExerciseSummaryDto(
@@ -97,6 +123,8 @@ data class SessionDetailExerciseDto(
     val setCount: Int,
     /** Añadido a aquella sesión, no traído por el plan (HU-43). */
     val isExtra: Boolean,
+    /** The «n de 4» of a «Consolidación»: the highest streak among its pairs (HU-53). */
+    val consolidationStreak: Int? = null,
 )
 
 data class ExerciseHistoryEntryDto(
@@ -107,7 +135,10 @@ data class ExerciseHistoryEntryDto(
     val avgWeightKg: Double,
     val totalReps: Int,
     val avgRir: Double,
+    /** Classification of **this pair** at that close (HU-53), not the consolidated one. */
     val classification: String?,
+    /** The «n de 4» of a «Consolidación» of this pair. */
+    val consolidationStreak: Int? = null,
 )
 
 @Dao
@@ -303,10 +334,17 @@ interface SessionExerciseDao {
              INNER JOIN muscle_zone mz ON emz.muscle_zone_id = mz.id
              WHERE emz.exercise_id = se.exercise_id
              ORDER BY emz.is_primary DESC, mz.sort_order ASC
-             LIMIT 1) AS muscleGroup
+             LIMIT 1) AS muscleGroup,
+            e.is_to_technical_failure AS isToTechnicalFailure,
+            COALESCE(se.prescribed_sets, pa.sets, 4) AS plannedSets
         FROM session_exercise se
         INNER JOIN exercise e ON se.exercise_id = e.id
+        INNER JOIN session s ON se.session_id = s.id
+        LEFT JOIN plan_assignment pa ON pa.routine_version_id = s.routine_version_id
+            AND se.is_extra = 0
+            AND pa.exercise_id = se.exercise_id
         WHERE se.session_id = :sessionId AND se.exercise_id IS NOT NULL
+        GROUP BY se.id
         """,
     )
     suspend fun getSessionExercisesForProgression(sessionId: Long): List<SessionExerciseForProgression>
@@ -445,7 +483,10 @@ interface SessionExerciseDao {
             e.name AS exerciseName,
             e.is_bodyweight AS isBodyweight,
             e.progression_difficulty AS progressionDifficulty,
-            SUM(CASE WHEN se.progression_classification = 'POSITIVE_PROGRESSION' THEN 1 ELSE 0 END) AS positiveCount,
+            SUM(
+                CASE WHEN se.progression_classification IN (${ClassificationCodes.ADVANCE})
+                THEN 1 ELSE 0 END
+            ) AS positiveCount,
             COUNT(se.progression_classification) AS totalCount
         FROM session_exercise se
         INNER JOIN session s ON se.session_id = s.id
@@ -453,6 +494,7 @@ interface SessionExerciseDao {
         WHERE s.status IN ('COMPLETED', 'INCOMPLETE')
           AND s.date >= :startDate
           AND se.progression_classification IS NOT NULL
+          AND se.progression_classification NOT IN (${ClassificationCodes.NEUTRAL})
         GROUP BY se.exercise_id
         """,
     )
@@ -465,12 +507,16 @@ interface SessionExerciseDao {
             e.name AS exerciseName,
             e.is_bodyweight AS isBodyweight,
             e.progression_difficulty AS progressionDifficulty,
-            SUM(CASE WHEN se.progression_classification = 'POSITIVE_PROGRESSION' THEN 1 ELSE 0 END) AS positiveCount,
+            SUM(
+                CASE WHEN se.progression_classification IN (${ClassificationCodes.ADVANCE})
+                THEN 1 ELSE 0 END
+            ) AS positiveCount,
             COUNT(se.progression_classification) AS totalCount
         FROM session_exercise se
         INNER JOIN exercise e ON se.exercise_id = e.id
         WHERE se.session_id IN (:sessionIds)
           AND se.progression_classification IS NOT NULL
+          AND se.progression_classification NOT IN (${ClassificationCodes.NEUTRAL})
         GROUP BY se.exercise_id
         """,
     )
@@ -519,7 +565,10 @@ interface SessionExerciseDao {
         """
         SELECT
             mz.muscle_group AS muscleGroup,
-            SUM(CASE WHEN se.progression_classification = 'POSITIVE_PROGRESSION' THEN 1 ELSE 0 END) AS positiveCount,
+            SUM(
+                CASE WHEN se.progression_classification IN (${ClassificationCodes.ADVANCE})
+                THEN 1 ELSE 0 END
+            ) AS positiveCount,
             COUNT(se.progression_classification) AS totalCount
         FROM session_exercise se
         INNER JOIN session s ON se.session_id = s.id
@@ -527,6 +576,7 @@ interface SessionExerciseDao {
         INNER JOIN muscle_zone mz ON emz.muscle_zone_id = mz.id
         WHERE se.session_id IN (:sessionIds)
           AND se.progression_classification IS NOT NULL
+          AND se.progression_classification NOT IN (${ClassificationCodes.NEUTRAL})
         GROUP BY mz.muscle_group
         """,
     )
@@ -542,7 +592,10 @@ interface SessionExerciseDao {
             e.name AS exerciseName,
             se.progression_classification AS classification,
             (SELECT COUNT(*) FROM exercise_set es WHERE es.session_exercise_id = se.id) AS setCount,
-            se.is_extra AS isExtra
+            se.is_extra AS isExtra,
+            (SELECT MAX(sep.top_range_streak) FROM session_exercise_progression sep
+             WHERE sep.session_exercise_id = se.id
+               AND sep.progression_classification = 'CONSOLIDATION') AS consolidationStreak
         FROM session_exercise se
         INNER JOIN exercise e ON se.exercise_id = e.id
         INNER JOIN session s ON se.session_id = s.id
@@ -567,6 +620,10 @@ interface SessionExerciseDao {
      * la polea antes de que el dato salga de la base, y CA-39.08 exige que una serie de
      * polea nunca se compare con una de mancuerna. Una sesión en la que se usaron dos
      * implementos produce dos entradas con la misma fecha.
+     *
+     * Each entry is one pair, so its classification is **the pair's** at that close
+     * (`session_exercise_progression`), with its «n de 4» (HU-53, CA-53.13): the consolidated
+     * one of the exercise would put the label of one implement on the row of another.
      */
     @Query(
         """
@@ -577,7 +634,13 @@ interface SessionExerciseDao {
             COALESCE(AVG(es.weight_kg), 0.0) AS avgWeightKg,
             COALESCE(SUM(es.reps), 0) AS totalReps,
             COALESCE(AVG(es.rir), 0.0) AS avgRir,
-            se.progression_classification AS classification,
+            (SELECT sep.progression_classification FROM session_exercise_progression sep
+             WHERE sep.session_exercise_id = se.id
+               AND sep.equipment_type_id = es.equipment_type_id) AS classification,
+            (SELECT sep.top_range_streak FROM session_exercise_progression sep
+             WHERE sep.session_exercise_id = se.id
+               AND sep.equipment_type_id = es.equipment_type_id
+               AND sep.progression_classification = 'CONSOLIDATION') AS consolidationStreak,
             et.name AS equipmentTypeName
         FROM session_exercise se
         INNER JOIN session s ON se.session_id = s.id

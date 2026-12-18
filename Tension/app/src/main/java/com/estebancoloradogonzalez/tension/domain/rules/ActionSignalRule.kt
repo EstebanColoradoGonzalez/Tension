@@ -31,7 +31,9 @@ object ActionSignalRule {
         if (rangeSignal != null && !isIsometric) {
             return fromRange(rangeSignal, prescribedLoadKg ?: avgWeightKg)
         }
-        if (classification == null) return ActionSignal.FirstSession
+        if (classification == null || classification == ProgressionClassification.FIRST_SESSION) {
+            return ActionSignal.FirstSession
+        }
 
         if (isIsometric) {
             if (isMastered) return ActionSignal.IsometricMastered
@@ -49,12 +51,16 @@ object ActionSignalRule {
             return ActionSignal.IncreaseLoad(prescribedLoadKg)
         }
 
+        // The reading of HU-10 only survives outside the range — technical failure, CA-53.17.
+        // An exercise of the range always arrives with its range signal; without one it has no
+        // signal of its own beyond keeping the weight (CA-53.13).
         return when (classification) {
             ProgressionClassification.REGRESSION -> ActionSignal.MaintainLoad("Mantener carga")
             ProgressionClassification.POSITIVE_PROGRESSION -> ActionSignal.ProgressInReps
             ProgressionClassification.MAINTENANCE -> {
                 ActionSignal.MaintainLoad("Mantener carga — progresar en reps")
             }
+            else -> ActionSignal.WithinRange
         }
     }
 
@@ -62,7 +68,7 @@ object ActionSignalRule {
         is RangeSignal.Decrease -> ActionSignal.DecreaseLoad
         is RangeSignal.Increase -> ActionSignal.IncreaseLoad(targetKg, signal.streak)
         is RangeSignal.AddExtraWeight -> ActionSignal.AddExtraWeight(signal.streak)
-        is RangeSignal.Progressing -> ActionSignal.TopOfRange(signal.streak)
+        is RangeSignal.Consolidating -> ActionSignal.Consolidating(signal.streak)
         is RangeSignal.InRange -> ActionSignal.WithinRange
     }
 }

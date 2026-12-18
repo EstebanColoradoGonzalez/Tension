@@ -49,10 +49,12 @@ class AlertDetailViewModelTest {
             createdAt = "2026-02-15",
             triggerData = AlertTriggerData.PlateauTrigger(emptyList()),
             causalAnalysis = "Análisis",
-            suggestedAction = SuggestedAction(
-                kind = SuggestedActionKind.EXTEND_REPS_BEFORE_LOAD,
-                text = "Añade una repetición por serie antes de subir peso",
-                target = SuggestedActionTarget.ExerciseHistory(10L),
+            suggestedActions = listOf(
+                SuggestedAction(
+                    kind = SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT,
+                    text = "Revisar descanso, técnica y esfuerzo (RIR) en las series.",
+                    target = SuggestedActionTarget.ExerciseHistory(10L),
+                ),
             ),
             exerciseId = 10L,
         )

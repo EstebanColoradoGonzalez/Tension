@@ -221,13 +221,14 @@ class RegisterSetViewModel @Inject constructor(
     }
 
     /**
-     * Texto del aviso en directo (CA-46.05). Uno solo para la vuelta a la sesión y para el
+     * Texto del aviso en directo (CA-46.05, CA-53.14). Uno solo para la vuelta a la sesión y para el
      * formulario de la serie siguiente, de modo que no puedan decir cosas distintas.
      */
     private fun noticeText(notice: SetRangeNotice): String = when (notice) {
         is SetRangeNotice.LowerNextSet -> context.getString(R.string.set_notice_lower_next)
-        is SetRangeNotice.TopOfRange ->
-            context.getString(R.string.set_notice_top_of_range, notice.sessionNumber)
+        is SetRangeNotice.TwelveReps -> notice.sessionNumber?.let {
+            context.getString(R.string.set_notice_twelve_reps_counting, it)
+        } ?: context.getString(R.string.set_notice_twelve_reps)
         is SetRangeNotice.IncreaseDue -> context.getString(R.string.set_notice_increase_due)
         is SetRangeNotice.AddWeightDue -> context.getString(R.string.set_notice_add_weight_due)
     }

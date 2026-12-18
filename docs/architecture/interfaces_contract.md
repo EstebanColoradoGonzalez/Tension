@@ -431,7 +431,7 @@
   "is_to_technical_failure": "BOOLEAN",
   "media_resource": "TEXT | null // Ruta asset o archivo. null = mostrar placeholder",
   "progression_difficulty": "TEXT ['LOW','MEDIUM','HIGH'] // Dificultad de progresión. Nunca null.",
-  "effective_plateau_threshold": "INTEGER // Derivado, no persistido: techo(umbral base del perfil x multiplicador de la dificultad). Se muestra como 'Se considerará estancado tras N sesiones sin progresar'.",
+  "effective_plateau_threshold": "INTEGER // Derivado, no persistido: techo(umbral base del perfil x multiplicador de la dificultad). Se muestra como 'Se considerará estancado tras N sesiones sin sumar repeticiones' (HU-53).",
   "body_weight_percent": "INTEGER // 0-100 (HU-49). Porcentaje del peso corporal que el ejercicio mueve. Nunca null."
 }
 ```
@@ -812,7 +812,7 @@
 - **Estado de Éxito:** `session_exercise creado con is_extra = 1. E1 lo muestra al final de la lista, con su marca de añadido, sin número de puesto y sin ícono de intercambio. El presupuesto de retiro sube en uno.`
 - **Estados de Error:** `ERR_EXERCISE_ALREADY_IN_SESSION`, `ERR_SESSION_NOT_IN_PROGRESS`.
 
-> **HU-46.** El listado y la búsqueda muestran **solo** los ejercicios de la **categoría del día**, que es la de la rutina de la sesión, también cuando esa rutina llegó por una reasignación temporal (CA-46.09, CA-46.10). La hoja dice «Solo ejercicios de {categoría}», y su estado vacío, «Ningún ejercicio de {categoría} coincide.». Se conservan las reglas de HU-43. `addExerciseToSession` rechaza otra categoría dentro de su transacción. La cabecera de `E1` lleva la etiqueta de la categoría y cada ejercicio, junto al peso propuesto, la indicación del último cierre: «▼ bajar peso», «▲ subida», «▲ añadir peso extra» o «· N de 4 en el tope» (CA-46.02, CA-46.04).
+> **HU-46.** El listado y la búsqueda muestran **solo** los ejercicios de la **categoría del día**, que es la de la rutina de la sesión, también cuando esa rutina llegó por una reasignación temporal (CA-46.09, CA-46.10). La hoja dice «Solo ejercicios de {categoría}», y su estado vacío, «Ningún ejercicio de {categoría} coincide.». Se conservan las reglas de HU-43. `addExerciseToSession` rechaza otra categoría dentro de su transacción. La cabecera de `E1` lleva la etiqueta de la categoría y cada ejercicio, junto al peso propuesto, la indicación del último cierre: «▼ bajar peso», «▲ subida», «▲ añadir peso extra» o «· consolidando N de 4» (CA-46.02, CA-53.03).
 
 ---
 
@@ -914,13 +914,15 @@
 
 > Al cambiar de implemento, el campo de peso se ajusta a lo que ese implemento significa: pasando a uno sin carga externa se fija en 0, y pasando a `Peso Añadido` se **limpia** en vez de heredar, porque lo anterior era el peso de otra cosa y no un lastre.
 
-> **HU-46 — aviso en directo (CA-46.05).** `registerSet` devuelve un `SetRangeNotice` calculado sobre la serie **persistida** y el conteo del par anterior a la sesión:
-> - menos de 8 → «Baja el peso en la próxima serie», también en la primera serie;
-> - 12 o más → «Tope del rango — cuenta para la subida (sesión N de 4)», solo informativo;
-> - 12 o más con la subida ya alcanzada y el mismo peso → «Ya toca subir el peso» (o «Ya toca añadir peso extra» en un par sin carga externa);
+> **HU-46/HU-53 — aviso en directo (CA-46.05, CA-53.14).** `registerSet` devuelve un `SetRangeNotice` calculado sobre la serie **persistida**, la racha del par anterior a la sesión y el **peso de trabajo** de la sesión anterior del par (el de su última serie):
+> - menos de 8 → «Baja el peso en la próxima serie», también en la primera serie (vigente hasta HU-54);
+> - 12 o más con el mismo peso de trabajo anterior → «12 repeticiones: si todas las series llegan a 12, esta sesión cuenta para subir el peso (n de 4)», con n = racha + 1; nunca afirma que la serie ya cuenta;
+> - 12 o más con un peso mayor → el mismo texto con «(1 de 4)»: la sesión puede abrir una racha nueva;
+> - 12 o más con un peso menor, o en la primera sesión del par → solo «12 repeticiones», sin conteo;
+> - 12 o más con 4 de 4 ya alcanzado y el mismo peso dominado → «Ya toca subir el peso» (o «Ya toca añadir peso extra» en un par sin carga externa), vigente hasta HU-54;
 > - entre 8 y 11 → nada.
 >
-> No hay aviso en isométricos ni en pares sin carga externa que no admitan «Peso Añadido». Un par sin carga externa nunca recibe el de bajar (CA-46.15, CA-46.16). El aviso **no bloquea ni modifica** la serie. La pantalla vuelve a `E1` al guardar, así que el aviso viaja como resultado de navegación y se muestra en el `Snackbar` de la sesión activa. El formulario de la serie siguiente lo repite en una tarjeta sobre el formulario.
+> No hay aviso en isométricos, en ejercicios al fallo técnico (fuera del rango, CA-53.17) ni en pares sin carga externa que no admitan «Peso Añadido». Un par sin carga externa nunca recibe el de bajar (CA-46.15, CA-46.16). El aviso **no bloquea ni modifica** la serie. La pantalla vuelve a `E1` al guardar, así que el aviso viaja como resultado de navegación y se muestra en el `Snackbar` de la sesión activa. El formulario de la serie siguiente lo repite en una tarjeta sobre el formulario.
 
 ---
 
@@ -977,9 +979,9 @@
 - **Precondición — al menos una serie:** cerrar da por terminado lo entrenado, y sin ninguna fila en `exercise_set` no hay nada que terminar. La sesión permanece `IN_PROGRESS` y es reanudable; para resolver el día sin entrenar, la vía es `B1-T5`.
 - **Descripción:** El sistema ejecuta el protocolo de cierre de sesión: (1) finaliza todos los `session_exercise` no finalizados, (2) calcula tonelaje, (3) ejecuta el motor de reglas **por cada par `(ejercicio, equipamiento)` entrenado** (comparación histórica del par, clasificación del par, actualización de su `exercise_progression`, carga del par según la progresión por rango 8–12, HU-46), (4) consolida la lectura del ejercicio y evalúa mesetas y alertas, (5) actualiza `rotation_state`, (6) determina el status de sesión, (7) navega a E5.
 
-  **La unidad de comparación es el par.** Una sesión con mancuerna y polea del mismo ejercicio produce **dos** evaluaciones independientes, cada una contra el histórico de su implemento. Estrenar uno no tiene contra qué compararse: su clasificación es `NULL` (Sin Historial) y **nunca `REGRESSION`**, su contador arranca en 0 y el estado del otro par no se altera.
+  **La unidad de comparación es el par.** Una sesión con mancuerna y polea del mismo ejercicio produce **dos** evaluaciones independientes, cada una contra el histórico de su implemento. Estrenar uno no tiene contra qué compararse: su clasificación es `FIRST_SESSION` («Primera sesión», HU-53; `NULL` en isométricos y al fallo) y **nunca una regresión**, su contador arranca en 0 y el estado del otro par no se altera.
 
-  **La consolidación por ejercicio se deriva, no se persiste como estado.** La clasificación de cada par se guarda en `session_exercise_progression`; `session_exercise.progression_classification` guarda la **consolidada**, con el orden `POSITIVE_PROGRESSION > MAINTENANCE > REGRESSION > NULL`. Eso hace verdadera la disyunción de CA-40.04 —el ejercicio progresa si alguno de sus pares progresó— y es lo que consumen sin cambio alguno la tasa de progresión (`G1-T1`), la tendencia por grupo muscular (`G3-T1`) y la alerta `LOW_PROGRESSION_RATE`.
+  **La consolidación por ejercicio se deriva, no se persiste como estado.** La clasificación de cada par se guarda en `session_exercise_progression`; `session_exercise.progression_classification` guarda la **consolidada**, con el orden `CONSOLIDATION > PROGRESSION > POSITIVE_PROGRESSION > NO_PROGRESS > MAINTENANCE > REGRESSION > WEIGHT_ADJUSTED > FIRST_SESSION > NULL` (HU-53). Eso hace verdadera la disyunción de CA-40.04 —el ejercicio avanza si alguno de sus pares avanzó— y es lo que consumen la tasa de progresión (`G1-T1`), la tendencia por grupo muscular (`G3-T1`) y la alerta `LOW_PROGRESSION_RATE`, todas con la misma definición de **sesión con avance**: cuentan `PROGRESSION`, `CONSOLIDATION` y `POSITIVE_PROGRESSION`; `FIRST_SESSION` y `WEIGHT_ADJUSTED` son neutras y no entran ni en el numerador, ni en el denominador, ni en el mínimo de 3 sesiones (CA-53.10, CA-53.12).
 
   **La meseta se declara por conjunción:** el ejercicio entra en meseta —y se emite `PLATEAU`— solo cuando **todos** sus pares han alcanzado el umbral efectivo. Un implemento todavía en progresión desmiente la meseta.
 
@@ -1018,7 +1020,14 @@
 }
 ```
 
-> **HU-46.** El motor de reglas por par sustituye la carga del Doble Umbral por la **progresión por rango 8–12** (`HypertrophyRangeRule`). Cada par se lee por la **mayoría estricta** de sus series registradas: tope (12 o más), dentro, o por debajo (menos de 8). Las series del plan y el RIR no intervienen (CA-46.01, CA-46.06). El cierre persiste en `exercise_progression` el conteo de sesiones consecutivas en el tope con el **mismo peso de referencia** —el mayor de las series, no el promedio— y la última lectura. La lectura y el conteo de ese cierre van a `session_exercise_progression`. La carga propuesta es peso de referencia + incremento con 4 o más sesiones en el tope, y el peso de referencia en cualquier otro caso. Los isométricos no se evalúan por rango, y el conteo queda congelado.
+> **HU-53 — lectura única de la sesión.** El motor de reglas por par lee cada sesión de los ejercicios del rango 8–12 con `HypertrophyRangeRule.readSession`, contra la sesión anterior **del mismo par**, y aplica la primera clasificación que se cumple:
+> 1. **Primera sesión** — el par no tiene sesión anterior.
+> 2. **Peso ajustado** — el **peso de trabajo** (el de la última serie registrada) bajó; es la nueva base.
+> 3. **Consolidación n de 4** — 12 o más en **todas** las series planificadas del puesto, registradas con el peso de trabajo. La racha sigue con el mismo peso, empieza en 1 tras una subida y se topa en 4. Un puesto de 2 o de 3 series suma a la misma racha.
+> 4. **Progresión** — el peso subió, o con el mismo peso alguna posición común (registrada con el peso de trabajo en ambas sesiones) ganó repeticiones.
+> 5. **Sin avance** — ninguna de las anteriores.
+>
+> La caída de repeticiones dentro de la sesión, el peso medio, las repeticiones totales y el RIR no intervienen. El cierre persiste en `exercise_progression` la racha, su peso de trabajo y la lectura por mayoría bajo 8 (para «Bajar peso»); en `session_exercise_progression`, la clasificación, la racha y `weight_raised`. El contador de estancamiento suma solo con «Sin avance» y se reinicia con cualquier otra clasificación. La carga propuesta es peso de trabajo + incremento con 4 de 4, y el peso de trabajo en cualquier otro caso (estado intermedio hasta HU-54). Los isométricos y los ejercicios al fallo técnico no se evalúan por rango: conservan su clasificación por totales, sin RIR, y su racha queda congelada.
 
 ---
 
@@ -1054,7 +1063,8 @@
     {
       "exercise_id": "INTEGER",
       "name": "TEXT",
-      "progression_classification": "TEXT | null // Lectura CONSOLIDADA del ejercicio (CA-40.04)",
+      "progression_classification": "TEXT | null // Lectura CONSOLIDADA del ejercicio (CA-40.04). Rango 8–12: FIRST_SESSION | WEIGHT_ADJUSTED | CONSOLIDATION | PROGRESSION | NO_PROGRESS (HU-53)",
+      "consolidation_streak": "INTEGER | null // El «n de 4» de una CONSOLIDATION (HU-53)",
       "prescribed_load_next": "REAL | null // El objetivo más alto entre los pares",
       "action_signal": "TEXT",
       "is_mastered": "BOOLEAN // true para isométricos dominados",
@@ -1062,7 +1072,8 @@
         {
           "equipment_type_id": "INTEGER",
           "equipment_type_name": "TEXT",
-          "progression_classification": "TEXT | null // null = Sin Historial de ese implemento, jamás una regresión",
+          "progression_classification": "TEXT | null // FIRST_SESSION al estrenar el implemento (null en isométricos y al fallo), jamás una regresión",
+          "consolidation_streak": "INTEGER | null // El «n de 4» de una CONSOLIDATION del par (HU-53)",
           "prescribed_load_next": "REAL | null // La carga que el motor prescribió A ESE PAR (progresión por rango desde HU-46)",
           "action_signal": "TEXT",
           "avg_weight_kg": "REAL",
@@ -1074,11 +1085,11 @@
 }
 ```
 
-> **HU-46.** El renglón de cada par muestra la señal de rango, que **manda** sobre la comparación con la sesión anterior, también en la primera sesión:
-> - «▼ Bajar peso», con «Tú eliges cuánto según el implemento», sin cantidad prescrita (CA-46.02);
-> - «▲ Subir carga → X kg», con «N de 4 sesiones en el tope» (CA-46.03);
-> - «▲ Añadir peso extra», para un par sin carga externa que admite «Peso Añadido» (CA-46.15);
-> - «● Mantener — N de 4 sesiones en el tope» (CA-46.04);
+> **HU-53.** Cada ejercicio del rango 8–12 (o cada par, con varios implementos) muestra una sola clasificación con ícono: «▲ Progresión», «◆ Consolidación n de 4», «↓ Peso ajustado», «● Sin avance» o «○ Primera sesión». Desaparecen «Progresión positiva», «Mantenimiento», «Regresión» y las señales que derivaban de ellas («Suma repeticiones antes de subir peso», «Mantener carga»). Debajo va la señal de rango:
+> - «▼ Bajar peso», con «Tú eliges cuánto según el implemento», cuando la mayoría de las series queda bajo 8 (CA-46.02, vigente hasta HU-54);
+> - «Consolidando — sesión n de 4 con 12 en todas las series», con n de 1 a 3 (CA-53.13);
+> - «▲ Subir carga → X kg» con 4 de 4, calculado sobre el peso de trabajo, sin «Consolidando…» (CA-53.04, vigente hasta HU-54);
+> - «▲ Añadir peso extra», para un par sin carga externa que admite «Peso Añadido» (CA-53.16);
 > - «● Mantener — dentro del rango 8–12».
 >
 > Sin lectura de rango (isométricos, peso corporal sin «Peso Añadido») se conserva la señal de siempre. Con varios implementos, cada renglón de par lleva su propia señal.
@@ -1244,11 +1255,11 @@
     {
       "exercise_id": "INTEGER",
       "exercise_name": "TEXT",
-      "rate_pct": "REAL // % sesiones con progresión positiva en el período",
+      "rate_pct": "REAL // % de sesiones con avance (PROGRESSION, CONSOLIDATION, POSITIVE_PROGRESSION) sobre las no neutras del período",
       "observations": "INTEGER // Clasificaciones sobre las que se calculó. Evidencia de suficiencia, no entra en el cálculo",
       "label": "TEXT // 'Tasa de progresión'",
       "unit": "TEXT // 'PERCENTAGE'",
-      "description": "TEXT // 'Sesiones en las que subiste carga'",
+      "description": "TEXT // 'Sesiones con avance' (HU-53): progresión o consolidación sobre las sesiones no neutras",
       "period": "TEXT // 'últimas N semanas'",
       "state": "TEXT // 'AVAILABLE' | 'INSUFFICIENT' | 'NOT_APPLICABLE'",
       "requirement": {
@@ -1598,20 +1609,31 @@ Los umbrales de suficiencia no son una calibración nueva: cada uno transcribe l
     ]
   },
   "causal_analysis": "TEXT // Explicación en lenguaje natural. Cuando el umbral depende de la dificultad del ejercicio, justifica por qué el sistema esperó lo que esperó. En PLATEAU con más de un implemento estancado, los nombra: una meseta sin la entidad concreta que la origina no es accionable",
-  "suggested_action": {
-    "kind": "TEXT // Acción concreta resuelta por el motor",
-    "text": "TEXT // Redacción en segunda persona de lo que el ejecutante puede hacer",
-    "target": "OBJECT | null // Destino del acceso directo. null cuando la acción no es navegable (revisar técnica, dejar repeticiones en reserva)"
-  }
+  "suggested_actions": [
+    {
+      "kind": "TEXT // Acción concreta resuelta por el motor",
+      "text": "TEXT // Redacción de lo que el ejecutante puede hacer",
+      "target": "OBJECT | null // Destino del acceso directo. null cuando la acción no es navegable (revisar técnica, dejar repeticiones en reserva)"
+    }
+  ]
 }
 ```
 
-**Destinos posibles de `suggested_action.target`** — todos reutilizan rutas existentes, no se crean pantallas nuevas:
+> **HU-53 — alerta de estancamiento (CA-53.08, CA-53.16).** `suggested_actions` nunca está vacía. Las demás familias proponen una acción; `PLATEAU` propone hasta tres, numeradas y en este orden, sin ningún peso numérico ni incremento:
+> 1. «Revisar descanso, técnica y esfuerzo (RIR) en las series.» — sin destino;
+> 2. «Bajar el peso un escalón y volver a construir de 8 a 12 repeticiones.» — sin destino; se omite si el par estancado no lleva carga externa;
+> 3. «Cambiar a la alternativa del puesto.» — destino `TrainingPlan`, acceso «Cambiar a la alternativa →»; solo si el puesto tiene alternativa.
+>
+> El titular de `PLATEAU` es «Llevas N sesiones con X kg sin sumar repeticiones en ninguna serie», con el peso de trabajo del par en su unidad de captura (kg o lb, HU-30), o «Llevas N sesiones con tu peso corporal sin sumar repeticiones en ninguna serie» sin carga externa. Reemplazan a las acciones correctivas escalonadas (extender repeticiones antes de subir carga, cambiar a la alternativa, rotar la versión). La alerta se resuelve sola en cuanto el contador se reinicia.
+>
+> **HU-53 — caída de volumen (CA-53.11).** Al evaluar `TONNAGE_DROP` —al cerrar y en este detalle— los pares que en el microciclo evaluado subieron el peso de trabajo (`weight_raised = 1`) o tuvieron un «Peso ajustado» no entran en la comparación de ninguno de los dos microciclos. Umbrales y niveles sin cambio.
+
+**Destinos posibles de `suggested_actions[].target`** — todos reutilizan rutas existentes, no se crean pantallas nuevas:
 
 | Destino | Ruta | Se propone cuando |
 | --- | --- | --- |
-| `ExerciseHistory` | `exercise-history/{exerciseId}` | La acción es sobre un ejercicio concreto (subir carga, extender repeticiones) |
-| `TrainingPlan` | `training-plan` | La acción es sobre la composición o el volumen del plan (cambiar por la alternativa del puesto, rotar versión, ajustar volumen, retomar el módulo) |
+| `ExerciseHistory` | `exercise-history/{exerciseId}` | La acción es sobre un ejercicio concreto (subir carga en la progresión lenta) |
+| `TrainingPlan` | `training-plan` | La acción es sobre la composición o el volumen del plan (cambiar por la alternativa del puesto, ajustar volumen, retomar el módulo) |
 
 ---
 

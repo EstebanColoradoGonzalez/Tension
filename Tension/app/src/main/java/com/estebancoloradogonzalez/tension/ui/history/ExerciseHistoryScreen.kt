@@ -43,11 +43,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseHistoryData
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseHistoryEntry
-import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ProgressionIndicator
 import com.estebancoloradogonzalez.tension.ui.components.TrendChartComposable
 import com.estebancoloradogonzalez.tension.ui.components.TrendPoint
+import com.estebancoloradogonzalez.tension.ui.components.classificationLabel
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -392,21 +392,12 @@ private fun ExerciseHistoryEntryRow(
                 ProgressionIndicator(classification = entry.classification)
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = classificationLabel(entry.classification),
+                    text = classificationLabel(entry.classification, entry.consolidationStreak)
+                        ?: stringResource(R.string.classification_first_session),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },
     )
-}
-
-@Composable
-private fun classificationLabel(classification: ProgressionClassification?): String {
-    return when (classification) {
-        ProgressionClassification.POSITIVE_PROGRESSION -> "Progresión positiva"
-        ProgressionClassification.MAINTENANCE -> "Mantenimiento"
-        ProgressionClassification.REGRESSION -> "Regresión"
-        null -> "Primera sesión"
-    }
 }

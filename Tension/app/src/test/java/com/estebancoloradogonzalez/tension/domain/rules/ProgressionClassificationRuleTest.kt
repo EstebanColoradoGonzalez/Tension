@@ -131,7 +131,7 @@ class ProgressionClassificationRuleTest {
     }
 
     @Test
-    fun `standard — weight increased with RIR rise ge 1_5 → MAINTENANCE`() {
+    fun `given a raise and a RIR rise of 1_5, when classifying standard, then it is positive progression`() {
         val current = sessionData(
             set(weightKg = 42.5, reps = 10, rir = 4),
             set(weightKg = 42.5, reps = 10, rir = 4),
@@ -145,7 +145,7 @@ class ProgressionClassificationRuleTest {
             set(weightKg = 40.0, reps = 10, rir = 2),
         )
         assertEquals(
-            ProgressionClassification.MAINTENANCE,
+            ProgressionClassification.POSITIVE_PROGRESSION,
             ProgressionClassificationRule.classify(current, previous, false, false),
         )
     }
@@ -211,7 +211,7 @@ class ProgressionClassificationRuleTest {
     }
 
     @Test
-    fun `standard — same weight RIR rise ge 1_5 → REGRESSION`() {
+    fun `given same weight and reps and a RIR rise of 1_5, when classifying standard, then it is maintenance`() {
         val current = sessionData(
             set(weightKg = 40.0, reps = 10, rir = 4),
             set(weightKg = 40.0, reps = 10, rir = 4),
@@ -225,7 +225,7 @@ class ProgressionClassificationRuleTest {
             set(weightKg = 40.0, reps = 10, rir = 2),
         )
         assertEquals(
-            ProgressionClassification.REGRESSION,
+            ProgressionClassification.MAINTENANCE,
             ProgressionClassificationRule.classify(current, previous, false, false),
         )
     }
@@ -315,32 +315,12 @@ class ProgressionClassificationRuleTest {
     }
 
     @Test
-    fun `bodyweight — same reps RIR rise ge 1_5 → REGRESSION`() {
+    fun `given the same reps with a RIR rise of 1_5, when classifying a bodyweight exercise, then it is maintenance`() {
         val current = sessionData(
             set(weightKg = 0.0, reps = 12, rir = 4),
             set(weightKg = 0.0, reps = 12, rir = 4),
             set(weightKg = 0.0, reps = 12, rir = 4),
             set(weightKg = 0.0, reps = 12, rir = 4),
-        )
-        val previous = sessionData(
-            set(weightKg = 0.0, reps = 12, rir = 2),
-            set(weightKg = 0.0, reps = 12, rir = 2),
-            set(weightKg = 0.0, reps = 12, rir = 2),
-            set(weightKg = 0.0, reps = 12, rir = 2),
-        )
-        assertEquals(
-            ProgressionClassification.REGRESSION,
-            ProgressionClassificationRule.classify(current, previous, true, false),
-        )
-    }
-
-    @Test
-    fun `bodyweight — more reps but RIR rise ge 1_5 → MAINTENANCE`() {
-        val current = sessionData(
-            set(weightKg = 0.0, reps = 14, rir = 4),
-            set(weightKg = 0.0, reps = 14, rir = 4),
-            set(weightKg = 0.0, reps = 14, rir = 4),
-            set(weightKg = 0.0, reps = 14, rir = 4),
         )
         val previous = sessionData(
             set(weightKg = 0.0, reps = 12, rir = 2),
@@ -350,6 +330,26 @@ class ProgressionClassificationRuleTest {
         )
         assertEquals(
             ProgressionClassification.MAINTENANCE,
+            ProgressionClassificationRule.classify(current, previous, true, false),
+        )
+    }
+
+    @Test
+    fun `given more reps and a RIR rise of 1_5, when classifying bodyweight, then it is positive progression`() {
+        val current = sessionData(
+            set(weightKg = 0.0, reps = 14, rir = 4),
+            set(weightKg = 0.0, reps = 14, rir = 4),
+            set(weightKg = 0.0, reps = 14, rir = 4),
+            set(weightKg = 0.0, reps = 14, rir = 4),
+        )
+        val previous = sessionData(
+            set(weightKg = 0.0, reps = 12, rir = 2),
+            set(weightKg = 0.0, reps = 12, rir = 2),
+            set(weightKg = 0.0, reps = 12, rir = 2),
+            set(weightKg = 0.0, reps = 12, rir = 2),
+        )
+        assertEquals(
+            ProgressionClassification.POSITIVE_PROGRESSION,
             ProgressionClassificationRule.classify(current, previous, true, false),
         )
     }
@@ -419,32 +419,12 @@ class ProgressionClassificationRuleTest {
     }
 
     @Test
-    fun `isometric — same seconds RIR rise ge 1_5 → REGRESSION`() {
+    fun `given the same seconds with a RIR rise of 1_5, when classifying an isometric, then it is maintenance`() {
         val current = sessionData(
             set(weightKg = 0.0, reps = 35, rir = 4),
             set(weightKg = 0.0, reps = 35, rir = 4),
             set(weightKg = 0.0, reps = 35, rir = 4),
             set(weightKg = 0.0, reps = 35, rir = 4),
-        )
-        val previous = sessionData(
-            set(weightKg = 0.0, reps = 35, rir = 2),
-            set(weightKg = 0.0, reps = 35, rir = 2),
-            set(weightKg = 0.0, reps = 35, rir = 2),
-            set(weightKg = 0.0, reps = 35, rir = 2),
-        )
-        assertEquals(
-            ProgressionClassification.REGRESSION,
-            ProgressionClassificationRule.classify(current, previous, true, true),
-        )
-    }
-
-    @Test
-    fun `isometric — more seconds but RIR rise ge 1_5 → MAINTENANCE`() {
-        val current = sessionData(
-            set(weightKg = 0.0, reps = 40, rir = 4),
-            set(weightKg = 0.0, reps = 40, rir = 4),
-            set(weightKg = 0.0, reps = 40, rir = 4),
-            set(weightKg = 0.0, reps = 40, rir = 4),
         )
         val previous = sessionData(
             set(weightKg = 0.0, reps = 35, rir = 2),
@@ -454,6 +434,26 @@ class ProgressionClassificationRuleTest {
         )
         assertEquals(
             ProgressionClassification.MAINTENANCE,
+            ProgressionClassificationRule.classify(current, previous, true, true),
+        )
+    }
+
+    @Test
+    fun `given more seconds with a RIR rise of 1_5, when classifying an isometric, then it is positive progression`() {
+        val current = sessionData(
+            set(weightKg = 0.0, reps = 40, rir = 4),
+            set(weightKg = 0.0, reps = 40, rir = 4),
+            set(weightKg = 0.0, reps = 40, rir = 4),
+            set(weightKg = 0.0, reps = 40, rir = 4),
+        )
+        val previous = sessionData(
+            set(weightKg = 0.0, reps = 35, rir = 2),
+            set(weightKg = 0.0, reps = 35, rir = 2),
+            set(weightKg = 0.0, reps = 35, rir = 2),
+            set(weightKg = 0.0, reps = 35, rir = 2),
+        )
+        assertEquals(
+            ProgressionClassification.POSITIVE_PROGRESSION,
             ProgressionClassificationRule.classify(current, previous, true, true),
         )
     }
@@ -808,5 +808,70 @@ class ProgressionClassificationRuleTest {
 
         assertEquals("MASTERED", status)
         assertEquals(9, counter)
+    }
+
+    // ──────────────────────────────────────────────────────────────
+    // HU-53 — the plateau counter only grows on «Sin avance» (CA-53.07)
+    // ──────────────────────────────────────────────────────────────
+
+    private fun next(
+        status: String,
+        counter: Int,
+        classification: ProgressionClassification,
+        threshold: Int = 10,
+    ) = ProgressionClassificationRule.resolveNewProgressionState(
+        currentStatus = status,
+        currentCounter = counter,
+        classification = classification,
+        isIsometric = false,
+        isMastered = false,
+        plateauThreshold = threshold,
+    )
+
+    @Test
+    fun `given N-1 sessions without progress, when one more closes, then the pair plateaus at N and not before`() {
+        // QA-12: the first session plus N-1 identical sessions do not plateau; the N-th does
+        var state = next("NO_HISTORY", 0, ProgressionClassification.FIRST_SESSION)
+        assertEquals("NO_HISTORY" to 0, state)
+        repeat(9) { state = next(state.first, state.second, ProgressionClassification.NO_PROGRESS) }
+        assertEquals(9, state.second)
+        assertFalse(state.first == "IN_PLATEAU")
+
+        state = next(state.first, state.second, ProgressionClassification.NO_PROGRESS)
+
+        assertEquals("IN_PLATEAU" to 10, state)
+    }
+
+    @Test
+    fun `given a counter of 9, when any reading but no progress closes, then it goes back to zero`() {
+        // QA-13: progression, consolidation, weight adjusted and a raise (progression) reset it
+        listOf(
+            ProgressionClassification.PROGRESSION,
+            ProgressionClassification.CONSOLIDATION,
+            ProgressionClassification.WEIGHT_ADJUSTED,
+        ).forEach { classification ->
+            assertEquals("$classification", "IN_PROGRESSION" to 0, next("IN_PROGRESSION", 9, classification))
+        }
+    }
+
+    @Test
+    fun `given a plateaued pair, when a progression closes, then the pair leaves the plateau`() {
+        // QA-15: the alert resolves itself because the counter resets
+        assertEquals("IN_PROGRESSION" to 0, next("IN_PLATEAU", 10, ProgressionClassification.PROGRESSION))
+        assertEquals("IN_PROGRESSION" to 0, next("IN_PLATEAU", 10, ProgressionClassification.WEIGHT_ADJUSTED))
+    }
+
+    @Test
+    fun `given a different threshold, when sessions without progress accumulate, then it plateaus at that N`() {
+        // QA-12: N = 15 (medium) and N = 8 (base configured to 8)
+        listOf(15, 8, 20).forEach { threshold ->
+            var state = "IN_PROGRESSION" to 0
+            repeat(threshold - 1) {
+                state = next(state.first, state.second, ProgressionClassification.NO_PROGRESS, threshold)
+            }
+            assertFalse("N=$threshold", state.first == "IN_PLATEAU")
+            state = next(state.first, state.second, ProgressionClassification.NO_PROGRESS, threshold)
+            assertEquals("N=$threshold", "IN_PLATEAU", state.first)
+        }
     }
 }

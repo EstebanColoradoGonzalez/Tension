@@ -14,7 +14,6 @@ import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -118,19 +117,19 @@ class ProgresionPorEquipamientoTest {
         // When — se estrena la polea con un peso menor por razones puramente mecánicas
         val sesionPolea = entrenar(fecha = "2026-09-06", equipamiento = polea, pesoKg = 8.0)
 
-        // Then — la clasificación del ejercicio es Sin Historial, jamás REGRESSION
+        // Then — la clasificación del ejercicio es «Primera sesión» (HU-53), jamás REGRESSION
         val clasificacionConsolidada = leerTexto(
             "SELECT progression_classification FROM session_exercise " +
                 "WHERE session_id = $sesionPolea",
         )
-        assertNull("Estrenar un implemento se leyó como un bache", clasificacionConsolidada)
+        assertEquals("Estrenar un implemento se leyó como un bache", "FIRST_SESSION", clasificacionConsolidada)
 
         val clasificacionDelPar = leerTexto(
             "SELECT sep.progression_classification FROM session_exercise_progression sep " +
                 "INNER JOIN session_exercise se ON sep.session_exercise_id = se.id " +
                 "WHERE se.session_id = $sesionPolea AND sep.equipment_type_id = $polea",
         )
-        assertNull("El par nuevo no tiene contra qué compararse", clasificacionDelPar)
+        assertEquals("El par nuevo no tiene contra qué compararse", "FIRST_SESSION", clasificacionDelPar)
 
         // Y el contador del par nuevo arranca en 0
         assertEquals(
@@ -194,9 +193,10 @@ class ProgresionPorEquipamientoTest {
         // When — se vuelve a la mancuerna, subiendo carga
         val sesion = entrenar(fecha = "2026-09-06", equipamiento = mancuerna, pesoKg = 12.5)
 
-        // Then — la mancuerna se compara con la mancuerna, no con lo último que se hizo
+        // Then — la mancuerna se compara con la mancuerna, no con lo último que se hizo: la
+        // subida de 11.5 a 12.5 Kg es «Progresión» (HU-53, CA-53.06)
         assertEquals(
-            "POSITIVE_PROGRESSION",
+            "PROGRESSION",
             leerTexto(
                 "SELECT progression_classification FROM session_exercise " +
                     "WHERE session_id = $sesion",
@@ -224,14 +224,15 @@ class ProgresionPorEquipamientoTest {
             assertEquals(2L, pares)
 
             assertEquals(
-                "POSITIVE_PROGRESSION",
+                "PROGRESSION",
                 leerTexto(
                     "SELECT progression_classification FROM session_exercise_progression " +
                         "WHERE session_exercise_id = $sessionExerciseId " +
                         "AND equipment_type_id = $mancuerna",
                 ),
             )
-            assertNull(
+            assertEquals(
+                "FIRST_SESSION",
                 leerTexto(
                     "SELECT progression_classification FROM session_exercise_progression " +
                         "WHERE session_exercise_id = $sessionExerciseId " +
@@ -240,7 +241,7 @@ class ProgresionPorEquipamientoTest {
             )
             // Alternar implementos no diluye la progresión del ejercicio
             assertEquals(
-                "POSITIVE_PROGRESSION",
+                "PROGRESSION",
                 leerTexto(
                     "SELECT progression_classification FROM session_exercise " +
                         "WHERE id = $sessionExerciseId",

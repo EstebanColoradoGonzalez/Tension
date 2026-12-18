@@ -3,6 +3,7 @@ package com.estebancoloradogonzalez.tension.domain.rules
 import com.estebancoloradogonzalez.tension.domain.model.ActionSignal
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ActionSignalRuleTest {
@@ -284,8 +285,30 @@ class ActionSignalRuleTest {
 
     @Test
     fun `given a range reading, when resolving, then it prevails over the first session`() {
-        val result = resolve(classification = null, rangeSignal = RangeSignal.Progressing(1))
-        assertEquals(ActionSignal.TopOfRange(1), result)
+        val result = resolve(classification = null, rangeSignal = RangeSignal.Consolidating(1))
+        assertEquals(ActionSignal.Consolidating(1), result)
+    }
+
+    // ----- HU-53: clasificaciones del rango (CA-53.13) -----
+
+    @Test
+    fun `given a first session without range signal, when resolving, then it is a first session`() {
+        val result = resolve(classification = ProgressionClassification.FIRST_SESSION)
+        assertEquals(ActionSignal.FirstSession, result)
+    }
+
+    @Test
+    fun `given a classification of the range without range signal, when resolving, then no signal of HU-10 appears`() {
+        listOf(
+            ProgressionClassification.PROGRESSION,
+            ProgressionClassification.CONSOLIDATION,
+            ProgressionClassification.NO_PROGRESS,
+            ProgressionClassification.WEIGHT_ADJUSTED,
+        ).forEach { classification ->
+            val result = resolve(classification = classification)
+            assertTrue("$classification", result !is ActionSignal.ProgressInReps)
+            assertTrue("$classification", result !is ActionSignal.MaintainLoad)
+        }
     }
 
     @Test

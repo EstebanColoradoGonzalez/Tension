@@ -7,9 +7,16 @@ package com.estebancoloradogonzalez.tension.domain.model
  */
 enum class SuggestedActionKind {
     INCREASE_LOAD_SLIGHTLY,
-    EXTEND_REPS_BEFORE_LOAD,
     SWITCH_TO_SLOT_ALTERNATIVE,
-    ROTATE_ROUTINE_VERSION,
+
+    /** Plateau, action 1 (CA-53.08): rest, technique and effort. */
+    REVIEW_REST_TECHNIQUE_EFFORT,
+
+    /** Plateau, action 2: one step down and rebuild 8 → 12. Never with a number. */
+    LOWER_WEIGHT_AND_REBUILD,
+
+    /** Plateau, action 3: the alternative of the slot, only when it has one. */
+    TRY_SLOT_ALTERNATIVE,
     REDUCE_VOLUME,
     LEAVE_REPS_IN_RESERVE,
     INCREASE_LOAD_FOR_STIMULUS,

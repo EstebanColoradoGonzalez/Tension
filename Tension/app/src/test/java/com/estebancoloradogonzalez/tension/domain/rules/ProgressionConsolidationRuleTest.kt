@@ -161,4 +161,47 @@ class ProgressionConsolidationRuleTest {
             ProgressionConsolidationRule.isInPlateau(emptyList(), effectiveThreshold = 10),
         )
     }
+
+    // ----- HU-53: sesión con avance y clasificaciones neutras (CA-53.10, RN-9) -----
+
+    @Test
+    fun `given a consolidation and a session without progress, when consolidating, then the exercise advanced`() {
+        assertEquals(
+            ProgressionClassification.CONSOLIDATION,
+            ProgressionConsolidationRule.consolidate(
+                listOf(ProgressionClassification.NO_PROGRESS, ProgressionClassification.CONSOLIDATION),
+            ),
+        )
+    }
+
+    @Test
+    fun `given a weight adjusted and no progress, when consolidating, then the neutral one is ignored`() {
+        assertEquals(
+            ProgressionClassification.NO_PROGRESS,
+            ProgressionConsolidationRule.consolidate(
+                listOf(ProgressionClassification.WEIGHT_ADJUSTED, ProgressionClassification.NO_PROGRESS),
+            ),
+        )
+    }
+
+    @Test
+    fun `given only neutral pairs, when consolidating, then the exercise stays neutral`() {
+        val result = ProgressionConsolidationRule.consolidate(
+            listOf(ProgressionClassification.FIRST_SESSION, ProgressionClassification.WEIGHT_ADJUSTED),
+        )
+
+        assertEquals(ProgressionClassification.WEIGHT_ADJUSTED, result)
+        assertTrue(result!!.isNeutral)
+    }
+
+    @Test
+    fun `given the classifications, when asked for advance, then only progression and consolidation count`() {
+        assertTrue(ProgressionClassification.PROGRESSION.isAdvance)
+        assertTrue(ProgressionClassification.CONSOLIDATION.isAdvance)
+        assertFalse(ProgressionClassification.NO_PROGRESS.isAdvance)
+        assertFalse(ProgressionClassification.WEIGHT_ADJUSTED.isAdvance)
+        assertTrue(ProgressionClassification.WEIGHT_ADJUSTED.isNeutral)
+        assertTrue(ProgressionClassification.FIRST_SESSION.isNeutral)
+        assertFalse(ProgressionClassification.NO_PROGRESS.isNeutral)
+    }
 }

@@ -6,11 +6,11 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassificatio
 import com.estebancoloradogonzalez.tension.domain.model.SessionSummary
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.rules.ActionSignalRule
+import com.estebancoloradogonzalez.tension.domain.rules.ConsolidationStreak
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
 import com.estebancoloradogonzalez.tension.domain.rules.HypertrophyRangeRule
 import com.estebancoloradogonzalez.tension.domain.rules.RangeReading
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
-import com.estebancoloradogonzalez.tension.domain.rules.TopRangeStreak
 import javax.inject.Inject
 
 class GetSessionSummaryUseCase @Inject constructor(
@@ -60,6 +60,8 @@ class GetSessionSummaryUseCase @Inject constructor(
                     ),
                     weightKg = pair.avgWeightKg,
                     completedSets = pair.setCount,
+                    consolidationStreak = pair.topRangeStreak
+                        .takeIf { pairClassification == ProgressionClassification.CONSOLIDATION },
                 )
             }
 
@@ -91,6 +93,10 @@ class GetSessionSummaryUseCase @Inject constructor(
                 completedSets = dto.setCount,
                 prescribedSets = dto.prescribedSets,
                 pairs = pairs,
+                // The consolidated «Consolidación» is the best pair's: its «n de 4» is the
+                // highest streak among the consolidating pairs (HU-53).
+                consolidationStreak = pairs.mapNotNull { it.consolidationStreak }.maxOrNull()
+                    .takeIf { classification == ProgressionClassification.CONSOLIDATION },
             )
         }
 
@@ -108,7 +114,7 @@ class GetSessionSummaryUseCase @Inject constructor(
     /**
      * Lectura del par contra el rango 8–12, ya convertida en señal (HU-46).
      *
-     * `null` cuando el cierre no la evaluó —isométricos— y cuando el par no tiene
+     * `null` cuando el cierre no la evaluó —isométricos y al fallo— y cuando el par no tiene
      * ninguna señal de peso: sin carga externa y sin admitir «Peso Añadido» (CA-46.15). En
      * esos casos el resumen conserva la lectura de siempre.
      */
@@ -130,7 +136,7 @@ class GetSessionSummaryUseCase @Inject constructor(
         if (!hasExternalLoad && !admitsAddedWeight) return null
         return HypertrophyRangeRule.sessionSignal(
             reading = reading,
-            streak = TopRangeStreak(count = topRangeStreak ?: 0, referenceWeightKg = null),
+            streak = ConsolidationStreak(count = topRangeStreak ?: 0, weightKg = null),
             hasExternalLoad = hasExternalLoad,
             admitsAddedWeight = admitsAddedWeight,
         )

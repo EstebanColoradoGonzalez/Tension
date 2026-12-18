@@ -89,28 +89,43 @@ class ProgresionPorRangoYCategoriaTest {
         db.close()
     }
 
-    // ----- CA-46.03, CA-46.06: 3 series, 4 sesiones en el tope, subida -----
+    // ----- CA-46.06, CA-53.03, CA-53.04: 3 series, 4 consolidaciones, subida -----
 
     @Test
-    fun un_ejercicio_de_tres_series_recibe_la_subida_en_la_cuarta_sesion_en_el_tope() = runBlocking {
-        // QA-04: el plan prescribe 3 series al Press de Banca Plano
-        repeat(3) { cerrarSesion(reps = listOf(12, 12, 10)) }
+    fun given_a_three_set_exercise_when_the_fourth_consolidation_closes_then_the_raise_is_prescribed() = runBlocking {
+        // El plan prescribe 3 series al Press de Banca Plano. Desde HU-53 la racha exige 12 o
+        // más en **todas** las series, y la primera sesión del par no suma (CA-53.05, RN-5).
+        cerrarSesion(reps = listOf(12, 12, 10))
+        repeat(3) { cerrarSesion(reps = listOf(12, 12, 12)) }
         assertEquals(3L, conteo())
         assertEquals(60.0, cargaPrescrita(), 0.001)
 
-        cerrarSesion(reps = listOf(13, 12, 9))
+        cerrarSesion(reps = listOf(13, 12, 12))
 
         assertEquals(4L, conteo())
-        // 60 kg + el incremento de siempre para el tren superior
+        // 60 kg de trabajo + el incremento de siempre para el tren superior
         assertEquals(62.5, cargaPrescrita(), 0.001)
     }
 
     @Test
-    fun si_no_sube_y_vuelve_a_cerrar_en_el_tope_la_subida_se_mantiene() = runBlocking {
-        // QA-05
+    fun given_a_majority_at_twelve_when_the_session_closes_then_the_streak_resets() = runBlocking {
+        // HU-53, CA-53.09: 12-12-11 era «tope» por mayoría; ahora no consolida
+        cerrarSesion(reps = listOf(12, 12, 12))
+        cerrarSesion(reps = listOf(12, 12, 12))
+        assertEquals(1L, conteo())
+
+        cerrarSesion(reps = listOf(12, 12, 11))
+
+        assertEquals(0L, conteo())
+    }
+
+    @Test
+    fun given_no_raise_when_consolidating_again_then_the_streak_stays_at_four_and_the_raise_holds() = runBlocking {
+        // QA-06 S5: «Consolidación 4 de 4», no «5 de 4»
+        cerrarSesion(reps = listOf(12, 12, 13))
         repeat(5) { cerrarSesion(reps = listOf(12, 12, 13)) }
 
-        assertEquals(5L, conteo())
+        assertEquals(4L, conteo())
         assertEquals(62.5, cargaPrescrita(), 0.001)
     }
 

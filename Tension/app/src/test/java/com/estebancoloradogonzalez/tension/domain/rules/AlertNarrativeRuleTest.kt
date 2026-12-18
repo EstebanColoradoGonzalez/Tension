@@ -3,6 +3,7 @@ package com.estebancoloradogonzalez.tension.domain.rules
 import com.estebancoloradogonzalez.tension.domain.model.PlateauCause
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
 import com.estebancoloradogonzalez.tension.domain.model.SuggestedActionKind
+import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +12,7 @@ import org.junit.Test
 class AlertNarrativeRuleTest {
 
     private val headlines = listOf(
-        AlertNarrativeRule.plateauHeadline("Elevación Lateral", 10),
+        AlertNarrativeRule.plateauHeadline(10, 60.0, WeightUnit.KG),
         AlertNarrativeRule.progressionRateHeadline("Elevación Lateral", 18, 6L),
         AlertNarrativeRule.rirHeadline("Push", 1.2, isLow = true, sessions = 3),
         AlertNarrativeRule.rirHeadline("Push", 1.9, isLow = false, sessions = 3),
@@ -92,7 +93,9 @@ class AlertNarrativeRuleTest {
 
     @Test
     fun `given a headline, when it is produced, then it names the element it is about`() {
-        assertTrue(headlines[0].contains("Elevación Lateral"))
+        // The plateau alert names the exercise next to its headline; the headline names the
+        // working weight it stalled with (CA-53.08).
+        assertTrue(headlines[0].contains("60 kg"))
         assertTrue(headlines[1].contains("Elevación Lateral"))
         assertTrue(headlines[2].contains("Push"))
         assertTrue(headlines[3].contains("Push"))
@@ -185,6 +188,69 @@ class AlertNarrativeRuleTest {
         assertTrue(actionTexts.size == SuggestedActionKind.entries.size)
         actionTexts.forEach { text ->
             assertTrue("an action was left without text", text.isNotBlank())
+        }
+    }
+
+    // ----- HU-53, CA-53.08 / CA-53.16: titular y acciones del estancamiento (QA-14) -----
+
+    @Test
+    fun `given a stalled pair in kg, when the headline is written, then it says sessions, weight and no set gained`() {
+        assertEquals(
+            "Llevas 10 sesiones con 60 kg sin sumar repeticiones en ninguna serie",
+            AlertNarrativeRule.plateauHeadline(10, 60.0, WeightUnit.KG),
+        )
+        assertEquals(
+            "Llevas 15 sesiones con 5 kg sin sumar repeticiones en ninguna serie",
+            AlertNarrativeRule.plateauHeadline(15, 5.0, WeightUnit.KG),
+        )
+        assertEquals(
+            "Llevas 10 sesiones con 17.5 kg sin sumar repeticiones en ninguna serie",
+            AlertNarrativeRule.plateauHeadline(10, 17.5, WeightUnit.KG),
+        )
+    }
+
+    @Test
+    fun `given a stalled pair captured in lb, when the headline is written, then the weight is in lb`() {
+        // Given — 135 lb as stored: the canonical kilograms of the capture
+        val storedKg = 135 * 0.45359237
+
+        // When / Then
+        assertEquals(
+            "Llevas 10 sesiones con 135 lb sin sumar repeticiones en ninguna serie",
+            AlertNarrativeRule.plateauHeadline(10, storedKg, WeightUnit.LB),
+        )
+    }
+
+    @Test
+    fun `given a stalled pair without external load, when the headline is written, then it says body weight`() {
+        assertEquals(
+            "Llevas 15 sesiones con tu peso corporal sin sumar repeticiones en ninguna serie",
+            AlertNarrativeRule.plateauHeadline(15, null, WeightUnit.KG),
+        )
+    }
+
+    @Test
+    fun `given the plateau actions, when they are written, then they are the texts of the story without numbers`() {
+        val text = { kind: SuggestedActionKind ->
+            AlertNarrativeRule.suggestedActionText(kind, "Hip Thrust", "Sábado", 2.5)
+        }
+
+        assertEquals(
+            "Revisar descanso, técnica y esfuerzo (RIR) en las series.",
+            text(SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT),
+        )
+        assertEquals(
+            "Bajar el peso un escalón y volver a construir de 8 a 12 repeticiones.",
+            text(SuggestedActionKind.LOWER_WEIGHT_AND_REBUILD),
+        )
+        assertEquals("Cambiar a la alternativa del puesto.", text(SuggestedActionKind.TRY_SLOT_ALTERNATIVE))
+        listOf(
+            SuggestedActionKind.REVIEW_REST_TECHNIQUE_EFFORT,
+            SuggestedActionKind.LOWER_WEIGHT_AND_REBUILD,
+            SuggestedActionKind.TRY_SLOT_ALTERNATIVE,
+        ).forEach { kind ->
+            assertFalse("a weight leaked into: ${text(kind)}", text(kind).contains("kg"))
+            assertFalse("an increment leaked into: ${text(kind)}", text(kind).contains("2.5"))
         }
     }
 

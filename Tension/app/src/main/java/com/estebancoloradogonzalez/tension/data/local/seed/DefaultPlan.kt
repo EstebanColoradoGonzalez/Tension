@@ -15,6 +15,12 @@ import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
  * Lower → Pierna— y no solo en el nombre, y cada asignación respeta la de su rutina: el plan
  * por defecto no mezcla categorías (CA-46.09, CA-46.12).
  *
+ * Dos sugerencias se corrigen a lo que El Ejecutante hace de verdad, y con lo que el propio
+ * recurso multimedia de cada ejercicio ya muestra: el Press Militar se sugiere con
+ * `Mancuerna` (`press_militar_mancuernas`) en lugar de `Barra`, y el Peso Muerto Rumano con
+ * `Barra` (`peso_muerto_rumano_barra`) en lugar de `Mancuerna`. Ambos implementos siguen
+ * siendo opciones que cada ejercicio admite, así que nada más se mueve.
+ *
  * Es únicamente el punto de partida de una instalación fresca. El Ejecutante puede
  * crear versiones, asignar o remover ejercicios y agregar alternativas sin restricción.
  *
@@ -73,7 +79,8 @@ object DefaultPlan {
         // HU-50: the dual incline-press slot opens the routine and Elevación Lateral drops to third.
         // Press de Banca Inclinado (primario)
         pa(rv = 1, exerciseId = 18, sets = 3, sortOrder = 1, slot = 1, eq = MANCUERNA),
-        pa(rv = 1, exerciseId = 34, sets = 3, sortOrder = 2, slot = 1, eq = BARRA), // Press Militar (alternativa)
+        // Press Militar (alternativa) — se sugiere con mancuerna, no con barra.
+        pa(rv = 1, exerciseId = 34, sets = 3, sortOrder = 2, slot = 1, eq = MANCUERNA),
         pa(rv = 1, exerciseId = 19, sets = 2, sortOrder = 3, slot = 2, eq = MANCUERNA), // Press de Banca Plano
         pa(rv = 1, exerciseId = 10, sets = 3, sortOrder = 4, slot = 3, eq = MANCUERNA), // Elevación Lateral
         pa(rv = 1, exerciseId = 28, sets = 3, sortOrder = 5, slot = 4, eq = MAQUINA_CONTRACTOR), // Aperturas
@@ -126,7 +133,8 @@ object DefaultPlan {
         // ===== Rutina 6 — Lower Foco Isquiotibiales y Glúteo =====
         // HU-50: Peso Muerto Rumano moves up to second with 2 sets; the seated curl drops to fourth.
         pa(rv = 6, exerciseId = 1, sets = 3, sortOrder = 1, slot = 1, eq = MAQUINA_ABDUCCION_ADUCCION), // Aductores
-        pa(rv = 6, exerciseId = 16, sets = 2, sortOrder = 2, slot = 2, eq = MANCUERNA), // Peso Muerto Rumano
+        // Peso Muerto Rumano — se sugiere con barra, no con mancuerna.
+        pa(rv = 6, exerciseId = 16, sets = 2, sortOrder = 2, slot = 2, eq = BARRA),
         pa(rv = 6, exerciseId = 15, sets = 3, sortOrder = 3, slot = 3, eq = BARRA), // Hip Thrust
         // Curl de Isquiotibiales Sentado
         pa(rv = 6, exerciseId = 6, sets = 3, sortOrder = 4, slot = 4, eq = MAQUINA_FLEXO_EXTENSION),

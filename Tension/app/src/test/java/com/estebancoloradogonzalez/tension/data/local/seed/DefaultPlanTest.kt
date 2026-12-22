@@ -241,7 +241,7 @@ class DefaultPlanTest {
         val expected = listOf(
             // Lunes — Push Deltoides Lateral y Medio
             Triple(1L, "Press de Banca Inclinado", "Mancuerna"),
-            Triple(1L, "Press Militar", "Barra"),
+            Triple(1L, "Press Militar", "Mancuerna"),
             Triple(1L, "Press de Banca Plano", "Mancuerna"),
             Triple(1L, "Elevación Lateral", "Mancuerna"),
             Triple(1L, "Aperturas", "Máquina Contractor"), // HU-52
@@ -276,7 +276,7 @@ class DefaultPlanTest {
             Triple(5L, "Crunch Abdominal", "Polea"),
             // Sábado — Lower Isquiotibiales y Glúteo
             Triple(6L, "Aductores", "Máquina Dual de Abducción y Aducción"),
-            Triple(6L, "Peso Muerto Rumano", "Mancuerna"),
+            Triple(6L, "Peso Muerto Rumano", "Barra"),
             Triple(6L, "Hip Thrust", "Barra"), // HU-52
             Triple(6L, "Curl de Isquiotibiales Sentado", "Máquina Flexo-Extensión de Pierna Dual"),
             Triple(6L, "Elevación de Pantorrilla de Pie", "Máquina V-Squat"), // HU-52
@@ -381,11 +381,13 @@ class DefaultPlanTest {
      * La regla del «valor atómico de la primera opción» con la que se resolvieron las 35
      * hablaba de las tablas que el requerimiento aportó —donde `Aperturas` decía *Máquina
      * Contractor* y los agarres de polea decían *cuerda* o *barra en V*—, no del orden de
-     * [ExerciseCatalog]. Son cosas distintas y 11 de las 30 asignaciones las separan:
-     * `Peso Muerto Rumano` lista `Barra` primero y el plan sugiere `Mancuerna`.
+     * [ExerciseCatalog]. Son cosas distintas y 11 de las 30 asignaciones las separan: el
+     * `Crunch Abdominal` lista `Peso Corporal` primero y el plan sugiere `Polea`.
      *
-     * La autoridad es la tabla de CA-41.07, verificada arriba renglón a renglón. Lo único
-     * que la sugerencia sí debe cumplir siempre es estar entre las opciones admitidas.
+     * La autoridad es la tabla de CA-41.07, verificada arriba renglón a renglón, salvo los
+     * dos puestos corregidos a lo que El Ejecutante hace de verdad (Press Militar con
+     * mancuerna y Peso Muerto Rumano con barra). Lo único que la sugerencia sí debe cumplir
+     * siempre es estar entre las opciones admitidas.
      */
     @Test
     fun `a suggestion need not be the first option the exercise lists`() {

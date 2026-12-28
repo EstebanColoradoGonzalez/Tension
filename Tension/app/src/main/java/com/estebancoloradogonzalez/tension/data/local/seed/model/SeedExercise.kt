@@ -21,6 +21,8 @@ data class SeedExercise(
      * Zonas que **ejecutan** el movimiento. Nunca vacía: todo ejercicio tiene al menos una
      * principal (CA-41.02). Varias son legítimas cuando el movimiento reparte el trabajo
      * por igual.
+     *
+     * Since HU-55 the only exception is the cardio exercise, which has none (CA-55.01).
      */
     val primaryMuscleZoneIds: List<Long>,
     /**

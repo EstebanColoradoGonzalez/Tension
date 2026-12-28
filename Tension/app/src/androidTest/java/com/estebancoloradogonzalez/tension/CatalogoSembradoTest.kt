@@ -125,14 +125,14 @@ class CatalogoSembradoTest {
     }
 
     /**
-     * The seeded equipment catalog has 33 atomic types (HU-39, HU-52). One more or one less
+     * The seeded equipment catalog has 34 atomic types (HU-39, HU-52, HU-55). One more or one less
      * means the seed and the acceptance table diverged.
      *
      * Snake case instead of backticks with spaces: test names in `androidTest` are dexed, and
      * D8 rejects spaces in method names below API 30 (minSdk is 26).
      */
     @Test
-    fun given_a_fresh_install_when_counting_equipment_then_there_are_33_types() {
+    fun given_a_fresh_install_when_counting_equipment_then_there_are_34_types() {
         // Given
         val sql = "SELECT COUNT(*) FROM equipment_type"
 
@@ -140,7 +140,7 @@ class CatalogoSembradoTest {
         val count = contar(sql)
 
         // Then
-        assertEquals("El catálogo de equipamiento debe tener 33 tipos atómicos", 33, count)
+        assertEquals("El catálogo de equipamiento debe tener 34 tipos atómicos", 34, count)
     }
 
     /** HU-52 (CA-52.01): no generic «Máquina»; the 19 specific machines come before the Smith. */
@@ -198,13 +198,14 @@ class CatalogoSembradoTest {
     /**
      * Sin zona muscular un ejercicio no entra en la distribución de volumen ni en el análisis
      * de fatiga por grupo: existe en el catálogo pero es invisible para las métricas.
+     * El cardio no tiene zonas a propósito: no cuenta en las estadísticas de pesas (CA-55.09).
      */
     @Test
     fun todo_ejercicio_tiene_al_menos_una_zona_muscular() {
         val huerfanos = contar(
             "SELECT COUNT(*) FROM exercise e " +
                 "LEFT JOIN exercise_muscle_zone z ON z.exercise_id = e.id " +
-                "WHERE z.exercise_id IS NULL",
+                "WHERE z.exercise_id IS NULL AND e.movement_category <> 'CARDIO'",
         )
         assertEquals("Hay ejercicios sin ninguna zona muscular asociada", 0, huerfanos)
     }
@@ -284,7 +285,7 @@ class CatalogoSembradoTest {
             contar(
                 """
                 SELECT COUNT(*) FROM exercise e
-                WHERE NOT EXISTS (
+                WHERE e.movement_category <> 'CARDIO' AND NOT EXISTS (
                     SELECT 1 FROM exercise_muscle_zone emz
                     WHERE emz.exercise_id = e.id AND emz.is_primary = 1
                 )

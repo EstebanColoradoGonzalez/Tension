@@ -42,6 +42,8 @@ object NavigationRoutes {
      * la serie recién guardada (HU-46, CA-46.05).
      */
     const val SET_NOTICE_RESULT_KEY = "set_notice"
+    /** Countdown of the bicycle of a session (HU-55). */
+    const val CARDIO_COUNTDOWN = "cardio-countdown/{sessionId}"
     const val SESSION_SUMMARY = "session-summary/{sessionId}"
     const val ALERT_CENTER = "alert-center"
     const val ALERT_DETAIL = "alert-detail/{alertId}"
@@ -58,6 +60,7 @@ object NavigationRoutes {
     fun activeSessionRoute(sessionId: Long) = "active-session/$sessionId"
     fun registerSetRoute(sessionExerciseId: Long) = "register-set/$sessionExerciseId"
     fun correctSetRoute(sessionExerciseId: Long) = "register-set/$sessionExerciseId?correction=true"
+    fun cardioCountdownRoute(sessionId: Long) = "cardio-countdown/$sessionId"
     fun sessionSummaryRoute(sessionId: Long) = "session-summary/$sessionId"
     fun sessionDetailRoute(sessionId: Long) = "session-detail/$sessionId"
     fun alertDetailRoute(alertId: Long) = "alert-detail/$alertId"

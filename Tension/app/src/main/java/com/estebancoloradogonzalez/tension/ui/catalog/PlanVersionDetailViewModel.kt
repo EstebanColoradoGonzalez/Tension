@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.estebancoloradogonzalez.tension.domain.repository.PlanRepository
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetPlanCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.plan.AddAlternativeToSlotUseCase
 import com.estebancoloradogonzalez.tension.domain.util.RepsDisplayMapper
 import com.estebancoloradogonzalez.tension.domain.usecase.plan.AssignExerciseToVersionUseCase
@@ -20,8 +21,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ import javax.inject.Inject
 class PlanVersionDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     getPlanVersionDetailUseCase: GetPlanVersionDetailUseCase,
+    getPlanCardioUseCase: GetPlanCardioUseCase,
     private val assignExerciseToVersionUseCase: AssignExerciseToVersionUseCase,
     private val addAlternativeToSlotUseCase: AddAlternativeToSlotUseCase,
     private val unassignExerciseFromVersionUseCase: UnassignExerciseFromVersionUseCase,
@@ -44,7 +46,10 @@ class PlanVersionDetailViewModel @Inject constructor(
     private val routineVersionId: Long = checkNotNull(savedStateHandle["routineVersionId"])
 
     val uiState: StateFlow<PlanVersionDetailUiState> =
-        getPlanVersionDetailUseCase(routineVersionId).map { detail ->
+        combine(
+            getPlanVersionDetailUseCase(routineVersionId),
+            getPlanCardioUseCase(routineVersionId),
+        ) { detail, cardio ->
             if (detail == null) {
                 PlanVersionDetailUiState(isLoading = false)
             } else {
@@ -93,6 +98,7 @@ class PlanVersionDetailViewModel @Inject constructor(
                     versionNumber = detail.versionNumber,
                     exercises = exercisesOnePerSlot,
                     movementCategory = detail.movementCategory,
+                    cardio = cardio,
                 )
             }
         }.stateIn(

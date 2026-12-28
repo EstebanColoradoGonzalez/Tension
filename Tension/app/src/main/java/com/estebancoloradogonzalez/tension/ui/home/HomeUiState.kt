@@ -19,6 +19,11 @@ data class HomeUiState(
     val reassignOptions: List<ReassignableRoutine> = emptyList(),
     val isReassignDialogOpen: Boolean = false,
     val errorMessage: String? = null,
+    /**
+     * Seconds of bicycle that skipping the day would lose, while its warning is open
+     * (HU-55, CA-55.11).
+     */
+    val cardioAtRiskSeconds: Int? = null,
 ) {
     val nextSession: NextSession? get() = todaySession?.session
 

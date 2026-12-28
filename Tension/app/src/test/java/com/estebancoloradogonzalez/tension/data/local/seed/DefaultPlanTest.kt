@@ -1,6 +1,8 @@
 package com.estebancoloradogonzalez.tension.data.local.seed
 
 import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedAssignment
+import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedCardio
+import com.estebancoloradogonzalez.tension.domain.model.CardioType
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -202,10 +204,24 @@ class DefaultPlanTest {
 
     /** Salir del plan no es salir del catálogo: siguen asignables a mano (CA-41.06, CA-50.07). */
     @Test
-    fun `given the default plan, when listing unassigned exercises, then the nine remain in the dictionary`() {
+    fun `given the default plan, when listing unassigned exercises, then the ten remain in the dictionary`() {
         val assigned = DefaultPlan.ASSIGNMENTS.map { it.exerciseId }.toSet()
         val outside = ExerciseCatalog.ALL.map { it.id }.filter { it !in assigned }
-        assertEquals(listOf(2L, 5L, 7L, 20L, 23L, 27L, 33L, 37L, 39L), outside)
+        assertEquals(
+            listOf(
+                2L,
+                5L,
+                7L,
+                20L,
+                23L,
+                27L,
+                33L,
+                37L,
+                39L,
+                40L,
+            ),
+            outside,
+        )
         outside.forEach { id ->
             assertNotNull("El ejercicio $id salió del catálogo", ExerciseCatalog.byId(id))
         }
@@ -596,5 +612,53 @@ class DefaultPlanTest {
                 exercise.movementCategory,
             )
         }
+    }
+
+    // ============================================================
+    // CA-55.02 (QA-02) — The bicycle that closes each routine
+    // ============================================================
+
+    @Test
+    fun `given the story table, when reading the bicycles, then five routines have one and the second does not`() {
+        // Given
+        val bicycle = ExerciseCatalog.STATIONARY_BIKE_ID
+        val expected = listOf(
+            SeedCardio(1, bicycle, CardioType.ZONE_2, 900, isOptional = false),
+            SeedCardio(3, bicycle, CardioType.VERY_EASY, 300, isOptional = true),
+            SeedCardio(4, bicycle, CardioType.ZONE_2, 900, isOptional = false),
+            SeedCardio(5, bicycle, CardioType.EASY, 900, isOptional = false),
+            SeedCardio(6, bicycle, CardioType.VERY_EASY, 300, isOptional = true),
+        )
+
+        // When
+        val actual = DefaultPlan.CARDIO
+
+        // Then
+        assertEquals(expected, actual)
+    }
+
+    /** RN-7: 45 minutes a week, without the optional ones. */
+    @Test
+    fun `given the default plan, when adding up the bicycles that are not optional, then they are 45 minutes`() {
+        // Given
+        val required = DefaultPlan.CARDIO.filterNot { it.isOptional }
+
+        // When
+        val weeklySeconds = required.sumOf { it.plannedSeconds }
+
+        // Then
+        assertEquals(45 * 60, weeklySeconds)
+    }
+
+    @Test
+    fun `given the default plan, when looking for the bicycle among the weights, then it is not assigned`() {
+        // Given
+        val bicycle = ExerciseCatalog.STATIONARY_BIKE_ID
+
+        // When
+        val assignments = DefaultPlan.ASSIGNMENTS.filter { it.exerciseId == bicycle }
+
+        // Then
+        assertTrue(assignments.isEmpty())
     }
 }

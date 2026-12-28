@@ -36,6 +36,8 @@ class CreateExerciseUseCase @Inject constructor(
         require(
             primaryMuscleZoneIds.intersect(secondaryMuscleZoneIds.toSet()).isEmpty(),
         ) { "A muscle zone cannot be both primary and secondary" }
+        // Cardio is not a category the executant can create exercises in (HU-55, CA-55.01).
+        require(movementCategory in MovementCategory.STRENGTH) { "Movement category must be a strength one" }
         // El equipamiento es obligatorio y multivalor: ningún ejercicio puede existir con
         // la lista vacía (CA-39.02, CA-39.09).
         require(equipmentTypeIds.isNotEmpty()) { "At least one equipment type must be selected" }

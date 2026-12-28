@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estebancoloradogonzalez.tension.R
 import androidx.compose.material3.TextButton
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
+import com.estebancoloradogonzalez.tension.ui.components.CardioCard
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ReassignRoutineDialog
 import com.estebancoloradogonzalez.tension.ui.components.rangeSignalHint
@@ -133,6 +134,13 @@ fun SessionPreviewScreen(
                 PreviewExerciseCard(exercise = exercise)
                 if (index < uiState.exercises.lastIndex) {
                     Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+
+            uiState.cardio?.let { cardio ->
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    CardioCard(prescription = cardio)
                 }
             }
 

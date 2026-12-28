@@ -10,6 +10,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** HU-46, CA-46.14 — el cambio de categoría de un ejercicio no puede contradecir el plan. */
@@ -47,5 +48,16 @@ class UpdateExerciseMovementCategoryUseCaseTest {
 
         assertEquals(UpdateExerciseMovementCategoryUseCase.Result.Updated, result)
         coVerify { repository.updateMovementCategory(2L, MovementCategory.PULL) }
+    }
+
+    // HU-55, CA-55.01
+    @Test
+    fun `given the cardio category, when changing to it, then it is rejected and nothing is written`() = runTest {
+        // When
+        val result = runCatching { useCase(2L, MovementCategory.CARDIO) }
+
+        // Then
+        assertTrue(result.exceptionOrNull() is IllegalArgumentException)
+        coVerify(exactly = 0) { repository.updateMovementCategory(any(), any()) }
     }
 }

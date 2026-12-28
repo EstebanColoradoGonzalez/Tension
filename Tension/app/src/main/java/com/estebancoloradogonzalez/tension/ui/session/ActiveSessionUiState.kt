@@ -1,7 +1,9 @@
 package com.estebancoloradogonzalez.tension.ui.session
 
+import com.estebancoloradogonzalez.tension.domain.model.CardioProgress
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
+import com.estebancoloradogonzalez.tension.domain.rules.CardioCountdownRule
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
 
 data class ActiveSessionUiState(
@@ -18,7 +20,23 @@ data class ActiveSessionUiState(
     val withdrawnCount: Int = 0,
     /** Categoria del dia: la de la rutina de la sesion (HU-46, CA-46.09). */
     val movementCategory: MovementCategory? = null,
+    /** The bicycle of the session. Null if its routine has none. It counts for no figure above. */
+    val cardio: CardioProgress? = null,
+    /** Time the countdown had on asking to close, while that question is open (CA-55.10). */
+    val cardioCloseElapsedSeconds: Int? = null,
 ) {
+    /**
+     * Seconds the closing question offers to save. Below one minute it follows the countdown
+     * instead of staying frozen: if the minute is reached while deciding, it can be saved.
+     */
+    val cardioSecondsToSave: Int?
+        get() = cardioCloseElapsedSeconds?.let { frozen ->
+            if (CardioCountdownRule.isRecordable(frozen)) frozen else cardio?.elapsedSeconds ?: frozen
+        }
+
+    /** Whether those seconds reach the minimum to be recorded (CA-55.13). */
+    val canSaveCardio: Boolean get() = cardioSecondsToSave?.let(CardioCountdownRule::isRecordable) == true
+
     val completedCount: Int get() = exercises.count { it.status == ExerciseSessionStatus.COMPLETED }
     val totalCount: Int get() = exercises.size
     val progress: Float get() = if (totalCount > 0) completedCount.toFloat() / totalCount else 0f

@@ -66,8 +66,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.domain.model.CardioProgress
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
+import com.estebancoloradogonzalez.tension.domain.util.CardioTimeFormatter
+import com.estebancoloradogonzalez.tension.ui.components.CardioCard
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.MovementCategoryTag
 import com.estebancoloradogonzalez.tension.ui.components.rangeSignalHint
@@ -79,6 +82,8 @@ fun ActiveSessionScreen(
     /** Opens the set form in correction mode (HU-47). */
     onNavigateToCorrectSet: (Long) -> Unit,
     onNavigateToExerciseDetail: (Long) -> Unit,
+    /** Opens the countdown of the bicycle of this session (HU-55). */
+    onNavigateToCardio: (Long) -> Unit,
     onNavigateToSessionSummary: (Long) -> Unit,
     onNavigateToCreateExercise: (Long) -> Unit,
     onNavigateToHome: () -> Unit,
@@ -156,6 +161,19 @@ fun ActiveSessionScreen(
                     )
                 }
 
+                // Always last among the exercises, and not blocked before finishing the weights:
+                // the order is a recommendation (HU-55, CA-55.03, RN-1).
+                uiState.cardio?.let { progress ->
+                    item {
+                        CardioCard(
+                            prescription = progress.cardio.prescription,
+                            statusText = cardioStatusText(progress),
+                            isDone = progress.cardio.isDone,
+                            onClick = { onNavigateToCardio(sessionId) },
+                        )
+                    }
+                }
+
                 // El boton va al FINAL de la lista, tras el ultimo ejercicio: su posicion
                 // refuerza que el anadido entra al final y fuera de los puestos (CA-43.01).
                 item {
@@ -189,6 +207,15 @@ fun ActiveSessionScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }
+        }
+
+        uiState.cardioSecondsToSave?.let { elapsedSeconds ->
+            CardioRunningDialog(
+                elapsedSeconds = elapsedSeconds,
+                canSave = uiState.canSaveCardio,
+                onConfirm = viewModel::onCardioCloseConfirmed,
+                onKeepGoing = viewModel::onCardioCloseDismissed,
+            )
         }
 
         if (uiState.showCloseDialog) {
@@ -238,6 +265,61 @@ fun ActiveSessionScreen(
             onConfirm = viewModel::onConfirmAlternativeSelection,
         )
     }
+}
+
+/** How the bicycle is going. Null while it has not started. */
+@Composable
+private fun cardioStatusText(progress: CardioProgress): String? {
+    val performedSeconds = progress.cardio.performedSeconds
+    return when {
+        performedSeconds != null -> stringResource(
+            R.string.cardio_done,
+            CardioTimeFormatter.elapsed(performedSeconds),
+            CardioTimeFormatter.elapsed(progress.cardio.prescription.plannedSeconds),
+        )
+        progress.cardio.isRunning -> stringResource(
+            R.string.cardio_running,
+            CardioTimeFormatter.remaining(progress.remainingSeconds),
+        )
+        else -> null
+    }
+}
+
+/** Closing with the countdown running: what to do with those minutes first (HU-55, CA-55.10). */
+@Composable
+private fun CardioRunningDialog(
+    elapsedSeconds: Int,
+    canSave: Boolean,
+    onConfirm: () -> Unit,
+    onKeepGoing: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onKeepGoing,
+        title = { Text(text = stringResource(R.string.cardio_close_title)) },
+        text = {
+            Text(
+                text = if (canSave) {
+                    stringResource(R.string.cardio_close_message)
+                } else {
+                    stringResource(R.string.cardio_close_message_short)
+                },
+            )
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text(
+                    text = if (canSave) {
+                        stringResource(R.string.cardio_save_time, CardioTimeFormatter.elapsed(elapsedSeconds))
+                    } else {
+                        stringResource(R.string.cardio_close_discard)
+                    },
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onKeepGoing) { Text(text = stringResource(R.string.cardio_keep_going)) }
+        },
+    )
 }
 
 @Composable

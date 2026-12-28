@@ -27,6 +27,8 @@ class UpdateExerciseMovementCategoryUseCase @Inject constructor(
     }
 
     suspend operator fun invoke(exerciseId: Long, category: MovementCategory): Result {
+        // No exercise becomes cardio by hand (HU-55, CA-55.01).
+        require(category in MovementCategory.STRENGTH) { "Movement category must be a strength one" }
         val conflicts = MovementCategoryRule.conflicts(
             newCategory = category,
             otherSide = exerciseRepository.getRoutinesAssigningExercise(exerciseId),

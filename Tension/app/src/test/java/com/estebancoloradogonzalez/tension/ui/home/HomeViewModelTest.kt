@@ -10,6 +10,7 @@ import com.estebancoloradogonzalez.tension.domain.model.TreeState
 import com.estebancoloradogonzalez.tension.domain.model.UpcomingSession
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
 import com.estebancoloradogonzalez.tension.domain.usecase.alerts.GetActiveAlertCountUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioAtRiskUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.ClearTemporaryRoutineUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetActiveSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetMicrocycleCountUseCase
@@ -31,6 +32,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -60,6 +62,7 @@ class HomeViewModelTest {
     private val skipTodayUseCase: SkipTodayUseCase = mockk()
     private val undoSkipTodayUseCase: UndoSkipTodayUseCase = mockk()
     private val getTreeStateUseCase: GetTreeStateUseCase = mockk()
+    private val getCardioAtRiskUseCase: GetCardioAtRiskUseCase = mockk()
 
     @Before
     fun setUp() {
@@ -68,6 +71,7 @@ class HomeViewModelTest {
         every { getActiveAlertCountUseCase() } returns flowOf(0)
         every { getReassignableRoutinesUseCase() } returns flowOf(reassignOptions())
         every { getTreeStateUseCase() } returns flowOf(sproutTree())
+        coEvery { getCardioAtRiskUseCase() } returns null
     }
 
     @After
@@ -378,6 +382,54 @@ class HomeViewModelTest {
         assertNull(treeState?.daysSinceLastSession)
     }
 
+    // CA-55.11 (QA-23) — Skipping the day with bicycle minutes
+
+    @Test
+    fun `given 10 minutes of bicycle, when skipping the day, then it warns and discards nothing yet`() = runTest {
+        // Given
+        val viewModel = viewModelWithCardioAtRisk()
+
+        // When
+        viewModel.skipToday()
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(600, viewModel.uiState.value.cardioAtRiskSeconds)
+        coVerify(exactly = 0) { skipTodayUseCase() }
+
+        // When
+        viewModel.dismissCardioAtRisk()
+        advanceUntilIdle()
+
+        // Then
+        assertNull(viewModel.uiState.value.cardioAtRiskSeconds)
+        coVerify(exactly = 0) { skipTodayUseCase() }
+    }
+
+    @Test
+    fun `given the warning open, when discarding, then the day is skipped`() = runTest {
+        // Given
+        coEvery { skipTodayUseCase() } just runs
+        val viewModel = viewModelWithCardioAtRisk()
+        viewModel.skipToday()
+        advanceUntilIdle()
+
+        // When
+        viewModel.confirmSkipToday()
+        advanceUntilIdle()
+
+        // Then
+        assertNull(viewModel.uiState.value.cardioAtRiskSeconds)
+        coVerify(exactly = 1) { skipTodayUseCase() }
+    }
+
+    private fun TestScope.viewModelWithCardioAtRisk(): HomeViewModel {
+        every { getTodaySessionUseCase() } returns flowOf(regularTodaySession())
+        every { getActiveSessionUseCase() } returns flowOf(activeSession(registeredSets = 0))
+        coEvery { getCardioAtRiskUseCase() } returns 600
+        return createViewModel().also { advanceUntilIdle() }
+    }
+
     private fun sproutTree() = TreeState(
         stage = TreeGrowthStage.SPROUT,
         healthScore = 100,
@@ -402,6 +454,7 @@ class HomeViewModelTest {
         skipTodayUseCase = skipTodayUseCase,
         undoSkipTodayUseCase = undoSkipTodayUseCase,
         getTreeStateUseCase = getTreeStateUseCase,
+        getCardioAtRiskUseCase = getCardioAtRiskUseCase,
     )
 
     private fun regularTodaySession() = TodaySession(

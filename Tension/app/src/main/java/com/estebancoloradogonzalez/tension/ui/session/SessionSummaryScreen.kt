@@ -47,6 +47,7 @@ import com.estebancoloradogonzalez.tension.domain.model.ExerciseSummaryItem
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
 import com.estebancoloradogonzalez.tension.domain.model.SessionSummary
 import com.estebancoloradogonzalez.tension.domain.rules.HypertrophyRangeRule
+import com.estebancoloradogonzalez.tension.ui.components.CardioRecordBlock
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ProgressionIndicator
 import com.estebancoloradogonzalez.tension.ui.components.classificationColor
@@ -216,7 +217,15 @@ private fun SessionSummaryContent(
             )
         }
 
-        // 4. Spacer + Button
+        // 4. Cardio, apart from the weights and only if it was done (HU-55, CA-55.07)
+        summary.cardio?.let { record ->
+            item {
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                CardioRecordBlock(record = record)
+            }
+        }
+
+        // 5. Spacer + Button
         item {
             Spacer(modifier = Modifier.height(24.dp))
             Button(

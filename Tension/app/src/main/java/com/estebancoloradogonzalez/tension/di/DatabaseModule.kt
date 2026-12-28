@@ -3,6 +3,7 @@ package com.estebancoloradogonzalez.tension.di
 import android.content.Context
 import androidx.room.Room
 import com.estebancoloradogonzalez.tension.data.local.dao.AlertDao
+import com.estebancoloradogonzalez.tension.data.local.dao.CardioDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DailyRoutineOverrideDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DaySkipDao
 import com.estebancoloradogonzalez.tension.data.local.dao.EquipmentTypeDao
@@ -168,5 +169,11 @@ object DatabaseModule {
     @Provides
     fun provideExerciseOneRmDao(database: TensionDatabase): ExerciseOneRmDao {
         return database.exerciseOneRmDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCardioDao(database: TensionDatabase): CardioDao {
+        return database.cardioDao()
     }
 }

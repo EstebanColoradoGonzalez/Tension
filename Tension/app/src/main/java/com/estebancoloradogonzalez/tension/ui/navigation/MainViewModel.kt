@@ -2,13 +2,20 @@ package com.estebancoloradogonzalez.tension.ui.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetRunningCardioUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.SettleCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.profile.CheckProfileExistsUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.ResolveStaleSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.tree.RecalculateTreeStateUseCase
 import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
+import com.estebancoloradogonzalez.tension.ui.cardio.CardioCountdownLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -26,9 +33,19 @@ class MainViewModel @Inject constructor(
     private val resolveStaleSessionUseCase: ResolveStaleSessionUseCase,
     private val recalculateTreeStateUseCase: RecalculateTreeStateUseCase,
     private val currentDateProvider: CurrentDateProvider,
+    private val settleCardioUseCase: SettleCardioUseCase,
+    private val getRunningCardioUseCase: GetRunningCardioUseCase,
+    private val cardioCountdownLauncher: CardioCountdownLauncher,
 ) : ViewModel() {
 
+    private val _countdownToOpen = MutableStateFlow<Long?>(null)
+
+    /** Session whose countdown the navigation has to open, after tapping its notification. */
+    val countdownToOpen: StateFlow<Long?> = _countdownToOpen.asStateFlow()
+
     init {
+        resumeCountdown()
+
         // La primera emisión es inmediata —cubre el arranque de la app— y las siguientes
         // llegan al cruzar la medianoche con la app abierta. Es el único momento en que el
         // sistema puede resolver lo que quedó del día anterior: con la app cerrada no corre
@@ -48,6 +65,38 @@ class MainViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * The phone may have killed the application with the countdown running (HU-55, CA-55.14): if
+     * the time is up it is recorded, and if not the service comes back to finish it.
+     */
+    private fun resumeCountdown() {
+        viewModelScope.launch {
+            try {
+                if (settleCardioUseCase() == CardioSettlement.RUNNING) cardioCountdownLauncher.launch()
+            } catch (_: Exception) {
+                // Best-effort, like the sweep: the countdown is settled again wherever it is read.
+            }
+        }
+    }
+
+    /**
+     * Opens the countdown that is running **now**. Reopening the application from the recents
+     * delivers the old tap again, and by then there may be nothing to open.
+     */
+    fun onCountdownOpened() {
+        viewModelScope.launch {
+            try {
+                _countdownToOpen.value = getRunningCardioUseCase().first()?.sessionId
+            } catch (_: Exception) {
+                // The application is already open: the countdown is one tap away in the session.
+            }
+        }
+    }
+
+    fun onCountdownOpenHandled() {
+        _countdownToOpen.value = null
     }
 
     val startDestination: StateFlow<StartDestination> = checkProfileExistsUseCase()

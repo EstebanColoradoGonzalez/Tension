@@ -61,6 +61,7 @@ object EquipmentCatalog {
     const val BALON_MEDICINAL = 31L
     const val RODILLO_DE_ABDOMEN = 32L
     const val PARALELAS_DIP_STATION = 33L
+    const val STATIONARY_BIKE = 34L
 
     val ALL: List<SeedEquipmentType> = listOf(
         SeedEquipmentType(MAQUINA_ABDUCCION_ADUCCION, "Máquina Dual de Abducción y Aducción"),
@@ -97,6 +98,8 @@ object EquipmentCatalog {
         SeedEquipmentType(BALON_MEDICINAL, "Balón Medicinal"),
         SeedEquipmentType(RODILLO_DE_ABDOMEN, "Rodillo de Abdomen"),
         SeedEquipmentType(PARALELAS_DIP_STATION, "Paralelas/Dip Station"),
+        // Cardio (HU-55).
+        SeedEquipmentType(STATIONARY_BIKE, "Bicicleta Estática"),
     )
 
     fun byId(id: Long): SeedEquipmentType? = ALL.firstOrNull { it.id == id }

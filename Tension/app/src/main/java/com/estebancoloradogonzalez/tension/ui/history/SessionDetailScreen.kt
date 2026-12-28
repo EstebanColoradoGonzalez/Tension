@@ -45,6 +45,7 @@ import com.estebancoloradogonzalez.tension.domain.model.SessionDetailExercise
 import com.estebancoloradogonzalez.tension.domain.model.SetData
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.util.WeightConverter
+import com.estebancoloradogonzalez.tension.ui.components.CardioRecordBlock
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ProgressionIndicator
 import com.estebancoloradogonzalez.tension.ui.components.classificationLabel
@@ -228,6 +229,14 @@ private fun SessionDetailContent(
                 onClick = { onExerciseClick(exercise.exerciseId) },
             )
             HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+        }
+
+        // Cardio, apart from the weights and only if it was done (HU-55, CA-55.07).
+        detail.cardio?.let { record ->
+            item {
+                CardioRecordBlock(record = record)
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            }
         }
 
         // El historial registra lo ejecutado, y no haber ejecutado algo que estaba previsto

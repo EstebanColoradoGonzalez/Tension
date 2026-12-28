@@ -2,6 +2,7 @@ package com.estebancoloradogonzalez.tension.di
 
 import com.estebancoloradogonzalez.tension.data.repository.AlertRepositoryImpl
 import com.estebancoloradogonzalez.tension.data.repository.BackupRepositoryImpl
+import com.estebancoloradogonzalez.tension.data.repository.CardioRepositoryImpl
 import com.estebancoloradogonzalez.tension.data.repository.ExerciseRepositoryImpl
 import com.estebancoloradogonzalez.tension.data.repository.MetricsRepositoryImpl
 import com.estebancoloradogonzalez.tension.data.repository.OneRmRepositoryImpl
@@ -13,6 +14,7 @@ import com.estebancoloradogonzalez.tension.data.repository.TreeRepositoryImpl
 import com.estebancoloradogonzalez.tension.data.repository.WeekDayRepositoryImpl
 import com.estebancoloradogonzalez.tension.domain.repository.AlertRepository
 import com.estebancoloradogonzalez.tension.domain.repository.BackupRepository
+import com.estebancoloradogonzalez.tension.domain.repository.CardioRepository
 import com.estebancoloradogonzalez.tension.domain.repository.ExerciseRepository
 import com.estebancoloradogonzalez.tension.domain.repository.MetricsRepository
 import com.estebancoloradogonzalez.tension.domain.repository.OneRmRepository
@@ -97,4 +99,10 @@ abstract class RepositoryModule {
     abstract fun bindOneRmRepository(
         impl: OneRmRepositoryImpl,
     ): OneRmRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCardioRepository(
+        impl: CardioRepositoryImpl,
+    ): CardioRepository
 }

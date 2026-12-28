@@ -5,8 +5,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.domain.model.CardioProgress
 import com.estebancoloradogonzalez.tension.domain.model.SessionAdjustment
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioProgressUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StopCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.CloseSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.util.LoadDisplayMapper
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetSessionExercisesUseCase
@@ -45,6 +48,8 @@ class ActiveSessionViewModel @Inject constructor(
     private val addExerciseToSessionUseCase: AddExerciseToSessionUseCase,
     private val withdrawFromSessionUseCase: WithdrawFromSessionUseCase,
     private val getSessionMovementCategoryUseCase: GetSessionMovementCategoryUseCase,
+    private val getCardioProgressUseCase: GetCardioProgressUseCase,
+    private val stopCardioUseCase: StopCardioUseCase,
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -68,6 +73,7 @@ class ActiveSessionViewModel @Inject constructor(
     val withdrawDialogState: StateFlow<WithdrawDialogState> = _withdrawDialogState.asStateFlow()
 
     init {
+        observeCardio()
         viewModelScope.launch {
             val dayCategory = getSessionMovementCategoryUseCase(sessionId)
 
@@ -132,9 +138,56 @@ class ActiveSessionViewModel @Inject constructor(
         }
     }
 
+    /** Apart from the `combine` above: it ticks every second and the exercises do not change. */
+    private fun observeCardio() {
+        viewModelScope.launch {
+            getCardioProgressUseCase(sessionId).collect { progress ->
+                _uiState.update { current -> current.withCardio(progress) }
+            }
+        }
+    }
+
+    /** If the countdown ends with its question open, there is nothing to ask: closing goes on. */
+    private fun ActiveSessionUiState.withCardio(progress: CardioProgress?): ActiveSessionUiState {
+        val isQuestionOver = cardioCloseElapsedSeconds != null && progress?.cardio?.isRunning != true
+        return copy(
+            cardio = progress,
+            cardioCloseElapsedSeconds = cardioCloseElapsedSeconds.takeUnless { isQuestionOver },
+            showCloseDialog = showCloseDialog || isQuestionOver,
+        )
+    }
+
+    /**
+     * With the countdown running it asks first what to do with those minutes (HU-55, CA-55.10).
+     * Without a set of weights the session cannot be closed anyway, so nothing is asked.
+     */
     fun onCloseSessionRequested() {
-        if (_uiState.value.isClosing) return
-        _uiState.update { it.copy(showCloseDialog = true) }
+        val state = _uiState.value
+        if (state.isClosing) return
+        val runningCardio = state.cardio?.takeIf { it.cardio.isRunning }
+        if (runningCardio != null && state.hasAnySetRegistered) {
+            _uiState.update { it.copy(cardioCloseElapsedSeconds = runningCardio.elapsedSeconds) }
+        } else {
+            _uiState.update { it.copy(showCloseDialog = true) }
+        }
+    }
+
+    /** Saves the time of the bicycle, or drops it below one minute, and goes on closing. */
+    fun onCardioCloseConfirmed() {
+        val elapsedSeconds = _uiState.value.cardioSecondsToSave ?: return
+        _uiState.update { it.copy(cardioCloseElapsedSeconds = null) }
+        viewModelScope.launch {
+            try {
+                stopCardioUseCase(sessionId, elapsedSeconds)
+                _uiState.update { it.copy(showCloseDialog = true) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun onCardioCloseDismissed() {
+        _uiState.update { it.copy(cardioCloseElapsedSeconds = null) }
     }
 
     fun onCloseDialogDismissed() {

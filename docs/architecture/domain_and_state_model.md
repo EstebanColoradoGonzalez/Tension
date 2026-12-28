@@ -2,7 +2,7 @@
 
 > Este documento define la arquitectura estructural de la memoria del sistema y el ciclo de vida de sus entidades. Actúa simultáneamente como Modelo Entidad-Relación, Diccionario de Datos y Máquina de Estados. Se utiliza una sintaxis declarativa (pseudo-código estilo Prisma/TypeScript) para definir las estructuras, utilizando los comentarios inline como el diccionario de datos.
 >
-> **Versión de esquema:** 30 (migraciones registradas: v1 → v2 → … → v18 → v19). **Ni v20, ni v21, ni v22, ni v23, ni v24, ni v25 tienen migración**: v20 (HU-39) retira `exercise.equipment_type_id`, introduce `exercise_equipment` y añade `exercise_set.equipment_type_id`; v21 (HU-40) reclave `exercise_progression` por el par `(exercise_id, equipment_type_id)` e introduce `session_exercise_progression`; v22 (HU-41) añade `muscle_zone.sort_order`, `exercise_muscle_zone.is_primary` y `plan_assignment.suggested_equipment_type_id`; v23 (HU-42) introduce `exercise_one_rm`; v24 (HU-43) añade `session_exercise.is_extra`, `prescribed_sets` y `prescribed_reps`, e introduce `session_withdrawal`; v25 (HU-46) añade `exercise.movement_category` y `routine.movement_category` —`NOT NULL` y sin default—, el conteo hacia la subida en `exercise_progression` (`top_range_streak`, `top_range_weight_kg`, `last_range_reading`) y en `session_exercise_progression` (`range_reading`, `top_range_streak`), y sube a 10 el default de `profile.plateau_base_threshold`; v26 (HU-48) retira `profile.experience_level`; v27 (HU-49) añade `exercise.body_weight_percent` (default 0) y `exercise_one_rm.achieved_on` (`NOT NULL`, sin default); v28 (HU-51) retira las tablas `deload` y `deload_frozen_version` y la columna `session.deload_id`, sin migración; v29 (HU-53) añade `session_exercise_progression.weight_raised` (`NOT NULL`, default 0), sin migración; v30 (HU-54) añade `exercise_progression.raise_pending` (`NOT NULL`, default 0) y `exercise_progression.mastered_weight_kg`, y retira `exercise_progression.prescribed_load_kg`, `exercise_progression.last_range_reading`, `session_exercise_progression.prescribed_load_kg` y `session_exercise_progression.range_reading`, sin migración: el sistema deja de proponer pesos y desaparece «Bajar peso». La excepción documentada a RNF19 (ADR-019) resuelve estos cambios sobre instalación fresca. Una base anterior no puede abrir el build vigente — el reinicio lo realiza el ejecutante desinstalando y reinstalando, no la aplicación, y el historial anterior se pierde como consecuencia aceptada.
+> **Versión de esquema:** 31 (migraciones registradas: v1 → v2 → … → v18 → v19). **Ni v20, ni v21, ni v22, ni v23, ni v24, ni v25 tienen migración**: v20 (HU-39) retira `exercise.equipment_type_id`, introduce `exercise_equipment` y añade `exercise_set.equipment_type_id`; v21 (HU-40) reclave `exercise_progression` por el par `(exercise_id, equipment_type_id)` e introduce `session_exercise_progression`; v22 (HU-41) añade `muscle_zone.sort_order`, `exercise_muscle_zone.is_primary` y `plan_assignment.suggested_equipment_type_id`; v23 (HU-42) introduce `exercise_one_rm`; v24 (HU-43) añade `session_exercise.is_extra`, `prescribed_sets` y `prescribed_reps`, e introduce `session_withdrawal`; v25 (HU-46) añade `exercise.movement_category` y `routine.movement_category` —`NOT NULL` y sin default—, el conteo hacia la subida en `exercise_progression` (`top_range_streak`, `top_range_weight_kg`, `last_range_reading`) y en `session_exercise_progression` (`range_reading`, `top_range_streak`), y sube a 10 el default de `profile.plateau_base_threshold`; v26 (HU-48) retira `profile.experience_level`; v27 (HU-49) añade `exercise.body_weight_percent` (default 0) y `exercise_one_rm.achieved_on` (`NOT NULL`, sin default); v28 (HU-51) retira las tablas `deload` y `deload_frozen_version` y la columna `session.deload_id`, sin migración; v29 (HU-53) añade `session_exercise_progression.weight_raised` (`NOT NULL`, default 0), sin migración; v30 (HU-54) añade `exercise_progression.raise_pending` (`NOT NULL`, default 0) y `exercise_progression.mastered_weight_kg`, y retira `exercise_progression.prescribed_load_kg`, `exercise_progression.last_range_reading`, `session_exercise_progression.prescribed_load_kg` y `session_exercise_progression.range_reading`, sin migración: el sistema deja de proponer pesos y desaparece «Bajar peso»; v31 (HU-55) añade `plan_cardio`, `session_cardio`, `cardio_countdown` y `profile.countdown_notice_shown` (`NOT NULL`, default 0), sin migración. La excepción documentada a RNF19 (ADR-019) resuelve estos cambios sobre instalación fresca. Una base anterior no puede abrir el build vigente — el reinicio lo realiza el ejecutante desinstalando y reinstalando, no la aplicación, y el historial anterior se pierde como consecuencia aceptada.
 >
 > El código declara la frontera en `Migrations.LAST_MIGRATED_VERSION` (**19**): por debajo de ella la cadena de migraciones es continua y sin huecos, y el salto de ahí a la versión del esquema es la excepción de ADR-019, que sube historia por historia de forma deliberada. Las migraciones `16→17`, `17→18` y `18→19`, ausentes durante tres versiones, se repusieron después de dejar la aplicación incapaz de abrir cualquier base existente.
 
@@ -79,7 +79,7 @@ model equipment_type {
 // ==========================================
 // ENTIDAD: exercise
 // PROPÓSITO: Catálogo de ejercicios del sistema.
-// Contiene 39 ejercicios precargados (seed) y se extiende
+// Contiene 40 ejercicios precargados (seed) y se extiende
 // con ejercicios creados por el ejecutante (RF-62).
 // Agnóstico de rutina — se asigna libremente al plan.
 // Entidad central: referenciada por plan, sesiones,
@@ -191,6 +191,7 @@ model profile {
   id                INTEGER  @id @default(1) @check("= 1")                       // Siempre 1. Garantiza fila única.
   height_m          REAL     @notNull @check("> 0")                               // Altura en metros. Inmutable en la práctica (raramente cambia).
   weekly_frequency  INTEGER  @notNull @default(6) @check(">= 4 AND <= 6")         // Objetivo de sesiones semanales: 4, 5 o 6. Denominador del KPI de Adherencia.
+  countdown_notice_shown INTEGER @notNull @default(0)                              // HU-55. Booleano. 1 = ya se informó, una sola vez, que sin notificaciones no se ve el tiempo restante fuera de la aplicación (CA-55.15).
   plateau_base_threshold INTEGER @notNull @default(10) @check(">= 3 AND <= 15")    // Parámetro del sistema. Por defecto 10 desde HU-46 (antes 5: un umbral bajo generaba falsas alertas de meseta, CA-46.07). Sesiones consecutivas sin progresión que definen la meseta antes de aplicar la dificultad del ejercicio. Modela el ritmo de la persona (metabolismo, genética, condición corporal). Configurable desde Ajustes. Su cambio rige desde la siguiente evaluación: no recalcula estados de progresión ya asignados.
   created_at        TEXT     @notNull                                             // Fecha de creación del perfil ISO 8601. Inmutable.
 }
@@ -485,6 +486,39 @@ model exercise_one_rm {
 }
 
 // ==========================================
+// ENTIDADES: plan_cardio, session_cardio, cardio_countdown
+// PROPÓSITO: La bicicleta que cierra la sesión (HU-55).
+// Viven FUERA de plan_assignment y session_exercise a
+// propósito: toda estadística de pesas —tonelaje, volumen,
+// RIR, progresión, 1RM, alertas, estado de la sesión,
+// árbol— lee esas tablas, así que el cardio no puede
+// alterarla ni por olvido (CA-55.08, CA-55.09).
+// ==========================================
+model plan_cardio {
+  routine_version_id INTEGER  @id @fk(routine_version.id)  // PK: a lo sumo una bicicleta por rutina. ON DELETE CASCADE.
+  exercise_id        INTEGER  @notNull @fk(exercise.id)    // ON DELETE RESTRICT.
+  cardio_type        TEXT     @notNull                     // Ver Enum CardioType.
+  planned_seconds    INTEGER  @notNull                     // 900 o 300 en el plan por defecto.
+  is_optional        INTEGER  @notNull @default(0)         // Booleano. Solo una etiqueta: omitirla nunca tiene consecuencias.
+}
+
+model session_cardio {
+  session_id         INTEGER  @id @fk(session.id)          // PK: a lo sumo una por sesión. ON DELETE CASCADE.
+  exercise_id        INTEGER  @notNull @fk(exercise.id)    // ON DELETE RESTRICT.
+  cardio_type        TEXT     @notNull                     // Copiado de plan_cardio al INICIAR la sesión, igual que los dos siguientes:
+  planned_seconds    INTEGER  @notNull                     // cambiar el plan después no altera lo que la sesión tenía previsto.
+  is_optional        INTEGER  @notNull @default(0)
+  performed_seconds  INTEGER  @optional                    // Tiempo real, desde 60. NULL = no se hizo (CA-55.07, CA-55.13).
+}
+
+model cardio_countdown {
+  session_id            INTEGER  @id @fk(session_cardio.session_id)  // La fila existe SOLO mientras la cuenta corre. ON DELETE CASCADE.
+  started_at_elapsed_ms INTEGER  @notNull                            // Instante de inicio en el reloj monótono del teléfono. El restante se calcula, nunca se guarda (CA-55.14).
+  boot_count            INTEGER  @notNull                            // Arranque del teléfono: si cambió, la cuenta se perdió.
+  // No viaja en el respaldo: solo significa algo en ese teléfono y ese arranque.
+}
+
+// ==========================================
 // ENTIDAD: alert
 // PROPÓSITO: Alertas generadas por el motor de reglas.
 // Informativas y no bloqueantes. Se generan al cierre
@@ -536,6 +570,10 @@ model alert {
 | `routine` | `1 : N` | `alert (routine_id)` | "Genera alertas de rutina" | CASCADE: si se elimina una rutina, sus alertas se eliminan. |
 | `exercise` | `1 : N` | `exercise_one_rm` | "Acumula un récord por implemento" | RESTRICT: un ejercicio no se puede eliminar si tiene algún 1RM registrado. |
 | `equipment_type` | `1 : N` | `exercise_one_rm` | "Identifica el par del récord" | RESTRICT: un tipo de equipamiento no se puede eliminar si algún 1RM lo referencia. |
+| `routine_version` | `1 : 0..1` | `plan_cardio` | "Cierra con cardio" | CASCADE: si se elimina una versión, su bicicleta se elimina (HU-55). |
+| `session` | `1 : 0..1` | `session_cardio` | "Registra su cardio" | CASCADE: descartar una sesión elimina sus minutos (CA-55.11). |
+| `session_cardio` | `1 : 0..1` | `cardio_countdown` | "Tiene una cuenta en marcha" | CASCADE: sin sesión no queda ninguna cuenta corriendo. |
+| `exercise` | `1 : N` | `plan_cardio`, `session_cardio` | "Es el cardio de" | RESTRICT, igual que en las asignaciones. |
 | `exercise_set` | `—` | `exercise_one_rm` | **Sin relación declarada** | `exercise_one_rm` no apunta a la serie que lo produjo. La dependencia es de **lectura** —el récord se calcula al persistir la serie— y no de integridad: una FK haría que borrar la serie arrastrara un máximo que, sin retro-cálculo, ya no se podría reconstruir. La dirección es única, como en `tree_state`: el 1RM lee del historial y ninguna entidad del sistema lee del 1RM. |
 | `session` | `1 : N` | `session_withdrawal` | "Registra retiros temporales" | CASCADE: si se elimina una sesión, sus retiros se eliminan. El retiro es un dato de la sesión, del mismo orden que una serie. |
 | `exercise` | `1 : N` | `session_withdrawal` | "Fue retirado de sesiones" | RESTRICT: un ejercicio no se puede eliminar si alguna sesión registra haberlo retirado. |
@@ -602,8 +640,16 @@ enum MovementCategory {
   PUSH  // Empuje. Press, aperturas, elevaciones laterales, extensiones de tríceps.
   PULL  // Jalón. Remos, jalones, dominadas, curls, trapecio y TODO lo que trabaja abdomen (RN-10).
   LEGS  // Pierna. Categoría completamente aislada de las otras dos.
+  CARDIO  // Cardio (HU-55). Solo la Bicicleta Estática. No es elegible: ningún selector la ofrece, y crear o cambiar un ejercicio a Cardio se rechaza (`MovementCategory.STRENGTH` son las tres anteriores). Ninguna rutina es de Cardio.
   // HU-46. Una sola por ejercicio y por rutina. La compatibilidad es igualdad estricta (MovementCategoryRule).
   // Las etiquetas «Empuje», «Jalón», «Pierna» son presentación y no se almacenan.
+}
+
+enum CardioType {
+  ZONE_2     // "Zona 2". 75 a 85 RPM, resistencia baja a media.
+  EASY       // "Suave". Ritmo cómodo, resistencia baja, esfuerzo 6 de 10.
+  VERY_EASY  // "Muy suave". Pedaleo muy ligero para soltar las piernas.
+  // HU-55. Es guía en pantalla, no un dato que el ejecutante reporte: resistencia, RPM y esfuerzo no se registran (RN-3).
 }
 
 enum WeightUnit {
@@ -763,7 +809,7 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
 
   *Tres zonas se retiraron en HU-41 por quedar cubiertas por otras más específicas, y sus identificadores quedan libres sin reutilizarse:* `4 Espalda Media` (cubierta por trapecio, romboides y espalda alta), `7 Hombro` (por los tres deltoides y el manguito rotador) y `19 Antebrazo` (por braquial y braquiorradial). *`Abductores` y `Cuello` se conservan sin ejercicio* para que el ejecutante pueda catalogar ejercicios propios de esas zonas. *`Core` no se crea:* no es un músculo sino una región, y los movimientos anti-rotación se catalogan por `Oblicuos` y `Recto Abdominal`.
 
-- **`equipment_type` (33 filas):** Catálogo completo de tipos **atómicos** precargado. Definido en `data/local/seed/EquipmentCatalog.kt`. El identificador es la posición declarada (HU-52 renumeró el catálogo para que las 19 máquinas específicas ocupen el lugar de la antigua `Máquina`, antes de `Máquina Smith`):
+- **`equipment_type` (34 filas):** Catálogo completo de tipos **atómicos** precargado. Definido en `data/local/seed/EquipmentCatalog.kt`. El identificador es la posición declarada (HU-52 renumeró el catálogo para que las 19 máquinas específicas ocupen el lugar de la antigua `Máquina`, antes de `Máquina Smith`):
 
   | id | Nombre | Origen |
   |----|--------|--------|
@@ -800,6 +846,7 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
   | 31 | Balón Medicinal | existente — sin ejercicio seed |
   | 32 | Rodillo de Abdomen | existente — sin ejercicio seed |
   | 33 | Paralelas/Dip Station | existente — sin ejercicio seed |
+  | 34 | Bicicleta Estática | nuevo en HU-55 |
 
   *HU-39 retiró 10 tipos por compuestos, duplicados o por no constituir maquinaria independiente:* `Mancuernas` (plural, colapsado en *Mancuerna*), `Pesa`, `Máquina Multiestación` (subsumido entonces en *Máquina*), `Polea con Cuerda` y `Polea con Barra en V` (son agarres, no equipamiento), `Mancuerna o Polea`, `Mancuerna o Polea o Barra`, `Barra o Mancuernas`, `Mancuernas o Polea` y `Mancuerna o Pesa Rusa`. **Ningún tipo del catálogo expresa una disyunción: un tipo, un implemento.**
 
@@ -852,12 +899,15 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
   | Remo Unilateral Polea Alta | Polea | 0 | 0 | 0 |
   | Trapecios con Apoyo en Banco Inclinado | Mancuerna, Barra, Máquina Smith | 0 | 0 | 0 |
   | Sentadilla Squat | Máquina V-Squat | 0 | 0 | 0 |
+  | Bicicleta Estática | Bicicleta Estática | 0 | 0 | 0 |
 
   *Notas de identidad:* `Jalón al Pecho` es el mismo ejercicio antes llamado "Tirón de Dorsales" — renombrado en HU-29. **HU-39 renombró ocho** para quitarles el implemento del nombre, que dejó de ser parte de su identidad: *Elevación de Pantorrilla en Máquina de Pie* → **Elevación de Pantorrilla de Pie**, *Extensión de Tríceps en Polea (Pushdown)* → **Extensión de Tríceps (Pushdown)**, *Extensión de Tríceps por encima de la Cabeza* → **Extensión de Tríceps sobre Cabeza**, *Sentadilla de Zumo* → **Sentadilla Sumo**, *Vuelos Posteriores* → **Vuelos Posteriores (Pájaros)**, *Zancadas* → **Zancadas (Lunges)**, *Remo Unilateral en Polea Baja* → **Remo Unilateral Polea Baja** y *Remo Unilateral en Polea Alta* → **Remo Unilateral Polea Alta**. Cada renombrado conserva su identificador, su recurso visual, su clasificación muscular y su historial — el asset **no** se renombra, igual que en HU-29. **HU-50 renombró** *Remo Horizontal* → **Remo Gironda**, el nombre de uso de El Ejecutante para ese movimiento: mismo id (32), mismos implementos y zonas, mismo `media_resource` (`remo_horizontal_polea`) y mismo historial — no hay ejercicio duplicado. **HU-52 renombró** *Remo Unilateral Polea Baja* → **Remo Gironda Unilateral**, con el mismo criterio: mismo id (36), mismo implemento (`Polea`), mismo `media_resource`, mismas zonas, categoría (Jalón) y dificultad, mismo puesto en el plan (Rutina 2, segundo puesto, 3 series) — no hay ejercicio duplicado.
 
   *HU-41 añadió el ejercicio 38, `Trapecios con Apoyo en Banco Inclinado`* —`Mancuerna`, `Barra` y `Máquina Smith`, dificultad media— para el cuarto puesto del viernes, del que sale *Remo Unilateral Polea Alta*. Es la única alta del catálogo desde HU-29. Su `media_resource` es `trapecios_con_apoyo_banco_inclinado_mancuernas`, **sin el «en»** que el nombre sí lleva: manda el archivo, y el asset no se renombra.
 
   *HU-50 añadió el ejercicio 39, `Sentadilla Squat`* —la sentadilla en máquina de sentadilla— con `Máquina` como único implemento (desde HU-52, `Máquina V-Squat`), **Cuádriceps** (principal) y **Glúteo Mayor** (secundaria), categoría **Pierna**, dificultad **baja**, sin peso corporal y `media_resource = sentadilla_squat`. Hereda la catalogación muscular y la dificultad de su hermana `Sentadilla Hack`. **No entra al plan por defecto**: queda en el Diccionario, elegible como alternativa de slot o para asignación manual en sesiones de Pierna.
+
+  *HU-55 añadió el ejercicio 40, `Bicicleta Estática`*, el único de categoría **Cardio**: implemento `Bicicleta Estática`, **sin zonas musculares** y con `media_resource = bicicleta_estatica`. Es la única excepción a «todo ejercicio tiene una zona principal»: una zona sumaría su tiempo al volumen de pesas. Su `progression_difficulty` guarda el valor por defecto porque la columna es obligatoria, pero no significa nada y la ficha no la muestra.
 
   *`Dominadas` es el único ejercicio seed de peso corporal.* De sus tres implementos, solo `Peso Añadido` habilita la captura de carga: `Barra Fija` es la dominada estricta con el propio peso y `Máquina de Dominadas Asistidas` es la asistida, cuyo contrapeso resta esfuerzo (ver `ExternalLoadRule`).
 
@@ -871,8 +921,8 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
   | **Jalón** (18) | Jalón al Pecho, Dominadas, Remo T Inclinado, Remo Gironda, Remo Gironda Unilateral, Remo Unilateral Polea Alta, Pull-Over, Face Pull, Vuelos Posteriores (Pájaros), Trapecios con Apoyo en Banco Inclinado, Remo al Mentón, Curl Martillo, Curl Bayesian en Banco Inclinado, Curl de Predicador, Curl de Concentración, Curl de Martillo Cruzado, Crunch Abdominal, Press Pallof |
   | **Pierna** (12) | Sentadilla Hack, Prensa Inclinada, Sentadilla Búlgara, Sentadilla Sumo, Zancadas (Lunges), Extensión de Cuádriceps, Curl de Isquiotibiales Sentado, Peso Muerto Rumano, Hip Thrust, Aductores, Elevación de Pantorrilla de Pie, Sentadilla Squat |
 
-- **`exercise_equipment` (101 filas):** Los implementos que cada uno de los 39 ejercicios seed admite, según la tabla anterior. Ningún ejercicio queda con la lista vacía. 8 ejercicios admiten un solo implemento, 10 admiten dos, 11 admiten tres y 10 admiten cuatro. De los 33 tipos del catálogo, 28 tienen al menos un ejercicio y 5 nacen sin ninguno. HU-52 reemplazó `Máquina` uno a uno, en la misma posición de la lista, en los 21 ejercicios que la admitían, así que el total y la distribución no cambiaron.
-- **`exercise_muscle_zone` (89 filas):** Cada uno de los 39 ejercicios seed está vinculado a sus zonas musculares por criterio biomecánico —el músculo que ejecuta el movimiento, no la máquina ni la ubicación aparente— y **con jerarquía** desde HU-41: **53 relaciones principales y 36 secundarias** (HU-50 suma las dos de `Sentadilla Squat`). Ningún ejercicio queda sin zona principal y ninguna zona figura a la vez como principal y secundaria del mismo ejercicio. La tabla cerrada la declara CA-41.03 y la verifican `MuscleZoneCatalogTest` y `ExerciseCatalogTest`, que la transcriben desde el texto de la historia y no desde el código. *`Remo al Mentón` fue recatalogado dos veces: HU-29 lo llevó de Hombro + Trapecio a Espalda Alta porque el catálogo de entonces no tenía con qué distinguirlos, y HU-41 lo devuelve a Deltoides Lateral + Trapecio Superior (principales) con Bíceps Braquial (secundaria).*
+- **`exercise_equipment` (102 filas):** Los implementos que cada uno de los 40 ejercicios seed admite, según la tabla anterior. Ningún ejercicio queda con la lista vacía. 9 ejercicios admiten un solo implemento, 10 admiten dos, 11 admiten tres y 10 admiten cuatro. De los 34 tipos del catálogo, 29 tienen al menos un ejercicio y 5 nacen sin ninguno. HU-52 reemplazó `Máquina` uno a uno, en la misma posición de la lista, en los 21 ejercicios que la admitían, así que el total y la distribución no cambiaron.
+- **`exercise_muscle_zone` (89 filas):** Cada uno de los 39 ejercicios seed de pesas está vinculado a sus zonas musculares por criterio biomecánico —el músculo que ejecuta el movimiento, no la máquina ni la ubicación aparente— y **con jerarquía** desde HU-41: **53 relaciones principales y 36 secundarias** (HU-50 suma las dos de `Sentadilla Squat`). Ningún ejercicio queda sin zona principal y ninguna zona figura a la vez como principal y secundaria del mismo ejercicio. La tabla cerrada la declara CA-41.03 y la verifican `MuscleZoneCatalogTest` y `ExerciseCatalogTest`, que la transcriben desde el texto de la historia y no desde el código. *`Remo al Mentón` fue recatalogado dos veces: HU-29 lo llevó de Hombro + Trapecio a Espalda Alta porque el catálogo de entonces no tenía con qué distinguirlos, y HU-41 lo devuelve a Deltoides Lateral + Trapecio Superior (principales) con Bíceps Braquial (secundaria).*
 
 - **`rotation_state` (1 fila):** Se inicializa con `id=1, microcycle_position=1, microcycle_count=0` junto con el perfil del ejecutante al completar el onboarding.
 
@@ -898,6 +948,18 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
 
 - **`session_withdrawal` (0 filas):** No se siembra. Nace vacía y solo crece cuando el ejecutante retira un ejercicio de una sesión en curso, dentro del presupuesto que sus añadidos le dan (CA-43.04). Una base recién instalada no tiene ninguna sesión, así que no hay nada que rellenar ni retro-calcular. El detalle de una sesión sin filas aquí no muestra ningún aviso de retiro, que es exactamente lo correcto: no se retiró nada.
 
+- **`plan_cardio` (5 filas, HU-55):** La bicicleta que cierra cada rutina, declarada en `DefaultPlan.CARDIO`. La Rutina 2 no tiene. Las 35 asignaciones de pesas no cambian.
+
+  | Rutina | Tipo | Tiempo | Opcional |
+  |---|---|---|---|
+  | 1. Push, Deltoides | Zona 2 | 15 min | No |
+  | 3. Lower, Cuádriceps | Muy suave | 5 min | Sí |
+  | 4. Push, Tríceps | Zona 2 | 15 min | No |
+  | 5. Pull, Trapecios y Espalda Media | Suave | 15 min | No |
+  | 6. Lower, Isquiotibiales y Glúteo | Muy suave | 5 min | Sí |
+
+- **`session_cardio` y `cardio_countdown` (0 filas, HU-55):** No se siembran. La primera recibe una fila al iniciar una sesión cuya rutina tiene bicicleta; la segunda, solo mientras la cuenta regresiva corre.
+
 - **`exercise_one_rm` (0 filas):** No se siembra, por la misma razón que `tree_state` y con una consecuencia distinta. La tabla nace vacía: cada fila aparece la primera vez que una serie del par cumple la condición de referencia, y desde HU-49 se reconstruye entera desde las series de referencia en cada escritura. No hay retro-cálculo — el cambio de esquema se resuelve por instalación fresca (ADR-019), así que al llegar la historia no existe historial previo que rellenar. Mientras no haya ninguna fila, la vista de 1RM presenta su estado vacío explicativo en lugar de una lista en blanco.
 
 - **`routine_current_version` (1 fila por rutina del plan):** Se inicializa con `current_version_number=1` para cada rutina que el ejecutante crea al configurar su plan.
@@ -915,7 +977,7 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
   - **Slots duales (4):** Rutina 1 **slot 1**, Rutina 2 slot 1, Rutina 3 **slot 2**, Rutina 5 **slot 3** (posiciones de HU-50). El primer ejercicio del par es el primario y el segundo la alternativa; ambos comparten series y repeticiones, **pero no el equipamiento sugerido** — son ejercicios distintos con opciones distintas.
 
   - **Corrección de dos sugerencias respecto de lo que El Ejecutante hace de verdad:** el Press Militar (Rutina 1) pasa de *Barra* a *Mancuerna* y el Peso Muerto Rumano (Rutina 6) de *Mancuerna* a *Barra*. Ninguno de los dos ejercicios pierde la opción con la que se sugería antes, así que no cambia el catálogo de implementos ni ninguna regla de progresión; solo lo que el selector preselecciona al registrar la serie. El cambio quedó en la misma dirección que el recurso multimedia de cada ejercicio (`press_militar_mancuernas` y `peso_muerto_rumano_barra`), que ya lo mostraban. Aplica solo a instalaciones frescas (beta sin migración).
-  - **Fuera del plan por defecto pero presentes en el Diccionario (9):** Cruce de Polea Alta, Curl de Concentración, Curl de Martillo Cruzado, Press Pallof, Sentadilla Sumo, Remo al Mentón, Zancadas (Lunges), Remo Unilateral Polea Alta y Sentadilla Squat. Siguen disponibles como alternativa de slot o para asignación manual: salir del plan no es salir del catálogo.
+  - **Fuera del plan por defecto pero presentes en el Diccionario (9 de pesas):** Cruce de Polea Alta, Curl de Concentración, Curl de Martillo Cruzado, Press Pallof, Sentadilla Sumo, Remo al Mentón, Zancadas (Lunges), Remo Unilateral Polea Alta y Sentadilla Squat. Siguen disponibles como alternativa de slot o para asignación manual: salir del plan no es salir del catálogo.
   - **Determinación del día:** la rutina propuesta es la que `week_day` asigna al día de hoy — lunes a sábado entrenan, el domingo descansa. La secuencia Push → Pull → Lower → Push → Pull → Lower deja de ser una rotación por posición y pasa a ser la lectura del calendario.
   - **Microciclo:** `rotation_state` sigue avanzando una posición por sesión cerrada y contando un microciclo cada 6 cierres, exactamente como antes. Con 6 rutinas y 6 días de entrenamiento, un microciclo equivale a una semana completa.
 

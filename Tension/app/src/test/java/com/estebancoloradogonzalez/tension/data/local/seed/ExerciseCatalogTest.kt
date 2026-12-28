@@ -19,8 +19,8 @@ class ExerciseCatalogTest {
         zoneIds.map { MuscleZoneCatalog.byId(it)!!.name }
 
     @Test
-    fun `given the seed catalog, when counting exercises, then there are exactly 39`() {
-        assertEquals(39, ExerciseCatalog.ALL.size)
+    fun `given the seed catalog, when counting exercises, then there are exactly 40`() {
+        assertEquals(40, ExerciseCatalog.ALL.size)
     }
 
     @Test
@@ -53,8 +53,8 @@ class ExerciseCatalogTest {
     }
 
     @Test
-    fun `no exercise is left without a primary muscle zone`() {
-        ExerciseCatalog.ALL.forEach { exercise ->
+    fun `given the strength exercises, when reading their zones, then each has a primary one`() {
+        ExerciseCatalog.ALL.filter { it.movementCategory != MovementCategory.CARDIO }.forEach { exercise ->
             assertTrue(
                 "${exercise.name} sin zona principal",
                 exercise.primaryMuscleZoneIds.isNotEmpty(),
@@ -112,7 +112,7 @@ class ExerciseCatalogTest {
      * tiene su propia prueba contra la tabla de CA-41.01.
      */
     @Test
-    fun `given the acceptance table, when reading the zones of every exercise, then the 39 match exactly`() {
+    fun `given the acceptance table, when reading the zones of every exercise, then the 40 match exactly`() {
         val expected = mapOf(
             "Aductores" to (listOf("Aductores") to emptyList<String>()),
             "Cruce de Polea Alta" to (listOf("Pectoral Inferior") to listOf("Deltoides Anterior")),
@@ -178,9 +178,11 @@ class ExerciseCatalogTest {
                     ),
             // Added by HU-50 (CA-50.03): identical to Sentadilla Hack.
             "Sentadilla Squat" to (listOf("Cuádriceps") to listOf("Glúteo Mayor")),
+            // Added by HU-55 (CA-55.01): no zones, so that it adds no volume to the weights.
+            "Bicicleta Estática" to (emptyList<String>() to emptyList()),
         )
 
-        assertEquals(39, expected.size)
+        assertEquals(40, expected.size)
         assertEquals(
             expected,
             ExerciseCatalog.ALL.associate { exercise ->
@@ -204,7 +206,7 @@ class ExerciseCatalogTest {
     // ============================================================
 
     @Test
-    fun `given the seed catalog, when listing equipment, then there are 33 atomic types in declared order`() {
+    fun `given the seed catalog, when listing equipment, then there are 34 atomic types in declared order`() {
         assertEquals(
             listOf(
                 // HU-52: the 19 specific machines take the place of the generic one.
@@ -241,6 +243,7 @@ class ExerciseCatalogTest {
                 "Balón Medicinal",
                 "Rodillo de Abdomen",
                 "Paralelas/Dip Station",
+                "Bicicleta Estática",
             ),
             EquipmentCatalog.ALL.map { it.name },
         )
@@ -248,7 +251,7 @@ class ExerciseCatalogTest {
 
     /** El identificador encoda el orden declarado: es el que la interfaz presenta. */
     @Test
-    fun `given the seed catalog, when reading equipment ids, then they are the positions one to 33`() {
+    fun `given the seed catalog, when reading equipment ids, then they are the positions one to 34`() {
         // Given
         val catalog = EquipmentCatalog.ALL
 
@@ -256,7 +259,7 @@ class ExerciseCatalogTest {
         val ids = catalog.map { it.id }
 
         // Then
-        assertEquals((1L..33L).toList(), ids)
+        assertEquals((1L..34L).toList(), ids)
     }
 
     @Test
@@ -346,9 +349,9 @@ class ExerciseCatalogTest {
     // ============================================================
 
     @Test
-    fun `given the seed catalog, when counting equipment relations, then they total 101`() {
+    fun `given the seed catalog, when counting equipment relations, then they total 102`() {
         val relations = ExerciseCatalog.ALL.sumOf { it.equipmentTypeIds.size }
-        assertEquals(101, relations)
+        assertEquals(102, relations)
     }
 
     @Test
@@ -385,7 +388,7 @@ class ExerciseCatalogTest {
      * recategorización enunciada por diferencias deja ambigüedad en el sembrado.
      */
     @Test
-    fun `given the acceptance table, when reading the equipment of every exercise, then the 39 match exactly`() {
+    fun `given the acceptance table, when reading the equipment of every exercise, then the 40 match exactly`() {
         val expected = mapOf(
             1L to listOf("Máquina Dual de Abducción y Aducción", "Polea", "Banda Elástica"),
             2L to listOf("Polea"),
@@ -426,9 +429,10 @@ class ExerciseCatalogTest {
             37L to listOf("Polea"),
             38L to listOf("Mancuerna", "Barra", "Máquina Smith"),
             39L to listOf("Máquina V-Squat"), // HU-50 (CA-50.03), HU-52 (CA-52.02)
+            40L to listOf("Bicicleta Estática"), // HU-55 (CA-55.01)
         )
 
-        assertEquals(39, expected.size)
+        assertEquals(40, expected.size)
         expected.forEach { (exerciseId, equipmentNames) ->
             assertEquals(
                 "Equipamiento incorrecto en ${ExerciseCatalog.byId(exerciseId)!!.name}",
@@ -521,9 +525,9 @@ class ExerciseCatalogTest {
     }
 
     @Test
-    fun `given the hu-39 renames, when counting the other exercises, then thirty-one remain`() {
+    fun `given the hu-39 renames, when counting the other exercises, then thirty-two remain`() {
         val renamedIds = setOf(9L, 12L, 13L, 23L, 26L, 33L, 36L, 37L)
-        assertEquals(31, ExerciseCatalog.ALL.count { it.id !in renamedIds })
+        assertEquals(32, ExerciseCatalog.ALL.count { it.id !in renamedIds })
     }
 
     @Test
@@ -785,11 +789,14 @@ class ExerciseCatalogTest {
 
     /**
      * CA-41.03: the progression difficulty of the original 37 **does not change**. Exercise
-     * 38 adds a `MEDIUM` (16 → 17) and HU-50's exercise 39 a `LOW` (8 → 9).
+     * 38 adds a `MEDIUM` (16 → 17) and HU-50's exercise 39 a `LOW` (8 → 9). The
+     * bicycle (HU-55) is left out: the value its row carries means nothing.
      */
     @Test
     fun `given the seed catalog, when grouping by difficulty, then it splits into 13 high, 9 low and 17 medium`() {
-        val byDifficulty = ExerciseCatalog.ALL.groupingBy { it.progressionDifficulty }.eachCount()
+        val byDifficulty = ExerciseCatalog.ALL
+            .filter { it.movementCategory != MovementCategory.CARDIO }
+            .groupingBy { it.progressionDifficulty }.eachCount()
 
         assertEquals(13, byDifficulty[ProgressionDifficulty.HIGH])
         assertEquals(9, byDifficulty[ProgressionDifficulty.LOW])
@@ -908,6 +915,40 @@ class ExerciseCatalogTest {
         }
         assertTrue(abdominal.isNotEmpty())
         abdominal.forEach { assertEquals(it.name, MovementCategory.PULL, it.movementCategory) }
+    }
+
+    // ============================================================
+    // HU-55 — The bicycle (CA-55.01, QA-01)
+    // ============================================================
+
+    @Test
+    fun `given the seed catalog, when looking for cardio, then the bicycle is the only exercise`() {
+        // When
+        val cardio = ExerciseCatalog.ALL.filter { it.movementCategory == MovementCategory.CARDIO }
+
+        // Then
+        assertEquals(listOf("Bicicleta Estática"), cardio.map { it.name })
+        val bicycle = cardio.single()
+        assertEquals(ExerciseCatalog.STATIONARY_BIKE_ID, bicycle.id)
+        assertEquals("bicicleta_estatica", bicycle.mediaResource)
+        assertTrue(bicycle.allMuscleZoneIds.isEmpty())
+        assertEquals(0, bicycle.bodyWeightPercent)
+    }
+
+    @Test
+    fun `given the strength categories, when listing what can be chosen, then cardio is not there`() {
+        // Given
+        val expected = listOf(
+            MovementCategory.PUSH,
+            MovementCategory.PULL,
+            MovementCategory.LEGS,
+        )
+
+        // When
+        val offered = MovementCategory.STRENGTH
+
+        // Then
+        assertEquals(expected, offered)
     }
 
     // ============================================================

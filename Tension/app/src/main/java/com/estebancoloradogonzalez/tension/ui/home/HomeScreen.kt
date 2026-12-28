@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.domain.util.CardioTimeFormatter
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ReassignRoutineDialog
 import com.estebancoloradogonzalez.tension.ui.components.TreeIcon
@@ -183,6 +185,18 @@ fun HomeScreen(
         }
     }
 
+    uiState.cardioAtRiskSeconds?.let { seconds ->
+        CardioAtRiskDialog(
+            seconds = seconds,
+            onDiscard = viewModel::confirmSkipToday,
+            onReturnToSession = {
+                viewModel.dismissCardioAtRisk()
+                uiState.activeSession?.let { viewModel.resumeSession(it.sessionId) }
+            },
+            onDismiss = viewModel::dismissCardioAtRisk,
+        )
+    }
+
     if (uiState.isReassignDialogOpen) {
         ReassignRoutineDialog(
             options = uiState.reassignOptions,
@@ -191,6 +205,36 @@ fun HomeScreen(
         )
     }
     }
+}
+
+/** Skipping the day with bicycle minutes: says what is lost before losing it (HU-55, CA-55.11). */
+@Composable
+private fun CardioAtRiskDialog(
+    seconds: Int,
+    onDiscard: () -> Unit,
+    onReturnToSession: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.cardio_skip_title)) },
+        text = {
+            Text(text = stringResource(R.string.cardio_skip_message, CardioTimeFormatter.elapsed(seconds)))
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onDiscard,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) {
+                Text(text = stringResource(R.string.cardio_skip_discard))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onReturnToSession) {
+                Text(text = stringResource(R.string.cardio_skip_back))
+            }
+        },
+    )
 }
 
 @Composable

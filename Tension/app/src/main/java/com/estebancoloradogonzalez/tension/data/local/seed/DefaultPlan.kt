@@ -1,7 +1,9 @@
 package com.estebancoloradogonzalez.tension.data.local.seed
 
 import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedAssignment
+import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedCardio
 import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedRoutine
+import com.estebancoloradogonzalez.tension.domain.model.CardioType
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 
 /**
@@ -48,6 +50,10 @@ import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
  * that suggested `Máquina` now suggests its own machine, Aperturas suggests the Contractor,
  * Elevación de Pantorrilla de Pie the V-Squat and Hip Thrust the barbell (CA-52.04). Row 36
  * is renamed `Remo Gironda Unilateral` (same exercise). Everything else stays as HU-50 left it.
+ *
+ * HU-55 closes five of the six routines with the bicycle, in [CARDIO] and not in [ASSIGNMENTS]:
+ * the weights keep their 35 assignments untouched (CA-55.02). The weekly dose is 45 minutes,
+ * three sessions of 15, without counting the two optional ones of the leg days (RN-7).
  */
 object DefaultPlan {
 
@@ -139,6 +145,45 @@ object DefaultPlan {
         // Curl de Isquiotibiales Sentado
         pa(rv = 6, exerciseId = 6, sets = 3, sortOrder = 4, slot = 4, eq = MAQUINA_FLEXO_EXTENSION),
         pa(rv = 6, exerciseId = 9, sets = 3, sortOrder = 5, slot = 5, eq = MAQUINA_V_SQUAT), // Elevación de Pantorrilla
+    )
+
+    private const val FULL_SECONDS = 15 * 60
+    private const val COOL_DOWN_SECONDS = 5 * 60
+
+    /** The bicycle of each routine. Routine 2 has none (CA-55.02). */
+    val CARDIO: List<SeedCardio> = listOf(
+        SeedCardio(
+            routineVersionId = 1,
+            exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
+            type = CardioType.ZONE_2,
+            plannedSeconds = FULL_SECONDS,
+        ),
+        SeedCardio(
+            routineVersionId = 3,
+            exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
+            type = CardioType.VERY_EASY,
+            plannedSeconds = COOL_DOWN_SECONDS,
+            isOptional = true,
+        ),
+        SeedCardio(
+            routineVersionId = 4,
+            exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
+            type = CardioType.ZONE_2,
+            plannedSeconds = FULL_SECONDS,
+        ),
+        SeedCardio(
+            routineVersionId = 5,
+            exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
+            type = CardioType.EASY,
+            plannedSeconds = FULL_SECONDS,
+        ),
+        SeedCardio(
+            routineVersionId = 6,
+            exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
+            type = CardioType.VERY_EASY,
+            plannedSeconds = COOL_DOWN_SECONDS,
+            isOptional = true,
+        ),
     )
 
     private fun pa(

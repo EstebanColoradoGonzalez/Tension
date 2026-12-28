@@ -87,6 +87,7 @@ class MiUnRmEstimadoTest {
             exerciseDao = db.exerciseDao(),
             equipmentTypeDao = db.equipmentTypeDao(),
             profileDao = db.profileDao(),
+            cardioDao = db.cardioDao(),
             currentDateProvider = CurrentDateProvider(),
         )
 

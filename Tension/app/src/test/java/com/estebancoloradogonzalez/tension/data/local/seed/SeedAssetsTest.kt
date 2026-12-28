@@ -27,9 +27,9 @@ class SeedAssetsTest {
     }
 
     @Test
-    fun `given the assets folder, when counting png files, then there are exactly 39`() {
+    fun `given the assets folder, when counting png files, then there are exactly 40`() {
         val pngFiles = exercisesDir.listFiles { file -> file.extension == "png" }.orEmpty()
-        assertEquals(39, pngFiles.size)
+        assertEquals(40, pngFiles.size)
     }
 
     /** CA-50.06: referenced by name, without path or extension, and a real PNG file. */

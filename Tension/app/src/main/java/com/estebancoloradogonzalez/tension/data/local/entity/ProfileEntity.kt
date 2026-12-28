@@ -22,4 +22,15 @@ data class ProfileEntity(
 
     @ColumnInfo(name = "created_at")
     val createdAt: String,
-)
+
+    /**
+     * Whether the executant was already told that, with the notifications off, the remaining
+     * time of the countdown is not visible outside the application (HU-55, CA-55.15).
+     */
+    @ColumnInfo(name = COLUMN_COUNTDOWN_NOTICE_SHOWN, defaultValue = "0")
+    val countdownNoticeShown: Int = 0,
+) {
+    companion object {
+        const val COLUMN_COUNTDOWN_NOTICE_SHOWN = "countdown_notice_shown"
+    }
+}

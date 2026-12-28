@@ -4,6 +4,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.estebancoloradogonzalez.tension.data.local.dao.AlertDao
+import com.estebancoloradogonzalez.tension.data.local.dao.CardioDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DailyRoutineOverrideDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DaySkipDao
 import com.estebancoloradogonzalez.tension.data.local.dao.EquipmentTypeDao
@@ -26,6 +27,7 @@ import com.estebancoloradogonzalez.tension.data.local.dao.TreeStateDao
 import com.estebancoloradogonzalez.tension.data.local.dao.WeekDayDao
 import com.estebancoloradogonzalez.tension.data.local.dao.WeightRecordDao
 import com.estebancoloradogonzalez.tension.data.local.entity.AlertEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.CardioCountdownEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DailyRoutineOverrideEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DaySkipEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.EquipmentTypeEntity
@@ -37,11 +39,13 @@ import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseProgression
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseSetEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.MuscleZoneEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.PlanAssignmentEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.PlanCardioEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ProfileEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.RotationStateEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.RoutineCurrentVersionEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.RoutineEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.RoutineVersionEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.SessionCardioEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionExerciseEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionExerciseProgressionEntity
@@ -76,8 +80,11 @@ import com.estebancoloradogonzalez.tension.data.local.entity.WeightRecordEntity
         AlertEntity::class,
         TreeStateEntity::class,
         ExerciseOneRmEntity::class,
+        PlanCardioEntity::class,
+        SessionCardioEntity::class,
+        CardioCountdownEntity::class,
     ],
-    version = 30,
+    version = 31,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -104,4 +111,5 @@ abstract class TensionDatabase : RoomDatabase() {
     abstract fun alertDao(): AlertDao
     abstract fun treeStateDao(): TreeStateDao
     abstract fun exerciseOneRmDao(): ExerciseOneRmDao
+    abstract fun cardioDao(): CardioDao
 }

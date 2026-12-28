@@ -311,11 +311,16 @@ private fun ExerciseList(
                 },
                 supportingContent = {
                     Text(
-                        text = stringResource(
-                            R.string.exercise_supporting_format,
-                            exercise.equipmentSummary,
-                            exercise.muscleZonesSummary,
-                        ),
+                        // The bicycle has no muscle zones (HU-55): no dangling separator.
+                        text = if (exercise.muscleZonesSummary.isEmpty()) {
+                            exercise.equipmentSummary
+                        } else {
+                            stringResource(
+                                R.string.exercise_supporting_format,
+                                exercise.equipmentSummary,
+                                exercise.muscleZonesSummary,
+                            )
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,

@@ -5,7 +5,7 @@ import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
 
 /**
- * Catálogo base de ejercicios precargado en instalación fresca: **39 ejercicios**.
+ * Catálogo base de ejercicios precargado en instalación fresca: **40 ejercicios**.
  *
  * Cada ejercicio declara **la lista de implementos con los que se puede hacer** (HU-39),
  * siempre al menos uno. El equipamiento dejó de ser identidad del ejercicio: el mismo
@@ -33,12 +33,19 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
  * the same position of its list, one to one, and the relations still total 101. The
  * Contractor cannot do rear flyes (RN-3): `Vuelos Posteriores` has its own machine.
  *
+ * HU-55 adds the only cardio exercise, `Bicicleta Estática`: no muscle zones and no body-weight
+ * percentage, so it cannot reach the volume of the weights, and its progression difficulty means
+ * nothing (CA-55.01). It is the only exercise allowed to have no primary zone.
+ *
  * Ningún ejercicio se elimina jamás del catálogo. Los que no forman parte del plan
  * predeterminado siguen disponibles como alternativa de slot o para asignación manual, y
  * hoy son nueve. Un ejercicio renombrado conserva su identificador, su recurso visual, su
  * clasificación muscular y su historial — el asset **no** se renombra.
  */
 object ExerciseCatalog {
+
+    /** The cardio exercise the default plan closes its routines with (HU-55). */
+    const val STATIONARY_BIKE_ID = 40L
 
     // Zonas musculares (muscle_zone.id) — ver MuscleZoneCatalog
     private const val PECTORAL_SUPERIOR = MuscleZoneCatalog.PECTORAL_SUPERIOR
@@ -520,6 +527,17 @@ object ExerciseCatalog {
             movementCategory = LEGS,
             mediaResource = "sentadilla_squat",
             progressionDifficulty = ProgressionDifficulty.LOW,
+        ),
+        // Added in HU-55. Its image highlights leg muscles, but it declares no zone on purpose:
+        // a zone would add its time to the volume of the weights (CA-55.01).
+        SeedExercise(
+            STATIONARY_BIKE_ID,
+            "Bicicleta Estática",
+            listOf(EquipmentCatalog.STATIONARY_BIKE),
+            primaryMuscleZoneIds = emptyList(),
+            secondaryMuscleZoneIds = emptyList(),
+            movementCategory = MovementCategory.CARDIO,
+            mediaResource = "bicicleta_estatica",
         ),
     )
 

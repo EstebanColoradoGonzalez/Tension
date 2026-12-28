@@ -5,7 +5,10 @@ import com.estebancoloradogonzalez.tension.data.local.dao.SessionPairSummaryDto
 import com.estebancoloradogonzalez.tension.data.local.dao.SessionSummaryInfo
 import com.estebancoloradogonzalez.tension.data.repository.model.SessionSummaryData
 import com.estebancoloradogonzalez.tension.domain.model.ActionSignal
+import com.estebancoloradogonzalez.tension.domain.model.CardioRecord
+import com.estebancoloradogonzalez.tension.domain.model.CardioType
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
+import com.estebancoloradogonzalez.tension.domain.repository.CardioRepository
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -18,7 +21,10 @@ import org.junit.Test
 class GetSessionSummaryUseCaseTest {
 
     private val repository: SessionRepository = mockk()
-    private val useCase = GetSessionSummaryUseCase(repository)
+    private val cardioRepository: CardioRepository = mockk<CardioRepository>().also {
+        coEvery { it.getRecord(any()) } returns null
+    }
+    private val useCase = GetSessionSummaryUseCase(repository, cardioRepository)
 
     private val sessionId = 7L
     private val sessionExerciseId = 70L
@@ -74,6 +80,28 @@ class GetSessionSummaryUseCaseTest {
         topRangeStreak = topRangeStreak,
         admitsAddedWeight = admitsAddedWeight,
     )
+
+    // ----- CA-55.07 / CA-55.09 (QA-12, QA-14): the cardio is added and nothing else moves -----
+
+    @Test
+    fun `given a session with bicycle, when building the summary, then only the cardio is added`() = runTest {
+        // Given
+        val record = CardioRecord("Bicicleta Estática", CardioType.ZONE_2, performedSeconds = 600, plannedSeconds = 900)
+        coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
+            info = info,
+            exercises = listOf(exercise()),
+            pairs = emptyList(),
+        )
+        val withoutCardio = useCase(sessionId)
+
+        // When
+        coEvery { cardioRepository.getRecord(sessionId) } returns record
+        val withCardio = useCase(sessionId)
+
+        // Then
+        assertNull(withoutCardio.cardio)
+        assertEquals(withoutCardio.copy(cardio = record), withCardio)
+    }
 
     // ----- CA-40.02: un renglón por implemento ejecutado -----
 

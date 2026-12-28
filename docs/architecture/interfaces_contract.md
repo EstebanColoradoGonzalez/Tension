@@ -2,7 +2,7 @@
 
 > Este documento define los "puertos" de comunicación del sistema. Detalla estrictamente cómo el entorno interactúa con el sistema (entradas) y cómo el sistema responde (salidas). **Se mantiene agnóstico a la implementación visual**, enfocándose en la estructura de los datos, eventos, comandos y reglas de validación que gobiernan cada interacción.
 >
-> **Alcance:** 25 vistas distribuidas en 11 flujos funcionales. Cada vista define sus triggers de entrada (acciones del ejecutante o eventos del sistema), su payload de datos y su respuesta esperada.
+> **Alcance:** 26 vistas distribuidas en 11 flujos funcionales. Cada vista define sus triggers de entrada (acciones del ejecutante o eventos del sistema), su payload de datos y su respuesta esperada.
 
 ---
 
@@ -468,7 +468,7 @@
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: marca o desmarca una casilla de la lista de equipamiento admitido en D2.`
 - **Descripción:** El sistema persiste la relación `exercise_equipment` de inmediato, **sin botón de guardado** — mismo patrón que el cambio de imagen (`D2-T2`) y el de dificultad de progresión. Marcar añade la fila; desmarcar **valida antes de escribir** y, si el motivo lo impide, no escribe nada y la casilla vuelve a su sitio, porque el estado se deriva del flujo de Room y ese flujo no cambió.
-- **Aplica igual** a los 39 ejercicios seed y a los creados por el ejecutante.
+- **Aplica igual** a los 39 ejercicios seed de pesas y a los creados por el ejecutante.
 
 **Payload / Parámetros (Input):**
 
@@ -494,7 +494,7 @@
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca el botón "Crear" en D5 (Crear Ejercicio) con datos válidos.`
 - **Descripción:** El sistema valida la unicidad de `name` —el nombre es único **por sí solo** desde HU-39: el implemento no forma parte de la identidad del ejercicio— y persiste el nuevo ejercicio con `is_custom = 1`. Crea las entradas correspondientes en `exercise_muscle_zone` y en `exercise_equipment`, en la misma transacción. Si se seleccionó imagen, la copia al almacenamiento interno.
-- **El equipamiento se elige en una lista de casillas** con todos los tipos de equipamiento —los 33 del catálogo en su orden declarado y, después, los creados por el ejecutante en orden de creación (HU-52)—, con un contador de seleccionados al pie. Al final de la lista, la acción **«+ Nuevo implemento»** crea un implemento que no esté en ella (`D5-T2`). Se exige **al menos uno** para poder guardar, y el botón permanece deshabilitado mientras la selección esté vacía.
+- **El equipamiento se elige en una lista de casillas** con todos los tipos de equipamiento —los 34 del catálogo en su orden declarado y, después, los creados por el ejecutante en orden de creación (HU-52)—, con un contador de seleccionados al pie. Al final de la lista, la acción **«+ Nuevo implemento»** crea un implemento que no esté en ella (`D5-T2`). Se exige **al menos uno** para poder guardar, y el botón permanece deshabilitado mientras la selección esté vacía.
 - **Las zonas musculares se eligen en dos campos separados** (HU-41): *Zonas principales*, obligatorio, y *Zonas secundarias*, opcional. Cada uno lista lo ya elegido como filas con acción de quitar, más un botón **«+ Añadir zona»** que abre un diálogo con las **33 zonas agrupadas por sus 14 grupos musculares**, en orden anatómico y con buscador. Son dos campos y no una lista única con marca porque **la obligatoriedad se lee donde se incumple**: el aviso de «al menos una principal» vive en el campo que lo exige, y con 33 zonas un error al pie del formulario quedaría lejos del sitio donde hay que arreglarlo.
 - **Una zona no puede ser principal y secundaria a la vez.** El diálogo muestra las ya elegidas en el otro campo marcadas y no seleccionables —esconderlas dejaría al ejecutante buscando una zona que parece no existir— y la clave primaria de `exercise_muscle_zone` hace el estado contradictorio irrepresentable.
 - El botón de guardar permanece **deshabilitado** mientras no haya al menos una zona principal.
@@ -859,6 +859,22 @@
   Fuera de la ventana **no hay mensaje de "no se puede"**: la acción simplemente no existe.
 
 - **Precondición:** la sesión está `IN_PROGRESS` y el ejercicio posee la última serie registrada de la sesión.
+
+---
+
+#### `E1-T5`: Bicicleta y Cuenta Regresiva (HU-55)
+
+- **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca la tarjeta de la bicicleta en E1, o la notificación de la cuenta en marcha. Navega a cardio-countdown/{sessionId}.`
+- **Descripción:** La tarjeta va **siempre al final** de los ejercicios, con su tiempo, su tipo y «Opcional» si aplica, y sin series, repeticiones, peso ni RIR. El avance de la sesión cuenta solo las pesas. No se bloquea hacerla antes. En el preview (`B2`) y en el plan (`D4`) la misma tarjeta es de solo lectura.
+- **Iniciar:** pide el permiso de notificaciones si falta (Android 13 o superior) y arranca la cuenta **sea cual sea la respuesta**. Sin notificaciones, lo informa una única vez.
+- **Detener, desde 1:00:** pregunta «¿Terminar con 10:00?» y la cuenta sigue mientras decide. **Guardar** registra el tiempo que llevaba al pulsar Detener; **Seguir pedaleando** no cambia nada. Si la cuenta llega a 00:00 con la pregunta abierta, la pregunta se cierra y se guarda el tiempo completo.
+- **Detener, antes de 1:00:** no guarda nada y la bicicleta queda disponible para iniciarla de nuevo.
+- **Al llegar a 00:00:** suena, vibra, guarda el tiempo completo y queda terminada, también con el teléfono bloqueado.
+- **Al reabrir la aplicación:** la cuenta aparece con el tiempo correcto; si ya se cumplió, terminada; si el teléfono se reinició, disponible para empezar de nuevo.
+- **Cerrar la sesión con la cuenta en marcha:** antes del diálogo de cierre pide **Guardar 6:00** o **Seguir pedaleando**; con menos de un minuto, **Cerrar sin guardar la bicicleta** o **Seguir pedaleando**. Sin series de pesas el cierre sigue deshabilitado, como siempre.
+- **«Hoy no entreno» (`B1-T5`) con bicicleta registrada o en marcha:** avisa «Perderás 10:00 de bicicleta: sin una serie de pesas la sesión no se guarda», con **Descartar** y **Volver a la sesión**. Una sesión sin series que queda abierta hasta otro día se descarta con sus minutos, sin aviso.
+- **Resumen e historial:** bloque «Cardio» aparte de las pesas, «Zona 2: 10:00 de 15:00». Si no se hizo, no aparece.
+- **Estado de Error:** `La sesión ya no está en curso: la cuenta no arranca y un Snackbar lo indica.`
 
 ---
 
@@ -1720,6 +1736,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca "Exportar datos" en J2 tras leer la advertencia de contenido no cifrado.`
 - **Descripción:** El sistema serializa todos los datos de la base de datos local en formato JSON con metadatos de versión y genera un archivo de backup en el almacenamiento del dispositivo. El proceso debe completarse en menos de 10 segundos para historial de hasta 2 años.
+- **Formato `schemaVersion: 20` desde HU-55.** Además de lo anterior, el respaldo lleva `plan_cardio` y `session_cardio`: la bicicleta de cada rutina y su registro por sesión, con tipo, tiempo realizado y previsto (CA-55.17). Un respaldo 19 se rechaza diciendo que no registra la bicicleta. `cardio_countdown` no se exporta: solo significa algo en ese teléfono y ese arranque.
 - **Formato `schemaVersion: 19` desde HU-49.** Además de lo anterior, el respaldo lleva `exercise.body_weight_percent` y `exercise_one_rm.achieved_on`, que viajan solas porque el volcado es por cursor (CA-49.10). Un respaldo **18** se rechaza con un mensaje propio: no registra el peso corporal movido ni la fecha de cada 1RM, y ninguno de los dos se deriva (el porcentaje es una decisión; la fecha es `NOT NULL`). El 17 conserva su mensaje (sin categoría de movimiento, HU-46).
 - **Formato `schemaVersion: 16` desde HU-42.** El respaldo incluye `exercise_one_rm` —el 1RM de cada par `(ejercicio, equipamiento)`—, que entra al volcado detrás de `exercise` y de `equipment_type`, como sus claves foráneas exigen. El formato 15 de HU-41 ya incluía el catálogo de zonas con su orden, la **jerarquía principal/secundaria** de cada ejercicio y el **equipamiento sugerido** de cada asignación del plan.
 - **Los formatos anteriores se rechazan**, el 15 incluido, y con un mensaje que nombra su causa propia: no lleva el 1RM. El 1RM es un **récord acumulado**, no un derivado reconstruible —recalcularlo desde las series podría perder un máximo alcanzado en una serie ya purgada o restaurada parcialmente—, y CA-42.08 exige que el respaldo lo reproduzca **sin recalcularlo**. Aceptar un v15 dejaría la vista de `O1` vacía sobre un historial lleno de series que sí calificaron. Los formatos más antiguos siguen cayendo por lo primero que les falta: el equipamiento de las series (CA-39.12).

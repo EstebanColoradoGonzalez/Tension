@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedAssignment
+import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedCardio
 import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedRoutine
 
 /**
@@ -24,6 +25,7 @@ object PlanSeeder {
             insertRoutineCurrentVersion(db, routine.id)
         }
         DefaultPlan.ASSIGNMENTS.forEach { assignment -> insertPlanAssignment(db, assignment) }
+        DefaultPlan.CARDIO.forEach { cardio -> insertPlanCardio(db, cardio) }
     }
 
     private fun insertRoutine(db: SupportSQLiteDatabase, routine: SeedRoutine) {
@@ -66,5 +68,16 @@ object PlanSeeder {
             put("suggested_equipment_type_id", assignment.suggestedEquipmentTypeId)
         }
         db.insert("plan_assignment", SQLiteDatabase.CONFLICT_REPLACE, values)
+    }
+
+    private fun insertPlanCardio(db: SupportSQLiteDatabase, cardio: SeedCardio) {
+        val values = ContentValues().apply {
+            put("routine_version_id", cardio.routineVersionId)
+            put("exercise_id", cardio.exerciseId)
+            put("cardio_type", cardio.type.name)
+            put("planned_seconds", cardio.plannedSeconds)
+            put("is_optional", if (cardio.isOptional) 1 else 0)
+        }
+        db.insert("plan_cardio", SQLiteDatabase.CONFLICT_REPLACE, values)
     }
 }

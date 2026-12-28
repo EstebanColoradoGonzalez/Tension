@@ -2,6 +2,7 @@ package com.estebancoloradogonzalez.tension.data.repository
 
 import androidx.room.withTransaction
 import com.estebancoloradogonzalez.tension.data.local.dao.AlertDao
+import com.estebancoloradogonzalez.tension.data.local.dao.CardioDao
 import com.estebancoloradogonzalez.tension.data.local.dao.CorrectableSetData
 import com.estebancoloradogonzalez.tension.data.local.dao.DailyRoutineOverrideDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DaySkipDao
@@ -131,6 +132,7 @@ class SessionRepositoryImpl @Inject constructor(
     private val exerciseDao: ExerciseDao,
     private val equipmentTypeDao: EquipmentTypeDao,
     private val profileDao: ProfileDao,
+    private val cardioDao: CardioDao,
     private val currentDateProvider: CurrentDateProvider,
 ) : SessionRepository {
 
@@ -363,6 +365,10 @@ class SessionRepositoryImpl @Inject constructor(
                     )
                 }
             sessionExerciseDao.insertAll(sessionExercises)
+
+            // The bicycle travels to the session with the time the plan has today: changing the
+            // plan later does not alter a session already started (HU-55).
+            cardioDao.copyPlanCardioToSession(sessionId, routineVersionId)
 
             sessionId
         }

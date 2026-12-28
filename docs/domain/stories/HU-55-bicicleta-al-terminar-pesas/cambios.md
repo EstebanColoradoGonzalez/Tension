@@ -9,3 +9,4 @@
 | 2026-12-28 | Creación | Tablero: sin uso (tracker_tool: ninguna) — desarrollo directo. Sprint omitido. | esteban.colorado (PO) |
 | 2026-12-28 | Creación | Creación HU cerrada (10:04) | esteban.colorado (PO) |
 | 2026-12-28 | Creación | Vacío resuelto por el PO: los minutos de una sesión sin pesas se descartan, con aviso al marcar "Hoy no entreno" (CA-55.11, QA-23; 23 casos en total) | esteban.colorado (PO) |
+| 2026-12-28 | Dev-Rápido | ⚡ Implementado: bicicleta al final de la sesión con cuenta regresiva en segundo plano, resumen, historial y respaldo | esteban.colorado |

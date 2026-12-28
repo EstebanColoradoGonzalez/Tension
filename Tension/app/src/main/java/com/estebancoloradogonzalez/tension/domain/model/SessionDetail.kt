@@ -16,4 +16,6 @@ data class SessionDetail(
      * que estaba previsto también es información.
      */
     val withdrawnExerciseNames: List<String> = emptyList(),
+    /** Cardio done in the session. Null if it was not done: the block is not shown (CA-55.07). */
+    val cardio: CardioRecord? = null,
 )

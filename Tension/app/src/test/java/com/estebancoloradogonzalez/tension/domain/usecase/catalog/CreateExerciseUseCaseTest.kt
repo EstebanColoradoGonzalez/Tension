@@ -8,6 +8,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CreateExerciseUseCaseTest {
@@ -20,6 +21,7 @@ class CreateExerciseUseCaseTest {
         equipmentTypeIds: List<Long> = listOf(6L, 3L),
         primaryMuscleZoneIds: List<Long> = listOf(23L),
         secondaryMuscleZoneIds: List<Long> = emptyList(),
+        movementCategory: MovementCategory = MovementCategory.PUSH,
     ) = useCase(
         name = name,
         equipmentTypeIds = equipmentTypeIds,
@@ -30,7 +32,7 @@ class CreateExerciseUseCaseTest {
         isToTechnicalFailure = false,
         mediaResource = null,
         progressionDifficulty = ProgressionDifficulty.HIGH,
-        movementCategory = MovementCategory.PUSH,
+        movementCategory = movementCategory,
     )
 
     @Test
@@ -59,6 +61,20 @@ class CreateExerciseUseCaseTest {
                 movementCategory = MovementCategory.PUSH,
             )
         }
+    }
+
+    // HU-55, CA-55.01
+
+    @Test
+    fun `given the cardio category, when creating, then it is rejected`() = runTest {
+        // Given
+        coEvery { repository.exerciseExistsByName(any()) } returns false
+
+        // When
+        val result = runCatching { create(movementCategory = MovementCategory.CARDIO) }
+
+        // Then
+        assertTrue(result.exceptionOrNull() is IllegalArgumentException)
     }
 
     // CA-39.09 — el equipamiento es obligatorio

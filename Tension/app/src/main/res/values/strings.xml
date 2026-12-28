@@ -716,4 +716,43 @@ Retíralo de esas rutinas primero.</string>
         anterior de la aplicación y no registra el peso corporal movido de cada ejercicio ni la
         fecha de cada 1RM, así que no se puede importar. Exporta un respaldo nuevo desde esta
         versión.</string>
+
+    <!-- Bicycle at the end of the weights (HU-55) -->
+    <string name="movement_category_cardio">Cardio</string>
+    <string name="cardio_section_title">Cardio</string>
+    <string name="cardio_type_zone_2">Zona 2</string>
+    <string name="cardio_type_easy">Suave</string>
+    <string name="cardio_type_very_easy">Muy suave</string>
+    <string name="cardio_guide_zone_2">75 a 85 RPM, resistencia baja a media. Respiración agitada, pero puedes decir frases cortas.</string>
+    <string name="cardio_guide_easy">Ritmo cómodo y continuo, resistencia baja. Esfuerzo 6 de 10.</string>
+    <string name="cardio_guide_very_easy">Pedaleo muy ligero para soltar las piernas.</string>
+    <string name="cardio_prescription">%1$d min · %2$s</string>
+    <string name="cardio_prescription_optional">%1$d min · %2$s · Opcional</string>
+    <string name="cardio_record">%1$s: %2$s de %3$s</string>
+    <string name="cardio_done">Terminada · %1$s de %2$s</string>
+    <string name="cardio_running">En marcha · %1$s restantes</string>
+    <string name="cardio_remaining">restantes</string>
+    <string name="cardio_start">Iniciar</string>
+    <string name="cardio_stop">Detener</string>
+    <string name="cardio_save">Guardar</string>
+    <string name="cardio_save_time">Guardar %1$s</string>
+    <string name="cardio_keep_going">Seguir pedaleando</string>
+    <string name="cardio_stop_title">¿Terminar con %1$s?</string>
+    <string name="cardio_stop_message">La cuenta sigue mientras decides.</string>
+    <string name="cardio_unavailable">Esta sesión no tiene bicicleta.</string>
+    <string name="cardio_start_error">No se pudo iniciar la cuenta. Vuelve a la sesión e inténtalo de nuevo.</string>
+    <string name="cardio_save_error">No se pudo guardar el tiempo. La cuenta sigue: inténtalo de nuevo.</string>
+    <string name="cardio_close_title">La bicicleta sigue en marcha</string>
+    <string name="cardio_close_message">Guarda el tiempo que llevas o sigue pedaleando antes de cerrar la sesión.</string>
+    <string name="cardio_close_message_short">Llevas menos de 1 minuto, así que la bicicleta no se guarda.</string>
+    <string name="cardio_close_discard">Cerrar sin guardar la bicicleta</string>
+    <string name="cardio_skip_title">¿Descartar la sesión?</string>
+    <string name="cardio_skip_message">Perderás %1$s de bicicleta: sin una serie de pesas la sesión no se guarda</string>
+    <string name="cardio_skip_discard">Descartar</string>
+    <string name="cardio_skip_back">Volver a la sesión</string>
+    <string name="cardio_notifications_off">No verás el tiempo restante fuera de la aplicación porque las notificaciones están desactivadas. La cuenta sigue y te avisará con sonido y vibración.</string>
+    <string name="cardio_notifications_off_confirm">Entendido</string>
+    <string name="cardio_notification_channel">Cuenta regresiva de la bicicleta</string>
+    <string name="cardio_notification_text">Tiempo restante · %1$s</string>
+    <string name="import_backup_no_cardio">Este respaldo se generó con una versión anterior de la aplicación y no registra la bicicleta del plan ni la de cada sesión, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
 </resources>

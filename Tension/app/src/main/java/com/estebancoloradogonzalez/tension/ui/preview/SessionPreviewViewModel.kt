@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.estebancoloradogonzalez.tension.domain.model.TodaySession
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetPlanCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.ClearTemporaryRoutineUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetActiveSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetReassignableRoutinesUseCase
@@ -49,6 +50,7 @@ class SessionPreviewViewModel @Inject constructor(
     private val getReassignableRoutinesUseCase: GetReassignableRoutinesUseCase,
     private val setTemporaryRoutineUseCase: SetTemporaryRoutineUseCase,
     private val clearTemporaryRoutineUseCase: ClearTemporaryRoutineUseCase,
+    private val getPlanCardioUseCase: GetPlanCardioUseCase,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -73,6 +75,17 @@ class SessionPreviewViewModel @Inject constructor(
     init {
         observeTodaySession()
         observeExercises()
+        observeCardio()
+    }
+
+    /** The bicycle belongs to the routine, so it changes with it when reassigning (CA-55.02). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeCardio() {
+        viewModelScope.launch {
+            currentRoutineVersionIds()
+                .flatMapLatest { routineVersionId -> getPlanCardioUseCase(routineVersionId) }
+                .collect { cardio -> _uiState.update { it.copy(cardio = cardio) } }
+        }
     }
 
     private fun observeTodaySession() {

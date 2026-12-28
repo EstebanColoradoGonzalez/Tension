@@ -1265,6 +1265,11 @@ object Migrations {
      * `last_range_reading`; `session_exercise_progression` drops `prescribed_load_kg` and
      * `range_reading`. No weight is proposed any more and «Bajar peso» is gone (CA-54.02,
      * CA-54.06).
+     *
+     * HU-55 takes it to 31, also without migration: `plan_cardio`, `session_cardio` and
+     * `cardio_countdown` hold the bicycle apart from the weights (CA-55.09), and
+     * `profile.countdown_notice_shown` (`NOT NULL`, default 0) remembers that the executant was
+     * told once about the notifications being off (CA-55.15).
      */
     const val LAST_MIGRATED_VERSION = 19
 

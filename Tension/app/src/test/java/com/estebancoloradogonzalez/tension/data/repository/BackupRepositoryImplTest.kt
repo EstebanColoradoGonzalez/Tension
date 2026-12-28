@@ -26,7 +26,7 @@ import org.junit.Test
 class BackupRepositoryImplTest {
 
     /** Espejo del valor privado del impl: el formato inmediatamente anterior. */
-    private val PREVIOUS_SCHEMA_VERSION = 18
+    private val PREVIOUS_SCHEMA_VERSION = 19
 
     private lateinit var database: TensionDatabase
     private lateinit var context: Context
@@ -360,11 +360,45 @@ class BackupRepositoryImplTest {
     }
 
     @Test
-    fun `given the current build, when reading the backup format, then it is 19`() {
-        // Bumped because HU-49 adds `exercise.body_weight_percent` and `exercise_one_rm.achieved_on`.
-        // Neither is derivable from an 18: the percentage is the executant's decision and an 18
-        // does not say when each 1RM was reached (CA-49.10).
-        assertEquals(19, BackupRepositoryImpl.SCHEMA_VERSION)
+    fun `given the current build, when reading the backup format, then it is 20`() {
+        // Bumped because HU-55 adds `plan_cardio` and `session_cardio`, which are not derivable
+        // from a 19: it does not say which routines close with the bicycle nor the minutes done.
+        // Given / When
+        val version = BackupRepositoryImpl.SCHEMA_VERSION
+
+        // Then
+        assertEquals(20, version)
+    }
+
+    @Test
+    fun `given a format 19 backup, when validated, then it is rejected naming the cardio`() {
+        // Given
+        every {
+            context.getString(com.estebancoloradogonzalez.tension.R.string.import_backup_no_cardio)
+        } returns "sin bicicleta"
+
+        // When
+        val result = repository.validateBackup(buildBackupJsonWithSchemaVersion(19))
+
+        // Then
+        assertFalse(result.isValid)
+        assertEquals("sin bicicleta", result.errorMessage)
+    }
+
+    @Test
+    fun `given the backup order, when it is read, then the cardio goes after the tables it points at`() {
+        // Given
+        val tables = BackupRepositoryImpl.TABLE_ORDER_INSERT
+
+        // When
+        val order = tables.toList()
+
+        // Then
+        assertTrue(order.indexOf("plan_cardio") > order.indexOf("routine_version"))
+        assertTrue(order.indexOf("plan_cardio") > order.indexOf("exercise"))
+        assertTrue(order.indexOf("session_cardio") > order.indexOf("session"))
+        assertTrue(order.indexOf("session_cardio") > order.indexOf("exercise"))
+        assertFalse("A countdown means nothing on another phone", order.contains("cardio_countdown"))
     }
 
     @Test
@@ -428,7 +462,7 @@ class BackupRepositoryImplTest {
         val result = repository.validateBackup(buildValidBackupJson())
 
         assertTrue(result.isValid)
-        assertEquals(19, result.metadata?.schemaVersion)
+        assertEquals(20, result.metadata?.schemaVersion)
         assertNull(result.errorMessage)
     }
 
@@ -443,7 +477,17 @@ class BackupRepositoryImplTest {
 
     @Test
     fun `validateBackup rejects every older format`() {
-        listOf(17, 16, 15, 14, 13, 11, 10, 8).forEach { version ->
+        listOf(
+            18,
+            17,
+            16,
+            15,
+            14,
+            13,
+            11,
+            10,
+            8,
+        ).forEach { version ->
             val result = repository.validateBackup(buildBackupJsonWithSchemaVersion(version))
 
             assertFalse("La version $version deberia rechazarse", result.isValid)
@@ -756,7 +800,7 @@ class BackupRepositoryImplTest {
         return json.toString()
     }
 
-    /** Backup of the format right before the current one: no body-weight percentage (HU-49). */
+    /** Backup of the format right before the current one: no cardio (HU-55). */
     private fun buildPreviousFormatBackupJson(): String {
         val json = JSONObject()
         json.put("metadata", JSONObject().apply {

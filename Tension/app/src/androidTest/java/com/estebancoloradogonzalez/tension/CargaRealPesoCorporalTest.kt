@@ -399,6 +399,7 @@ class CargaRealPesoCorporalTest {
         exerciseDao = database.exerciseDao(),
         equipmentTypeDao = database.equipmentTypeDao(),
         profileDao = database.profileDao(),
+        cardioDao = database.cardioDao(),
         currentDateProvider = CurrentDateProvider(),
     )
 

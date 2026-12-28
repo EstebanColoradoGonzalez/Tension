@@ -3,6 +3,7 @@ package com.estebancoloradogonzalez.tension.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.estebancoloradogonzalez.tension.domain.usecase.alerts.GetActiveAlertCountUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioAtRiskUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.ClearTemporaryRoutineUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetActiveSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.GetMicrocycleCountUseCase
@@ -38,6 +39,7 @@ class HomeViewModel @Inject constructor(
     private val skipTodayUseCase: SkipTodayUseCase,
     private val undoSkipTodayUseCase: UndoSkipTodayUseCase,
     private val getTreeStateUseCase: GetTreeStateUseCase,
+    private val getCardioAtRiskUseCase: GetCardioAtRiskUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -70,6 +72,7 @@ class HomeViewModel @Inject constructor(
                         // estado del dia si no se preservara aqui.
                         treeState = current.treeState,
                         isReassignDialogOpen = current.isReassignDialogOpen,
+                        cardioAtRiskSeconds = current.cardioAtRiskSeconds,
                     )
                 }
             }
@@ -128,9 +131,35 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Declara que hoy no se entrena. No crea sesión: el día queda resuelto sin entrenar. */
+    /**
+     * Declara que hoy no se entrena. No crea sesión: el día queda resuelto sin entrenar.
+     *
+     * If the session has bicycle minutes, recorded or running, it warns before losing them
+     * instead of skipping (HU-55, CA-55.11).
+     */
     fun skipToday() {
         if (!_uiState.value.canSkipToday) return
+        viewModelScope.launch {
+            try {
+                val secondsAtRisk = getCardioAtRiskUseCase()
+                if (secondsAtRisk == null) {
+                    skipTodayUseCase()
+                } else {
+                    _uiState.update { it.copy(cardioAtRiskSeconds = secondsAtRisk) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun dismissCardioAtRisk() {
+        _uiState.update { it.copy(cardioAtRiskSeconds = null) }
+    }
+
+    /** Skips the day accepting the loss: the session and its minutes are deleted. */
+    fun confirmSkipToday() {
+        dismissCardioAtRisk()
         viewModelScope.launch {
             try {
                 skipTodayUseCase()

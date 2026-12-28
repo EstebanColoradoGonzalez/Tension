@@ -63,8 +63,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.semantics.Role
+import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.ui.components.CardioCard
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.MovementCategoryTag
 
@@ -174,7 +176,7 @@ fun PlanVersionDetailScreen(
                         ),
                     )
 
-                    if (uiState.exercises.isEmpty()) {
+                    if (uiState.exercises.isEmpty() && uiState.cardio == null) {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -190,6 +192,7 @@ fun PlanVersionDetailScreen(
                     } else {
                         PlanExerciseList(
                             exercises = uiState.exercises,
+                            cardio = uiState.cardio,
                             onExerciseClick = onNavigateToExerciseDetail,
                             onDeleteClick = viewModel::onDeleteExercise,
                             onEditClick = viewModel::onEditExercise,
@@ -274,6 +277,7 @@ fun PlanVersionDetailScreen(
 @Composable
 private fun PlanExerciseList(
     exercises: List<PlanExerciseItem>,
+    cardio: CardioPrescription?,
     onExerciseClick: (Long) -> Unit,
     onDeleteClick: (PlanExerciseItem) -> Unit,
     onEditClick: (PlanExerciseItem) -> Unit,
@@ -389,6 +393,16 @@ private fun PlanExerciseList(
             )
             if (index < exercises.lastIndex) {
                 HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+        // Always last and with nothing to touch: its time is not edited yet (HU-55, CA-55.12).
+        // The bottom space keeps it clear of the floating button.
+        cardio?.let { prescription ->
+            item {
+                CardioCard(
+                    prescription = prescription,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
+                )
             }
         }
     }

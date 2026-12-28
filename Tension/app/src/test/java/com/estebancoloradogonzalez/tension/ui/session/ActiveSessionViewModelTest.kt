@@ -3,14 +3,21 @@ package com.estebancoloradogonzalez.tension.ui.session
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
+import com.estebancoloradogonzalez.tension.domain.model.CardioProgress
+import com.estebancoloradogonzalez.tension.domain.model.CardioType
+import com.estebancoloradogonzalez.tension.domain.model.ClockReading
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.SessionAdjustment
+import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
 import com.estebancoloradogonzalez.tension.domain.model.SessionExerciseDetail
 import com.estebancoloradogonzalez.tension.domain.model.WithdrawnExercise
 import com.estebancoloradogonzalez.tension.domain.repository.PlanRepository
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioProgressUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StopCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.AddExerciseToSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.CloseSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.FinalizeExerciseUseCase
@@ -27,6 +34,7 @@ import io.mockk.mockk
 import io.mockk.runs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -35,6 +43,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,6 +68,9 @@ class ActiveSessionViewModelTest {
         mockk<GetSessionMovementCategoryUseCase>().also {
             coEvery { it(any()) } returns MovementCategory.PUSH
         }
+    private val getCardioProgressUseCase: GetCardioProgressUseCase = mockk()
+    private val stopCardioUseCase: StopCardioUseCase = mockk()
+    private val cardioFlow = MutableStateFlow<CardioProgress?>(null)
     private val context: Context = mockk()
 
     private val sessionId = 7L
@@ -78,6 +90,7 @@ class ActiveSessionViewModelTest {
         every { context.getString(R.string.session_withdraw_blocked_invariant, any()) } answers {
             "Repón «${secondArg<Array<Any>>()[0]}» primero"
         }
+        every { getCardioProgressUseCase(sessionId) } returns cardioFlow
         every { sessionRepository.getSessionRoutineVersion(sessionId) } returns
             flowOf("Pull — Dorsal Ancho" to 1)
     }
@@ -137,6 +150,8 @@ class ActiveSessionViewModelTest {
             addExerciseToSessionUseCase = addExerciseToSessionUseCase,
             withdrawFromSessionUseCase = withdrawFromSessionUseCase,
             getSessionMovementCategoryUseCase = getSessionMovementCategoryUseCase,
+            getCardioProgressUseCase = getCardioProgressUseCase,
+            stopCardioUseCase = stopCardioUseCase,
             context = context,
             savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId)),
         )
@@ -426,5 +441,138 @@ class ActiveSessionViewModelTest {
         advanceUntilIdle()
 
         assertTrue(vm.uiState.value.exercises.none { it.canCorrect })
+    }
+
+    // ----- HU-55: the bicycle in the session (QA-04, QA-15, QA-16) -----
+
+    private fun cardio(
+        elapsedSeconds: Int = 0,
+        isRunning: Boolean = false,
+        performedSeconds: Int? = null,
+    ) =
+        CardioProgress(
+            cardio = SessionCardio(
+                sessionId = sessionId,
+                prescription = CardioPrescription(40L, "Bicicleta Estática", CardioType.ZONE_2, 900, false),
+                performedSeconds = performedSeconds,
+                countdownStart = if (isRunning) ClockReading(0L, 1) else null,
+            ),
+            elapsedSeconds = elapsedSeconds,
+        )
+
+    @Test
+    fun `given a routine with bicycle, when the session opens, then the progress counts only the weights`() = runTest {
+        // Given
+        cardioFlow.value = cardio(performedSeconds = 900)
+
+        // When
+        val vm = viewModel(listOf(detail(1, "Press"), detail(2, "Aperturas")), SessionAdjustment())
+        advanceUntilIdle()
+
+        // Then
+        assertNotNull(vm.uiState.value.cardio)
+        assertEquals(2, vm.uiState.value.totalCount)
+        assertEquals(0, vm.uiState.value.completedCount)
+    }
+
+    @Test
+    fun `given 6 minutes running, when closing and saving, then 6 minutes are saved before the usual question`() =
+        runTest {
+            // Given
+            coEvery { stopCardioUseCase(sessionId, 360) } just runs
+            cardioFlow.value = cardio(elapsedSeconds = 360, isRunning = true)
+            val vm = viewModel(listOf(detail(1, "Press", completedSets = 1)), SessionAdjustment())
+            advanceUntilIdle()
+
+            // When
+            vm.onCloseSessionRequested()
+
+            // Then
+            assertEquals(360, vm.uiState.value.cardioSecondsToSave)
+            assertFalse(vm.uiState.value.showCloseDialog)
+
+            // When — the countdown goes on while deciding
+            cardioFlow.value = cardio(elapsedSeconds = 365, isRunning = true)
+            advanceUntilIdle()
+            vm.onCardioCloseConfirmed()
+            advanceUntilIdle()
+
+            // Then
+            coVerify(exactly = 1) { stopCardioUseCase(sessionId, 360) }
+            assertNull(vm.uiState.value.cardioSecondsToSave)
+            assertTrue(vm.uiState.value.showCloseDialog)
+            coVerify(exactly = 0) { closeSessionUseCase(any()) }
+        }
+
+    @Test
+    fun `given 40 seconds running, when the minute is reached while deciding, then it can be saved`() = runTest {
+        // Given
+        cardioFlow.value = cardio(elapsedSeconds = 40, isRunning = true)
+        val vm = viewModel(listOf(detail(1, "Press", completedSets = 1)), SessionAdjustment())
+        advanceUntilIdle()
+
+        // When
+        vm.onCloseSessionRequested()
+
+        // Then
+        assertEquals(40, vm.uiState.value.cardioSecondsToSave)
+
+        // When
+        cardioFlow.value = cardio(elapsedSeconds = 61, isRunning = true)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(61, vm.uiState.value.cardioSecondsToSave)
+    }
+
+    @Test
+    fun `given the closing question open, when choosing to keep pedalling, then nothing stops`() = runTest {
+        // Given
+        cardioFlow.value = cardio(elapsedSeconds = 360, isRunning = true)
+        val vm = viewModel(listOf(detail(1, "Press", completedSets = 1)), SessionAdjustment())
+        advanceUntilIdle()
+        vm.onCloseSessionRequested()
+
+        // When
+        vm.onCardioCloseDismissed()
+        advanceUntilIdle()
+
+        // Then
+        assertNull(vm.uiState.value.cardioSecondsToSave)
+        assertFalse(vm.uiState.value.showCloseDialog)
+        coVerify(exactly = 0) { stopCardioUseCase(any(), any()) }
+    }
+
+    @Test
+    fun `given the closing question open, when the countdown ends, then closing goes on`() = runTest {
+        // Given
+        cardioFlow.value = cardio(elapsedSeconds = 890, isRunning = true)
+        val vm = viewModel(listOf(detail(1, "Press", completedSets = 1)), SessionAdjustment())
+        advanceUntilIdle()
+        vm.onCloseSessionRequested()
+
+        // When
+        cardioFlow.value = cardio(performedSeconds = 900)
+        advanceUntilIdle()
+
+        // Then
+        assertNull(vm.uiState.value.cardioSecondsToSave)
+        assertTrue(vm.uiState.value.showCloseDialog)
+    }
+
+    @Test
+    fun `given only bicycle, when closing, then the usual question appears with closing disabled`() = runTest {
+        // Given
+        cardioFlow.value = cardio(elapsedSeconds = 360, isRunning = true)
+        val vm = viewModel(listOf(detail(1, "Press")), SessionAdjustment())
+        advanceUntilIdle()
+
+        // When
+        vm.onCloseSessionRequested()
+
+        // Then
+        assertTrue(vm.uiState.value.showCloseDialog)
+        assertFalse(vm.uiState.value.hasAnySetRegistered)
+        assertNull(vm.uiState.value.cardioSecondsToSave)
     }
 }

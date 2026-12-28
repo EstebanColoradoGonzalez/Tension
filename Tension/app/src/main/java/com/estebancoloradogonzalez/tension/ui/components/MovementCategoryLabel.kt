@@ -24,6 +24,7 @@ fun movementCategoryLabelRes(category: MovementCategory): Int = when (category) 
     MovementCategory.PUSH -> R.string.movement_category_push
     MovementCategory.PULL -> R.string.movement_category_pull
     MovementCategory.LEGS -> R.string.movement_category_legs
+    MovementCategory.CARDIO -> R.string.movement_category_cardio
 }
 
 @Composable

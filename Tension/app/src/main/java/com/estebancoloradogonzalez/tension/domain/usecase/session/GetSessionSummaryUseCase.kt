@@ -4,6 +4,7 @@ import com.estebancoloradogonzalez.tension.domain.model.ExercisePairSummary
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSummaryItem
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
 import com.estebancoloradogonzalez.tension.domain.model.SessionSummary
+import com.estebancoloradogonzalez.tension.domain.repository.CardioRepository
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.rules.ActionSignalRule
 import com.estebancoloradogonzalez.tension.domain.rules.ConsolidationStreak
@@ -14,6 +15,7 @@ import javax.inject.Inject
 
 class GetSessionSummaryUseCase @Inject constructor(
     private val sessionRepository: SessionRepository,
+    private val cardioRepository: CardioRepository,
 ) {
     suspend operator fun invoke(sessionId: Long): SessionSummary {
         val data = sessionRepository.getSessionSummaryData(sessionId)
@@ -102,6 +104,7 @@ class GetSessionSummaryUseCase @Inject constructor(
             completedExercises = data.info.completedExercises,
             totalExercises = data.info.totalExercises,
             exercises = items,
+            cardio = cardioRepository.getRecord(sessionId),
         )
     }
 

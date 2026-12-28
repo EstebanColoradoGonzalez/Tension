@@ -60,7 +60,7 @@ fun MovementCategorySelector(
             ),
         ) {
             Row {
-                MovementCategory.entries.forEach { category ->
+                MovementCategory.STRENGTH.forEach { category ->
                     CategoryOption(
                         category = category,
                         isSelected = selected == category,

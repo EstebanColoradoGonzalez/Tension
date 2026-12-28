@@ -17,9 +17,23 @@ enum class MovementCategory {
     PUSH,
     PULL,
     LEGS,
+
+    /**
+     * Cardio that closes the session, after the weights (HU-55). It never belongs to a routine
+     * and never competes with the other three: the bicycle reaches the plan through its own
+     * table, so [STRENGTH] is what every selector offers (CA-55.01, CA-55.12).
+     */
+    CARDIO,
     ;
 
     companion object {
+        /** The categories the executant can choose for an exercise or a routine. */
+        val STRENGTH: List<MovementCategory> = listOf(
+            PUSH,
+            PULL,
+            LEGS,
+        )
+
         /**
          * Resolves a persisted code. Unlike `ProgressionDifficulty`, an unknown code yields
          * `null` instead of a fallback: inventing a category for a corrupted value would place

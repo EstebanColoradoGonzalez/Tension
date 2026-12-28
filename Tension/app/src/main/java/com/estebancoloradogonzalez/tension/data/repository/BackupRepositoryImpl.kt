@@ -27,7 +27,7 @@ class BackupRepositoryImpl @Inject constructor(
 ) : BackupRepository {
 
     companion object {
-        const val SCHEMA_VERSION = 19
+        const val SCHEMA_VERSION = 20
 
         const val APP_VERSION = "1.0"
 
@@ -95,14 +95,22 @@ class BackupRepositoryImpl @Inject constructor(
          * restored, and `session.deload_id` leaves the dump by cursor (CA-51.10). An earlier 19
          * still validates — validation only requires the tables of the order — and its extra
          * keys are ignored. Restoring backups from before the story is out of scope (RN-7).
+         *
+         * HU-55 bumps the format to 20. A 19 has neither `plan_cardio` nor `session_cardio`: which
+         * routines close with the bicycle and the minutes done are not derivable from anything, so
+         * restoring it would leave a plan without cardio (CA-55.17). `cardio_countdown` stays out:
+         * it is measured with the clock of one boot of one phone and means nothing elsewhere.
          */
         private val ACCEPTED_SCHEMA_VERSIONS = setOf(SCHEMA_VERSION)
 
         /**
-         * The format right before the current one: it lacks the body-weight percentage and the
-         * date of the 1RM (HU-49), and is rejected naming exactly that.
+         * The format right before the current one: it lacks the cardio (HU-55), and is rejected
+         * naming exactly that.
          */
         private const val PREVIOUS_SCHEMA_VERSION = SCHEMA_VERSION - 1
+
+        /** Format 18 lacks the body-weight percentage and the date of each 1RM (HU-49). */
+        private const val NO_BODY_WEIGHT_LOAD_SCHEMA_VERSION = 18
 
         /** Format 17 keeps its own reason: it lacks the movement category (HU-46). */
         private const val NO_MOVEMENT_CATEGORY_SCHEMA_VERSION = 17
@@ -136,8 +144,12 @@ class BackupRepositoryImpl @Inject constructor(
             "routine_version",
             "routine_current_version",
             "plan_assignment",
+            // The bicycle that closes each routine (HU-55): FK to routine_version and exercise.
+            "plan_cardio",
             "session",
             "session_exercise",
+            // Its record in each session (HU-55): FK to session and exercise.
+            "session_cardio",
             // El retiro temporal de un ejercicio del plan. Lleva FK a session y a exercise,
             // asi que va detras de las dos (HU-43).
             "session_withdrawal",
@@ -246,12 +258,14 @@ class BackupRepositoryImpl @Inject constructor(
                     SCHEMA_VERSION,
                     schemaVersion,
                 )
-                // The format right before has its own concrete reason: it does not record the
-                // body-weight percentage nor the date of each 1RM (HU-49). The 17 keeps its
+                // The format right before has its own concrete reason: it has no cardio (HU-55).
+                // The 18 does not record the body-weight percentage nor the date of each 1RM (HU-49). The 17 keeps its
                 // own: no movement category, a decision and not a calculation (HU-46). Older
                 // ones still fall on the missing equipment of the sets, the first thing they
                 // lack.
                 schemaVersion == PREVIOUS_SCHEMA_VERSION ->
+                    context.getString(R.string.import_backup_no_cardio)
+                schemaVersion == NO_BODY_WEIGHT_LOAD_SCHEMA_VERSION ->
                     context.getString(R.string.import_backup_no_body_weight_load)
                 schemaVersion == NO_MOVEMENT_CATEGORY_SCHEMA_VERSION ->
                     context.getString(R.string.import_backup_no_movement_category)

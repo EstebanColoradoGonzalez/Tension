@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.ui.cardio.CardioCountdownScreen
 import com.estebancoloradogonzalez.tension.ui.catalog.CreateExerciseScreen
 import com.estebancoloradogonzalez.tension.ui.catalog.ExerciseDetailScreen
 import com.estebancoloradogonzalez.tension.ui.catalog.ExerciseDictionaryScreen
@@ -96,6 +98,7 @@ fun TensionNavHost(
                 currentRoute != NavigationRoutes.REGISTER &&
                 !currentRoute.startsWith("active-session") &&
                 !currentRoute.startsWith("register-set") &&
+                !currentRoute.startsWith("cardio-countdown") &&
                 !currentRoute.startsWith("session-summary") &&
                 !(currentRoute.startsWith("create-exercise") &&
                     navController.previousBackStackEntry?.destination?.route
@@ -106,6 +109,20 @@ fun TensionNavHost(
                 !(currentRoute.startsWith("exercise-history") &&
                     navController.previousBackStackEntry?.destination?.route
                         ?.startsWith("session-summary") == true)
+
+            // Tapping the notification of the bicycle returns to its countdown, with the session
+            // underneath so that going back leads where it always does (HU-55, CA-55.05).
+            val countdownToOpen by mainViewModel.countdownToOpen.collectAsStateWithLifecycle()
+            LaunchedEffect(countdownToOpen, currentRoute != null) {
+                val sessionId = countdownToOpen ?: return@LaunchedEffect
+                if (currentRoute == null) return@LaunchedEffect
+                mainViewModel.onCountdownOpenHandled()
+                if (currentRoute.startsWith("cardio-countdown")) return@LaunchedEffect
+                navController.navigate(NavigationRoutes.activeSessionRoute(sessionId)) {
+                    popUpTo(NavigationRoutes.HOME) { inclusive = false }
+                }
+                navController.navigate(NavigationRoutes.cardioCountdownRoute(sessionId))
+            }
 
             Scaffold(
                 bottomBar = {
@@ -423,6 +440,11 @@ fun TensionNavHost(
                                     NavigationRoutes.exerciseDetailRoute(exerciseId),
                                 )
                             },
+                            onNavigateToCardio = { sessionId ->
+                                navController.navigate(
+                                    NavigationRoutes.cardioCountdownRoute(sessionId),
+                                )
+                            },
                             onNavigateToSessionSummary = { sessionId ->
                                 navController.navigate(
                                     NavigationRoutes.sessionSummaryRoute(sessionId),
@@ -435,6 +457,17 @@ fun TensionNavHost(
                                     popUpTo(NavigationRoutes.HOME) { inclusive = true }
                                 }
                             },
+                        )
+                    }
+
+                    composable(
+                        route = NavigationRoutes.CARDIO_COUNTDOWN,
+                        arguments = listOf(
+                            navArgument("sessionId") { type = NavType.LongType },
+                        ),
+                    ) {
+                        CardioCountdownScreen(
+                            onNavigateBack = { navController.popBackStack() },
                         )
                     }
 

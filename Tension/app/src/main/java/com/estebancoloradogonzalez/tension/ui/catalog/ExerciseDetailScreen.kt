@@ -57,6 +57,7 @@ import com.estebancoloradogonzalez.tension.ui.catalog.components.MuscleZoneHiera
 import com.estebancoloradogonzalez.tension.ui.catalog.components.ProgressionDifficultySelector
 import com.estebancoloradogonzalez.tension.ui.components.ExerciseImagePlaceholder
 import com.estebancoloradogonzalez.tension.ui.components.TensionTopAppBar
+import com.estebancoloradogonzalez.tension.ui.components.movementCategoryName
 import java.io.File
 
 @Composable
@@ -196,6 +197,10 @@ private fun ExerciseDetailContent(
                 value = exercise.name,
             )
             Spacer(modifier = Modifier.height(16.dp))
+            if (exercise.movementCategory == MovementCategory.CARDIO) {
+                CardioExerciseFields(exercise = exercise)
+                return@Column
+            }
             // Una sola categoría por ejercicio (CA-46.08). Editable en el sitio como la
             // dificultad; el conflicto con el plan se explica en un diálogo (CA-46.14).
             Text(
@@ -296,6 +301,24 @@ private fun ExerciseDetailContent(
             }
         }
     }
+}
+
+/**
+ * What the detail shows of the cardio exercise: category and equipment, to read only (HU-55,
+ * CA-55.01). Muscle zones, body-weight percentage and progression difficulty do not exist for
+ * it, and its history by sets would always be empty.
+ */
+@Composable
+private fun CardioExerciseFields(exercise: ExerciseDetailItem) {
+    DetailField(
+        label = stringResource(R.string.movement_category_field),
+        value = movementCategoryName(MovementCategory.CARDIO),
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    DetailField(
+        label = stringResource(R.string.exercise_field_equipment),
+        value = exercise.equipmentSummary,
+    )
 }
 
 /**

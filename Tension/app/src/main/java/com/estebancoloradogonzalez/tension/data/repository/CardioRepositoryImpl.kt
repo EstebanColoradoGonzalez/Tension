@@ -10,15 +10,20 @@ import com.estebancoloradogonzalez.tension.data.local.entity.CardioCountdownEnti
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioRecord
 import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
+import com.estebancoloradogonzalez.tension.domain.model.CardioStage
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
 import com.estebancoloradogonzalez.tension.domain.model.ClockReading
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
 import com.estebancoloradogonzalez.tension.domain.repository.CardioRepository
 import com.estebancoloradogonzalez.tension.domain.rules.CardioCountdownRule
+import com.estebancoloradogonzalez.tension.domain.rules.CardioStageRule
 import com.estebancoloradogonzalez.tension.domain.rules.CountdownStatus
+import com.estebancoloradogonzalez.tension.domain.rules.IntervalsRule
 import com.estebancoloradogonzalez.tension.domain.util.MonotonicClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -38,8 +43,21 @@ class CardioRepositoryImpl @Inject constructor(
     private val clock: MonotonicClock,
 ) : CardioRepository {
 
-    override fun observePlanCardio(routineVersionId: Long): Flow<CardioPrescription?> =
-        cardioDao.observePlanCardio(routineVersionId).map { it?.toDomain() }
+    override fun observePlanCardio(routineVersionId: Long): Flow<PlanCardio?> = combine(
+        cardioDao.observePlanCardio(routineVersionId),
+        observeCompletedCount(),
+    ) { cardio, completed -> cardio?.toDomain(CardioStageRule.stageOf(completed)) }
+        .distinctUntilChanged()
+
+    override fun observeCompletedCount(): Flow<Int> =
+        cardioDao.observeCompletedCount(IntervalsRule.TOTAL_SECONDS).distinctUntilChanged()
+
+    override suspend fun getStageReached(sessionId: Long): CardioStage? = withContext(Dispatchers.IO) {
+        CardioStageRule.stageReached(
+            completedBefore = completedUpTo(sessionId - 1),
+            completedAfter = completedUpTo(sessionId),
+        )
+    }
 
     override fun observeSessionCardio(sessionId: Long): Flow<SessionCardio?> =
         cardioDao.observeSessionCardio(sessionId).map { it?.toDomain() }.distinctUntilChanged()
@@ -61,13 +79,15 @@ class CardioRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun startCountdown(sessionId: Long) {
+    override suspend fun startCountdown(sessionId: Long, withIntervals: Boolean) {
         inTransaction {
             val cardio = cardioDao.getCardioOfActiveSession()?.toDomain()
             if (cardio == null || cardio.sessionId != sessionId) {
                 throw IllegalStateException("The session in progress has no cardio to start")
             }
             if (cardio.isDone || cardio.isRunning) return@inTransaction
+            check(!withIntervals || cardio.allowsIntervals) { "The session does not offer intervals" }
+            cardioDao.updateIsIntervals(sessionId, if (withIntervals) 1 else 0)
             val now = clock.now()
             cardioDao.insertCountdown(
                 CardioCountdownEntity(
@@ -85,13 +105,15 @@ class CardioRepositoryImpl @Inject constructor(
             when (statusOf(cardio)) {
                 is CountdownStatus.Running -> record(sessionId, elapsedSeconds)
                 CountdownStatus.Finished -> record(sessionId, cardio.prescription.plannedSeconds)
-                CountdownStatus.Lost, null -> cardioDao.deleteCountdown(sessionId)
+                CountdownStatus.Lost, null -> drop(sessionId)
             }
         }
     }
 
     override suspend fun discardCountdown(sessionId: Long) {
-        inTransaction { cardioDao.deleteCountdown(sessionId) }
+        inTransaction {
+            if (runningCardio()?.sessionId == sessionId) drop(sessionId)
+        }
     }
 
     override suspend fun settle(): CardioSettlement = inTransaction {
@@ -103,7 +125,7 @@ class CardioRepositoryImpl @Inject constructor(
                 CardioSettlement.FINISHED
             }
             CountdownStatus.Lost, null -> {
-                cardioDao.deleteCountdown(cardio.sessionId)
+                drop(cardio.sessionId)
                 CardioSettlement.LOST
             }
         }
@@ -130,20 +152,47 @@ class CardioRepositoryImpl @Inject constructor(
         cardioDao.deleteCountdown(sessionId)
     }
 
-    private fun PlanCardioDto.toDomain(): CardioPrescription? {
+    /** Nothing is recorded and the choice of intervals comes back to what the plan prescribed. */
+    private suspend fun drop(sessionId: Long) {
+        cardioDao.updateIsIntervals(sessionId, 0)
+        cardioDao.deleteCountdown(sessionId)
+    }
+
+    private suspend fun completedUpTo(sessionId: Long): Int =
+        cardioDao.observeCompletedCount(IntervalsRule.TOTAL_SECONDS, sessionId).first()
+
+    private fun PlanCardioDto.toDomain(stage: CardioStage): PlanCardio? {
         val type = CardioType.fromCode(cardioType) ?: return null
-        return CardioPrescription(exerciseId, exerciseName, type, plannedSeconds, isOptional == 1)
+        val plannedSeconds = CardioStageRule.plannedSeconds(stage, adaptationSeconds, fullPaceSeconds)
+        return PlanCardio(
+            prescription = CardioPrescription(
+                exerciseId = exerciseId,
+                exerciseName = exerciseName,
+                type = type,
+                plannedSeconds = plannedSeconds ?: fullPaceSeconds,
+                isOptional = isOptional == 1,
+            ),
+            isAvailable = plannedSeconds != null,
+        )
     }
 
     private fun SessionCardioDto.toDomain(): SessionCardio? {
         val type = CardioType.fromCode(cardioType) ?: return null
+        val prescribed = CardioPrescription(
+            exerciseId = exerciseId,
+            exerciseName = exerciseName,
+            type = type,
+            plannedSeconds = plannedSeconds,
+            isOptional = isOptional == 1,
+        )
         val startedAt = startedAtElapsedMs
         val boot = bootCount
         return SessionCardio(
             sessionId = sessionId,
-            prescription = CardioPrescription(exerciseId, exerciseName, type, plannedSeconds, isOptional == 1),
+            prescription = if (isIntervals == 1) IntervalsRule.applyTo(prescribed) else prescribed,
             performedSeconds = performedSeconds,
             countdownStart = if (startedAt != null && boot != null) ClockReading(startedAt, boot) else null,
+            allowsIntervals = allowsIntervals == 1,
         )
     }
 }

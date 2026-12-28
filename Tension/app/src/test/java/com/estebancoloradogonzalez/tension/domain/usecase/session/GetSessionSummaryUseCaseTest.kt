@@ -6,6 +6,7 @@ import com.estebancoloradogonzalez.tension.data.local.dao.SessionSummaryInfo
 import com.estebancoloradogonzalez.tension.data.repository.model.SessionSummaryData
 import com.estebancoloradogonzalez.tension.domain.model.ActionSignal
 import com.estebancoloradogonzalez.tension.domain.model.CardioRecord
+import com.estebancoloradogonzalez.tension.domain.model.CardioStage
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
 import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassification
 import com.estebancoloradogonzalez.tension.domain.repository.CardioRepository
@@ -23,6 +24,7 @@ class GetSessionSummaryUseCaseTest {
     private val repository: SessionRepository = mockk()
     private val cardioRepository: CardioRepository = mockk<CardioRepository>().also {
         coEvery { it.getRecord(any()) } returns null
+        coEvery { it.getStageReached(any()) } returns null
     }
     private val useCase = GetSessionSummaryUseCase(repository, cardioRepository)
 
@@ -101,6 +103,27 @@ class GetSessionSummaryUseCaseTest {
         // Then
         assertNull(withoutCardio.cardio)
         assertEquals(withoutCardio.copy(cardio = record), withCardio)
+    }
+
+    // ----- CA-56.04, CA-56.10 (QA-05, QA-13) -----
+
+    @Test
+    fun `given the session that enters full pace, when building the summary, then only its notice is new`() = runTest {
+        // Given
+        coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
+            info = info,
+            exercises = listOf(exercise()),
+            pairs = emptyList(),
+        )
+        val withoutNotice = useCase(sessionId)
+
+        // When
+        coEvery { cardioRepository.getStageReached(sessionId) } returns CardioStage.FULL_PACE
+        val withNotice = useCase(sessionId)
+
+        // Then
+        assertNull(withoutNotice.cardioStageReached)
+        assertEquals(withoutNotice.copy(cardioStageReached = CardioStage.FULL_PACE), withNotice)
     }
 
     // ----- CA-40.02: un renglón por implemento ejecutado -----

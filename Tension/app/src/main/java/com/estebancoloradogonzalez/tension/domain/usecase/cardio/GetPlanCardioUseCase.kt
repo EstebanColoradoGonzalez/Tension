@@ -1,6 +1,6 @@
 package com.estebancoloradogonzalez.tension.domain.usecase.cardio
 
-import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.domain.repository.CardioRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -9,6 +9,6 @@ import javax.inject.Inject
 class GetPlanCardioUseCase @Inject constructor(
     private val cardioRepository: CardioRepository,
 ) {
-    operator fun invoke(routineVersionId: Long): Flow<CardioPrescription?> =
+    operator fun invoke(routineVersionId: Long): Flow<PlanCardio?> =
         cardioRepository.observePlanCardio(routineVersionId)
 }

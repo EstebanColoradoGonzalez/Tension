@@ -862,18 +862,22 @@
 
 ---
 
-#### `E1-T5`: Bicicleta y Cuenta Regresiva (HU-55)
+#### `E1-T5`: Bicicleta y Cuenta Regresiva (HU-55, HU-56)
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca la tarjeta de la bicicleta en E1, o la notificación de la cuenta en marcha. Navega a cardio-countdown/{sessionId}.`
 - **Descripción:** La tarjeta va **siempre al final** de los ejercicios, con su tiempo, su tipo y «Opcional» si aplica, y sin series, repeticiones, peso ni RIR. El avance de la sesión cuenta solo las pesas. No se bloquea hacerla antes. En el preview (`B2`) y en el plan (`D4`) la misma tarjeta es de solo lectura.
 - **Iniciar:** pide el permiso de notificaciones si falta (Android 13 o superior) y arranca la cuenta **sea cual sea la respuesta**. Sin notificaciones, lo informa una única vez.
+- **Etapas (HU-56):** el tiempo lo fijan las sesiones de bicicleta completadas, no las semanas: adaptación de 0 a 5, ritmo completo desde 6 e intervalos en la Rutina 1 desde 10. Suma una sesión cerrada cuya bicicleta no es opcional y llegó al tiempo previsto. En adaptación la pantalla muestra «Adaptación: 3 de 6». La sesión copia los tiempos al iniciar y los conserva.
+- **Rutina 2 en adaptación (HU-56):** el plan (`D4`) muestra la bicicleta con «Desde ritmo completo»; el preview y la sesión no la incluyen.
+- **Elegir intervalos (HU-56):** antes de iniciar, si la sesión los ofrece, un selector permite **Zona 2 (20 min)**, preseleccionada, o **Intervalos (17 min)**. Con la cuenta en marcha desaparece. Si la cuenta se detiene antes de 1:00, vuelve con Zona 2.
+- **Intervalos en marcha (HU-56):** 3:00 suaves, 8 rondas de 0:30 rápidos y 1:00 muy lentos, y 2:00 suaves. La pantalla muestra la fase, su tiempo restante, «Ronda 3 de 8» y el total restante. Cada cambio suena y vibra una vez, también con el teléfono bloqueado; el final, tres. La notificación muestra la fase y el tiempo total restante.
 - **Detener, desde 1:00:** pregunta «¿Terminar con 10:00?» y la cuenta sigue mientras decide. **Guardar** registra el tiempo que llevaba al pulsar Detener; **Seguir pedaleando** no cambia nada. Si la cuenta llega a 00:00 con la pregunta abierta, la pregunta se cierra y se guarda el tiempo completo.
 - **Detener, antes de 1:00:** no guarda nada y la bicicleta queda disponible para iniciarla de nuevo.
 - **Al llegar a 00:00:** suena, vibra, guarda el tiempo completo y queda terminada, también con el teléfono bloqueado.
 - **Al reabrir la aplicación:** la cuenta aparece con el tiempo correcto; si ya se cumplió, terminada; si el teléfono se reinició, disponible para empezar de nuevo.
 - **Cerrar la sesión con la cuenta en marcha:** antes del diálogo de cierre pide **Guardar 6:00** o **Seguir pedaleando**; con menos de un minuto, **Cerrar sin guardar la bicicleta** o **Seguir pedaleando**. Sin series de pesas el cierre sigue deshabilitado, como siempre.
 - **«Hoy no entreno» (`B1-T5`) con bicicleta registrada o en marcha:** avisa «Perderás 10:00 de bicicleta: sin una serie de pesas la sesión no se guarda», con **Descartar** y **Volver a la sesión**. Una sesión sin series que queda abierta hasta otro día se descarta con sus minutos, sin aviso.
-- **Resumen e historial:** bloque «Cardio» aparte de las pesas, «Zona 2: 10:00 de 15:00». Si no se hizo, no aparece.
+- **Resumen e historial:** bloque «Cardio» aparte de las pesas, «Zona 2: 10:00 de 15:00» o «Intervalos: 17:00 de 17:00». Si no se hizo, no aparece. El resumen de la sesión que alcanza una etapa añade «Pasas a ritmo completo» o «Ya puedes elegir intervalos en la Rutina 1» (HU-56).
 - **Estado de Error:** `La sesión ya no está en curso: la cuenta no arranca y un Snackbar lo indica.`
 
 ---
@@ -1736,6 +1740,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca "Exportar datos" en J2 tras leer la advertencia de contenido no cifrado.`
 - **Descripción:** El sistema serializa todos los datos de la base de datos local en formato JSON con metadatos de versión y genera un archivo de backup en el almacenamiento del dispositivo. El proceso debe completarse en menos de 10 segundos para historial de hasta 2 años.
+- **Formato `schemaVersion: 21` desde HU-56.** `plan_cardio` lleva el tiempo de cada etapa. Las sesiones completadas no viajan aparte: se cuentan desde `session_cardio` (CA-56.13). Un respaldo 20 se rechaza diciendo que no registra los tiempos de cada etapa.
 - **Formato `schemaVersion: 20` desde HU-55.** Además de lo anterior, el respaldo lleva `plan_cardio` y `session_cardio`: la bicicleta de cada rutina y su registro por sesión, con tipo, tiempo realizado y previsto (CA-55.17). Un respaldo 19 se rechaza diciendo que no registra la bicicleta. `cardio_countdown` no se exporta: solo significa algo en ese teléfono y ese arranque.
 - **Formato `schemaVersion: 19` desde HU-49.** Además de lo anterior, el respaldo lleva `exercise.body_weight_percent` y `exercise_one_rm.achieved_on`, que viajan solas porque el volcado es por cursor (CA-49.10). Un respaldo **18** se rechaza con un mensaje propio: no registra el peso corporal movido ni la fecha de cada 1RM, y ninguno de los dos se deriva (el porcentaje es una decisión; la fecha es `NOT NULL`). El 17 conserva su mensaje (sin categoría de movimiento, HU-46).
 - **Formato `schemaVersion: 16` desde HU-42.** El respaldo incluye `exercise_one_rm` —el 1RM de cada par `(ejercicio, equipamiento)`—, que entra al volcado detrás de `exercise` y de `equipment_type`, como sus claves foráneas exigen. El formato 15 de HU-41 ya incluía el catálogo de zonas con su orden, la **jerarquía principal/secundaria** de cada ejercicio y el **equipamiento sugerido** de cada asignación del plan.

@@ -8,6 +8,9 @@ enum class CardioType {
     ZONE_2,
     EASY,
     VERY_EASY,
+
+    /** Chosen by the executant instead of the prescribed type; the plan never holds it (HU-56). */
+    INTERVALS,
     ;
 
     companion object {

@@ -19,14 +19,20 @@ data class ClockReading(
 /** Cardio of one session: the prescription it started with and how far it has gone. */
 data class SessionCardio(
     val sessionId: Long,
+    /** What is being done: the intervals once chosen, what the plan prescribed otherwise. */
     val prescription: CardioPrescription,
     /** Real time, from one minute up. Null while it has not been done. */
     val performedSeconds: Int? = null,
     /** The instant the countdown started. Null when it is not running. */
     val countdownStart: ClockReading? = null,
+    /** Whether the session offers intervals, resolved when it started (HU-56, CA-56.12). */
+    val allowsIntervals: Boolean = false,
 ) {
     val isDone: Boolean get() = performedSeconds != null
     val isRunning: Boolean get() = countdownStart != null
+
+    /** With the countdown running or done the choice is closed (CA-56.05). */
+    val canChooseIntervals: Boolean get() = allowsIntervals && !isRunning && !isDone
 }
 
 /** [SessionCardio] at one instant, with the elapsed time already resolved. */

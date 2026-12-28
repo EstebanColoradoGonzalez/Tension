@@ -31,7 +31,8 @@ import com.estebancoloradogonzalez.tension.domain.util.CardioTimeFormatter
  *
  * Without [onClick] it offers nothing to touch: that is how the plan and the preview show it,
  * because its time cannot be changed there (CA-55.12). [statusText] tells how it is going in the
- * active session, always in words and with an icon, never by color alone.
+ * active session, always in words and with an icon, never by color alone. With
+ * [isWaitingForFullPace] it says when it starts instead of its time (HU-56, CA-56.02).
  */
 @Composable
 fun CardioCard(
@@ -39,8 +40,14 @@ fun CardioCard(
     modifier: Modifier = Modifier,
     statusText: String? = null,
     isDone: Boolean = false,
+    isWaitingForFullPace: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
+    val doseText = if (isWaitingForFullPace) {
+        stringResource(R.string.cardio_from_full_pace)
+    } else {
+        cardioPrescriptionText(prescription)
+    }
     val shape = RoundedCornerShape(12.dp)
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     val cardModifier = modifier
@@ -48,18 +55,29 @@ fun CardioCard(
         .heightIn(min = 48.dp)
     if (onClick == null) {
         Card(modifier = cardModifier, shape = shape, colors = colors) {
-            CardioCardContent(prescription, statusText, isDone)
+            CardioCardContent(
+                exerciseName = prescription.exerciseName,
+                doseText = doseText,
+                statusText = statusText,
+                isDone = isDone,
+            )
         }
     } else {
         Card(onClick = onClick, modifier = cardModifier, shape = shape, colors = colors) {
-            CardioCardContent(prescription, statusText, isDone)
+            CardioCardContent(
+                exerciseName = prescription.exerciseName,
+                doseText = doseText,
+                statusText = statusText,
+                isDone = isDone,
+            )
         }
     }
 }
 
 @Composable
 private fun CardioCardContent(
-    prescription: CardioPrescription,
+    exerciseName: String,
+    doseText: String,
     statusText: String?,
     isDone: Boolean,
 ) {
@@ -76,12 +94,12 @@ private fun CardioCardContent(
         )
         Column(modifier = Modifier.weight(1f)) {
             EntityNameText(
-                text = prescription.exerciseName,
+                text = exerciseName,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = cardioPrescriptionText(prescription),
+                text = doseText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

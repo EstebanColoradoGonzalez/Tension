@@ -1,5 +1,6 @@
 package com.estebancoloradogonzalez.tension.ui.session
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,7 @@ import com.estebancoloradogonzalez.tension.domain.rules.HypertrophyRangeRule
 import com.estebancoloradogonzalez.tension.ui.components.CardioRecordBlock
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.ProgressionIndicator
+import com.estebancoloradogonzalez.tension.ui.components.cardioStageReachedRes
 import com.estebancoloradogonzalez.tension.ui.components.classificationColor
 import com.estebancoloradogonzalez.tension.ui.components.classificationLabel
 import java.text.NumberFormat
@@ -225,7 +227,12 @@ private fun SessionSummaryContent(
             }
         }
 
-        // 5. Spacer + Button
+        // 5. The stage this session unlocked, if any (HU-56, CA-56.04)
+        summary.cardioStageReached?.let(::cardioStageReachedRes)?.let { messageRes ->
+            item { CardioStageReachedCard(messageRes = messageRes) }
+        }
+
+        // 6. Spacer + Button
         item {
             Spacer(modifier = Modifier.height(24.dp))
             Button(
@@ -238,6 +245,26 @@ private fun SessionSummaryContent(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+@Composable
+private fun CardioStageReachedCard(@StringRes messageRes: Int) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Text(
+            text = stringResource(messageRes),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(16.dp),
+        )
     }
 }
 

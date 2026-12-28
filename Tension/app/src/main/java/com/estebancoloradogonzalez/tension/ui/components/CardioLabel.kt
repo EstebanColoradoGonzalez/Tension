@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
+import com.estebancoloradogonzalez.tension.domain.model.CardioStage
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
+import com.estebancoloradogonzalez.tension.domain.rules.IntervalPhase
 import com.estebancoloradogonzalez.tension.domain.util.CardioTimeFormatter
 
 /** Name of the type of cardio session, the only translation of the code (HU-55). */
@@ -14,6 +16,7 @@ fun cardioTypeLabelRes(type: CardioType): Int = when (type) {
     CardioType.ZONE_2 -> R.string.cardio_type_zone_2
     CardioType.EASY -> R.string.cardio_type_easy
     CardioType.VERY_EASY -> R.string.cardio_type_very_easy
+    CardioType.INTERVALS -> R.string.cardio_type_intervals
 }
 
 /** What to do on the bicycle in each type of session (CA-55.04). */
@@ -22,6 +25,23 @@ fun cardioGuideRes(type: CardioType): Int = when (type) {
     CardioType.ZONE_2 -> R.string.cardio_guide_zone_2
     CardioType.EASY -> R.string.cardio_guide_easy
     CardioType.VERY_EASY -> R.string.cardio_guide_very_easy
+    CardioType.INTERVALS -> R.string.cardio_guide_intervals
+}
+
+/** Pace of each phase of the intervals, for the screen and the notification (HU-56, CA-56.06). */
+@StringRes
+fun intervalPhaseLabelRes(phase: IntervalPhase): Int = when (phase) {
+    IntervalPhase.EASY -> R.string.cardio_phase_easy
+    IntervalPhase.FAST -> R.string.cardio_phase_fast
+    IntervalPhase.VERY_SLOW -> R.string.cardio_phase_very_slow
+}
+
+/** What the summary announces on entering a stage. Nobody enters the adaptation (CA-56.04). */
+@StringRes
+fun cardioStageReachedRes(stage: CardioStage): Int? = when (stage) {
+    CardioStage.ADAPTATION -> null
+    CardioStage.FULL_PACE -> R.string.cardio_stage_full_pace
+    CardioStage.FULL_PACE_WITH_INTERVALS -> R.string.cardio_stage_intervals
 }
 
 /** "15 min · Zona 2" or "5 min · Muy suave · Opcional" (CA-55.03). */

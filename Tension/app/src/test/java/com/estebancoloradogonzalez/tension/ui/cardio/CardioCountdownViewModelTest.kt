@@ -1,12 +1,15 @@
 package com.estebancoloradogonzalez.tension.ui.cardio
 
 import androidx.lifecycle.SavedStateHandle
+import com.estebancoloradogonzalez.tension.domain.model.AdaptationProgress
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioProgress
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
 import com.estebancoloradogonzalez.tension.domain.model.ClockReading
 import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
+import com.estebancoloradogonzalez.tension.domain.rules.IntervalPhase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.ConsumeNotificationsOffNoticeUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetAdaptationProgressUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioProgressUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StartCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StopCardioUseCase
@@ -44,16 +47,19 @@ class CardioCountdownViewModelTest {
     private val startCardioUseCase: StartCardioUseCase = mockk()
     private val stopCardioUseCase: StopCardioUseCase = mockk()
     private val consumeNoticeUseCase: ConsumeNotificationsOffNoticeUseCase = mockk()
+    private val getAdaptationProgressUseCase: GetAdaptationProgressUseCase = mockk()
     private val launcher: CardioCountdownLauncher = mockk()
 
     private val sessionId = 7L
+    private val adaptation = MutableStateFlow<AdaptationProgress?>(null)
     private val progress = MutableStateFlow<CardioProgress?>(progressAt(0, isRunning = false))
 
     @Before
     fun setUp() {
         Dispatchers.setMain(StandardTestDispatcher())
         every { getCardioProgressUseCase(sessionId) } returns progress
-        coEvery { startCardioUseCase(sessionId) } just runs
+        coEvery { startCardioUseCase(sessionId, any()) } just runs
+        every { getAdaptationProgressUseCase() } returns adaptation
         coEvery { stopCardioUseCase(any(), any()) } just runs
         every { launcher.launch() } just runs
     }
@@ -83,6 +89,7 @@ class CardioCountdownViewModelTest {
         startCardioUseCase,
         stopCardioUseCase,
         consumeNoticeUseCase,
+        getAdaptationProgressUseCase,
         launcher,
         SavedStateHandle(mapOf("sessionId" to sessionId)),
     ).also { advanceUntilIdle() }
@@ -99,7 +106,7 @@ class CardioCountdownViewModelTest {
         advanceUntilIdle()
 
         // Then
-        coVerify(exactly = 1) { startCardioUseCase(sessionId) }
+        coVerify(exactly = 1) { startCardioUseCase(sessionId, false) }
         verify(exactly = 1) { launcher.launch() }
         assertFalse(viewModel.uiState.value.showNotificationsOffNotice)
         coVerify(exactly = 0) { consumeNoticeUseCase() }
@@ -131,7 +138,7 @@ class CardioCountdownViewModelTest {
     @Test
     fun `given a session no longer in progress, when starting, then it says so and no service starts`() = runTest {
         // Given
-        coEvery { startCardioUseCase(sessionId) } throws IllegalStateException("closed")
+        coEvery { startCardioUseCase(sessionId, any()) } throws IllegalStateException("closed")
         val viewModel = viewModel()
         val events = eventsOf(viewModel)
 
@@ -230,6 +237,131 @@ class CardioCountdownViewModelTest {
 
         // Then
         coVerify(exactly = 0) { stopCardioUseCase(any(), any()) }
+    }
+
+    // ----- CA-56.01 (QA-02) -----
+
+    @Test
+    fun `given the adaptation, when it is over, then its progress is no longer shown`() = runTest {
+        // Given
+        adaptation.value = AdaptationProgress(completed = 3, required = 6)
+        val viewModel = viewModel()
+        assertEquals(3, viewModel.uiState.value.adaptation?.completed)
+
+        // When
+        adaptation.value = null
+        advanceUntilIdle()
+
+        // Then
+        assertNull(viewModel.uiState.value.adaptation)
+    }
+
+    // ----- CA-56.05, CA-56.06 (QA-08, QA-09) -----
+
+    private fun intervalsAt(
+        elapsedSeconds: Int,
+        isRunning: Boolean,
+        type: CardioType = CardioType.ZONE_2,
+    ) = CardioProgress(
+        cardio = SessionCardio(
+            sessionId = sessionId,
+            prescription = CardioPrescription(
+                exerciseId = 40L,
+                exerciseName = "Bicicleta Estática",
+                type = type,
+                plannedSeconds = if (type == CardioType.INTERVALS) 1_020 else 1_200,
+                isOptional = false,
+            ),
+            countdownStart = if (isRunning) ClockReading(0L, 1) else null,
+            allowsIntervals = true,
+        ),
+        elapsedSeconds = elapsedSeconds,
+    )
+
+    @Test
+    fun `given a session that offers intervals, when choosing them, then it starts by intervals`() = runTest {
+        // Given
+        progress.value = intervalsAt(0, isRunning = false)
+        val viewModel = viewModel()
+        assertEquals(CardioType.ZONE_2, viewModel.uiState.value.shownPrescription?.type)
+        assertEquals(1_200, viewModel.uiState.value.shownPrescription?.plannedSeconds)
+
+        // When
+        viewModel.onIntervalsSelected(true)
+
+        // Then
+        assertEquals(CardioType.INTERVALS, viewModel.uiState.value.shownPrescription?.type)
+        assertEquals(1_020, viewModel.uiState.value.shownPrescription?.plannedSeconds)
+        assertEquals(1_020, viewModel.uiState.value.shownRemainingSeconds)
+
+        // When
+        viewModel.onStart(areNotificationsEnabled = true)
+        advanceUntilIdle()
+
+        // Then
+        coVerify(exactly = 1) { startCardioUseCase(sessionId, true) }
+    }
+
+    @Test
+    fun `given the countdown running, when choosing intervals, then nothing changes`() = runTest {
+        // Given
+        progress.value = intervalsAt(30, isRunning = true)
+        val viewModel = viewModel()
+
+        // When
+        viewModel.onIntervalsSelected(true)
+
+        // Then
+        assertFalse(viewModel.uiState.value.isIntervalsSelected)
+        assertEquals(CardioType.ZONE_2, viewModel.uiState.value.shownPrescription?.type)
+        assertNull(viewModel.uiState.value.intervalMoment)
+    }
+
+    @Test
+    fun `given a session without intervals, when choosing them, then it starts as prescribed`() = runTest {
+        // Given
+        val viewModel = viewModel()
+
+        // When
+        viewModel.onIntervalsSelected(true)
+        viewModel.onStart(areNotificationsEnabled = true)
+        advanceUntilIdle()
+
+        // Then
+        coVerify(exactly = 1) { startCardioUseCase(sessionId, false) }
+    }
+
+    @Test
+    fun `given the intervals dropped before a minute, when choosing again, then zone 2 comes preselected`() = runTest {
+        // Given
+        progress.value = intervalsAt(0, isRunning = false)
+        val viewModel = viewModel()
+        viewModel.onIntervalsSelected(true)
+
+        // When
+        progress.value = intervalsAt(20, isRunning = true, type = CardioType.INTERVALS)
+        advanceUntilIdle()
+        progress.value = intervalsAt(0, isRunning = false)
+        advanceUntilIdle()
+
+        // Then
+        assertFalse(viewModel.uiState.value.isIntervalsSelected)
+        assertEquals(CardioType.ZONE_2, viewModel.uiState.value.shownPrescription?.type)
+    }
+
+    @Test
+    fun `given the intervals at 6 minutes 10, when reading the screen, then it is fast in the third round`() = runTest {
+        // Given
+        progress.value = intervalsAt(370, isRunning = true, type = CardioType.INTERVALS)
+
+        // When
+        val state = viewModel().uiState.value
+
+        // Then
+        assertEquals(IntervalPhase.FAST, state.intervalMoment?.phase)
+        assertEquals(3, state.intervalMoment?.round)
+        assertEquals(20, state.intervalMoment?.phaseRemainingSeconds)
+        assertEquals(650, state.progress?.remainingSeconds)
     }
 
     // ----- CA-55.13 (QA-11) -----

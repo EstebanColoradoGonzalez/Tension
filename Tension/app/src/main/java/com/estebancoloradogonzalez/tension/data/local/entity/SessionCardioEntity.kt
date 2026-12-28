@@ -52,6 +52,17 @@ data class SessionCardioEntity(
     /** Real time, from one minute up. `NULL` while the bicycle has not been done (CA-55.07). */
     @ColumnInfo(name = COLUMN_PERFORMED_SECONDS)
     val performedSeconds: Int? = null,
+
+    /** Whether this session may be done by intervals, resolved when it started (HU-56, CA-56.12). */
+    @ColumnInfo(name = COLUMN_ALLOWS_INTERVALS, defaultValue = "0")
+    val allowsIntervals: Int = 0,
+
+    /**
+     * Whether the executant chose intervals. [cardioType] and [plannedSeconds] keep what the plan
+     * prescribed, so dropping the countdown brings the choice back (CA-56.05).
+     */
+    @ColumnInfo(name = COLUMN_IS_INTERVALS, defaultValue = "0")
+    val isIntervals: Int = 0,
 ) {
     companion object {
         const val TABLE_NAME = "session_cardio"
@@ -61,5 +72,7 @@ data class SessionCardioEntity(
         const val COLUMN_PLANNED_SECONDS = "planned_seconds"
         const val COLUMN_IS_OPTIONAL = "is_optional"
         const val COLUMN_PERFORMED_SECONDS = "performed_seconds"
+        const val COLUMN_ALLOWS_INTERVALS = "allows_intervals"
+        const val COLUMN_IS_INTERVALS = "is_intervals"
     }
 }

@@ -7,6 +7,9 @@ data class SeedCardio(
     val routineVersionId: Long,
     val exerciseId: Long,
     val type: CardioType,
-    val plannedSeconds: Int,
+    /** Null when the routine has no bicycle during the adaptation (HU-56, CA-56.02). */
+    val adaptationSeconds: Int?,
+    val fullPaceSeconds: Int,
     val isOptional: Boolean = false,
+    val allowsIntervals: Boolean = false,
 )

@@ -25,8 +25,10 @@ import org.junit.Test
 
 class BackupRepositoryImplTest {
 
-    /** Espejo del valor privado del impl: el formato inmediatamente anterior. */
-    private val PREVIOUS_SCHEMA_VERSION = 19
+    private companion object {
+        /** Mirror of the private value of the implementation: the format right before. */
+        const val PREVIOUS_SCHEMA_VERSION = 20
+    }
 
     private lateinit var database: TensionDatabase
     private lateinit var context: Context
@@ -360,14 +362,30 @@ class BackupRepositoryImplTest {
     }
 
     @Test
-    fun `given the current build, when reading the backup format, then it is 20`() {
-        // Bumped because HU-55 adds `plan_cardio` and `session_cardio`, which are not derivable
-        // from a 19: it does not say which routines close with the bicycle nor the minutes done.
+    fun `given the current build, when reading the backup format, then it is 21`() {
+        // Bumped because HU-56 gives each bicycle of the plan a time per stage, which is not
+        // derivable from a 20: it has a single time per routine.
         // Given / When
         val version = BackupRepositoryImpl.SCHEMA_VERSION
 
         // Then
-        assertEquals(20, version)
+        assertEquals(21, version)
+    }
+
+    /** CA-56.13 (QA-16): the backups of HU-55. */
+    @Test
+    fun `given a format 20 backup, when validated, then it is rejected naming the stages of the bicycle`() {
+        // Given
+        every {
+            context.getString(com.estebancoloradogonzalez.tension.R.string.import_backup_no_cardio_stages)
+        } returns "sin etapas"
+
+        // When
+        val result = repository.validateBackup(buildBackupJsonWithSchemaVersion(20))
+
+        // Then
+        assertFalse(result.isValid)
+        assertEquals("sin etapas", result.errorMessage)
     }
 
     @Test
@@ -462,7 +480,7 @@ class BackupRepositoryImplTest {
         val result = repository.validateBackup(buildValidBackupJson())
 
         assertTrue(result.isValid)
-        assertEquals(20, result.metadata?.schemaVersion)
+        assertEquals(21, result.metadata?.schemaVersion)
         assertNull(result.errorMessage)
     }
 
@@ -800,7 +818,7 @@ class BackupRepositoryImplTest {
         return json.toString()
     }
 
-    /** Backup of the format right before the current one: no cardio (HU-55). */
+    /** Backup of the format right before the current one: no time per stage of the bicycle (HU-56). */
     private fun buildPreviousFormatBackupJson(): String {
         val json = JSONObject()
         json.put("metadata", JSONObject().apply {

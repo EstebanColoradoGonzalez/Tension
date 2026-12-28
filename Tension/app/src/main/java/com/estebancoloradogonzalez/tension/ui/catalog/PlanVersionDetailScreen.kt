@@ -63,8 +63,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.semantics.Role
-import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.ui.components.CardioCard
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
@@ -277,7 +277,7 @@ fun PlanVersionDetailScreen(
 @Composable
 private fun PlanExerciseList(
     exercises: List<PlanExerciseItem>,
-    cardio: CardioPrescription?,
+    cardio: PlanCardio?,
     onExerciseClick: (Long) -> Unit,
     onDeleteClick: (PlanExerciseItem) -> Unit,
     onEditClick: (PlanExerciseItem) -> Unit,
@@ -397,10 +397,11 @@ private fun PlanExerciseList(
         }
         // Always last and with nothing to touch: its time is not edited yet (HU-55, CA-55.12).
         // The bottom space keeps it clear of the floating button.
-        cardio?.let { prescription ->
+        cardio?.let { planCardio ->
             item {
                 CardioCard(
-                    prescription = prescription,
+                    prescription = planCardio.prescription,
+                    isWaitingForFullPace = !planCardio.isAvailable,
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
                 )
             }

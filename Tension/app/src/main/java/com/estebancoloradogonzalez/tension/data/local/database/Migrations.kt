@@ -1270,6 +1270,10 @@ object Migrations {
      * `cardio_countdown` hold the bicycle apart from the weights (CA-55.09), and
      * `profile.countdown_notice_shown` (`NOT NULL`, default 0) remembers that the executant was
      * told once about the notifications being off (CA-55.15).
+     *
+     * HU-56 takes it to 32, also without migration: `plan_cardio.planned_seconds` gives way to
+     * `adaptation_seconds` (nullable) and `full_pace_seconds`, and gains `allows_intervals`;
+     * `session_cardio` gains `allows_intervals` and `is_intervals` (CA-56.01, CA-56.05).
      */
     const val LAST_MIGRATED_VERSION = 19
 

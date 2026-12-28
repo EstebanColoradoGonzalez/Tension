@@ -11,7 +11,9 @@ import androidx.core.content.getSystemService
 import com.estebancoloradogonzalez.tension.MainActivity
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
+import com.estebancoloradogonzalez.tension.domain.rules.IntervalPhase
 import com.estebancoloradogonzalez.tension.ui.components.cardioTypeLabelRes
+import com.estebancoloradogonzalez.tension.ui.components.intervalPhaseLabelRes
 
 /**
  * The notification that shows the time left (HU-55, CA-55.05).
@@ -29,6 +31,7 @@ internal object CardioCountdownNotification {
         context: Context,
         cardio: SessionCardio?,
         remainingMillis: Long,
+        phase: IntervalPhase? = null,
     ): Notification {
         createChannel(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -42,18 +45,30 @@ internal object CardioCountdownNotification {
         if (cardio == null) return builder.setContentTitle(context.getString(R.string.app_name)).build()
         return builder
             .setContentTitle(cardio.prescription.exerciseName)
-            .setContentText(
-                context.getString(
-                    R.string.cardio_notification_text,
-                    context.getString(cardioTypeLabelRes(cardio.prescription.type)),
-                ),
-            )
+            .setContentText(contentText(context, cardio, phase))
             .setWhen(System.currentTimeMillis() + remainingMillis)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .setContentIntent(openCountdownIntent(context, cardio.sessionId))
             .build()
+    }
+
+    /** By intervals it says the current pace; the total time left is the one the system draws (CA-56.07). */
+    private fun contentText(
+        context: Context,
+        cardio: SessionCardio,
+        phase: IntervalPhase?,
+    ): String = if (phase == null) {
+        context.getString(
+            R.string.cardio_notification_text,
+            context.getString(cardioTypeLabelRes(cardio.prescription.type)),
+        )
+    } else {
+        context.getString(
+            R.string.cardio_notification_phase,
+            context.getString(intervalPhaseLabelRes(phase)),
+        )
     }
 
     private fun openCountdownIntent(context: Context, sessionId: Long): PendingIntent {

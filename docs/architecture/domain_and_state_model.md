@@ -2,7 +2,7 @@
 
 > Este documento define la arquitectura estructural de la memoria del sistema y el ciclo de vida de sus entidades. Actúa simultáneamente como Modelo Entidad-Relación, Diccionario de Datos y Máquina de Estados. Se utiliza una sintaxis declarativa (pseudo-código estilo Prisma/TypeScript) para definir las estructuras, utilizando los comentarios inline como el diccionario de datos.
 >
-> **Versión de esquema:** 31 (migraciones registradas: v1 → v2 → … → v18 → v19). **Ni v20, ni v21, ni v22, ni v23, ni v24, ni v25 tienen migración**: v20 (HU-39) retira `exercise.equipment_type_id`, introduce `exercise_equipment` y añade `exercise_set.equipment_type_id`; v21 (HU-40) reclave `exercise_progression` por el par `(exercise_id, equipment_type_id)` e introduce `session_exercise_progression`; v22 (HU-41) añade `muscle_zone.sort_order`, `exercise_muscle_zone.is_primary` y `plan_assignment.suggested_equipment_type_id`; v23 (HU-42) introduce `exercise_one_rm`; v24 (HU-43) añade `session_exercise.is_extra`, `prescribed_sets` y `prescribed_reps`, e introduce `session_withdrawal`; v25 (HU-46) añade `exercise.movement_category` y `routine.movement_category` —`NOT NULL` y sin default—, el conteo hacia la subida en `exercise_progression` (`top_range_streak`, `top_range_weight_kg`, `last_range_reading`) y en `session_exercise_progression` (`range_reading`, `top_range_streak`), y sube a 10 el default de `profile.plateau_base_threshold`; v26 (HU-48) retira `profile.experience_level`; v27 (HU-49) añade `exercise.body_weight_percent` (default 0) y `exercise_one_rm.achieved_on` (`NOT NULL`, sin default); v28 (HU-51) retira las tablas `deload` y `deload_frozen_version` y la columna `session.deload_id`, sin migración; v29 (HU-53) añade `session_exercise_progression.weight_raised` (`NOT NULL`, default 0), sin migración; v30 (HU-54) añade `exercise_progression.raise_pending` (`NOT NULL`, default 0) y `exercise_progression.mastered_weight_kg`, y retira `exercise_progression.prescribed_load_kg`, `exercise_progression.last_range_reading`, `session_exercise_progression.prescribed_load_kg` y `session_exercise_progression.range_reading`, sin migración: el sistema deja de proponer pesos y desaparece «Bajar peso»; v31 (HU-55) añade `plan_cardio`, `session_cardio`, `cardio_countdown` y `profile.countdown_notice_shown` (`NOT NULL`, default 0), sin migración. La excepción documentada a RNF19 (ADR-019) resuelve estos cambios sobre instalación fresca. Una base anterior no puede abrir el build vigente — el reinicio lo realiza el ejecutante desinstalando y reinstalando, no la aplicación, y el historial anterior se pierde como consecuencia aceptada.
+> **Versión de esquema:** 32 (migraciones registradas: v1 → v2 → … → v18 → v19). **Ni v20, ni v21, ni v22, ni v23, ni v24, ni v25 tienen migración**: v20 (HU-39) retira `exercise.equipment_type_id`, introduce `exercise_equipment` y añade `exercise_set.equipment_type_id`; v21 (HU-40) reclave `exercise_progression` por el par `(exercise_id, equipment_type_id)` e introduce `session_exercise_progression`; v22 (HU-41) añade `muscle_zone.sort_order`, `exercise_muscle_zone.is_primary` y `plan_assignment.suggested_equipment_type_id`; v23 (HU-42) introduce `exercise_one_rm`; v24 (HU-43) añade `session_exercise.is_extra`, `prescribed_sets` y `prescribed_reps`, e introduce `session_withdrawal`; v25 (HU-46) añade `exercise.movement_category` y `routine.movement_category` —`NOT NULL` y sin default—, el conteo hacia la subida en `exercise_progression` (`top_range_streak`, `top_range_weight_kg`, `last_range_reading`) y en `session_exercise_progression` (`range_reading`, `top_range_streak`), y sube a 10 el default de `profile.plateau_base_threshold`; v26 (HU-48) retira `profile.experience_level`; v27 (HU-49) añade `exercise.body_weight_percent` (default 0) y `exercise_one_rm.achieved_on` (`NOT NULL`, sin default); v28 (HU-51) retira las tablas `deload` y `deload_frozen_version` y la columna `session.deload_id`, sin migración; v29 (HU-53) añade `session_exercise_progression.weight_raised` (`NOT NULL`, default 0), sin migración; v30 (HU-54) añade `exercise_progression.raise_pending` (`NOT NULL`, default 0) y `exercise_progression.mastered_weight_kg`, y retira `exercise_progression.prescribed_load_kg`, `exercise_progression.last_range_reading`, `session_exercise_progression.prescribed_load_kg` y `session_exercise_progression.range_reading`, sin migración: el sistema deja de proponer pesos y desaparece «Bajar peso»; v31 (HU-55) añade `plan_cardio`, `session_cardio`, `cardio_countdown` y `profile.countdown_notice_shown` (`NOT NULL`, default 0), sin migración; v32 (HU-56) reemplaza `plan_cardio.planned_seconds` por `adaptation_seconds` y `full_pace_seconds`, y añade `plan_cardio.allows_intervals`, `session_cardio.allows_intervals` y `session_cardio.is_intervals`, sin migración. La excepción documentada a RNF19 (ADR-019) resuelve estos cambios sobre instalación fresca. Una base anterior no puede abrir el build vigente — el reinicio lo realiza el ejecutante desinstalando y reinstalando, no la aplicación, y el historial anterior se pierde como consecuencia aceptada.
 >
 > El código declara la frontera en `Migrations.LAST_MIGRATED_VERSION` (**19**): por debajo de ella la cadena de migraciones es continua y sin huecos, y el salto de ahí a la versión del esquema es la excepción de ADR-019, que sube historia por historia de forma deliberada. Las migraciones `16→17`, `17→18` y `18→19`, ausentes durante tres versiones, se repusieron después de dejar la aplicación incapaz de abrir cualquier base existente.
 
@@ -498,8 +498,10 @@ model plan_cardio {
   routine_version_id INTEGER  @id @fk(routine_version.id)  // PK: a lo sumo una bicicleta por rutina. ON DELETE CASCADE.
   exercise_id        INTEGER  @notNull @fk(exercise.id)    // ON DELETE RESTRICT.
   cardio_type        TEXT     @notNull                     // Ver Enum CardioType.
-  planned_seconds    INTEGER  @notNull                     // 900 o 300 en el plan por defecto.
-  is_optional        INTEGER  @notNull @default(0)         // Booleano. Solo una etiqueta: omitirla nunca tiene consecuencias.
+  adaptation_seconds INTEGER  @optional                    // HU-56. Tiempo en adaptación. NULL = la rutina no tiene bicicleta hasta el ritmo completo (Rutina 2).
+  full_pace_seconds  INTEGER  @notNull                     // HU-56. Tiempo desde la sexta sesión completada.
+  is_optional        INTEGER  @notNull @default(0)         // Booleano. Omitirla nunca tiene consecuencias; una opcional no suma como completada (CA-56.03).
+  allows_intervals   INTEGER  @notNull @default(0)         // HU-56. Booleano. 1 solo en la Rutina 1 (CA-56.05).
 }
 
 model session_cardio {
@@ -509,6 +511,10 @@ model session_cardio {
   planned_seconds    INTEGER  @notNull                     // cambiar el plan después no altera lo que la sesión tenía previsto.
   is_optional        INTEGER  @notNull @default(0)
   performed_seconds  INTEGER  @optional                    // Tiempo real, desde 60. NULL = no se hizo (CA-55.07, CA-55.13).
+  allows_intervals   INTEGER  @notNull @default(0)         // HU-56. Resuelto al INICIAR: la rutina los permite y hay 10 o más completadas (CA-56.12).
+  is_intervals       INTEGER  @notNull @default(0)         // HU-56. 1 = se eligieron intervalos: tipo INTERVALS y 1020 s previstos. cardio_type y planned_seconds conservan lo del plan.
+  // Sesiones completadas (HU-56): NO se guardan, se cuentan. Sesión cerrada, no opcional y tiempo previsto cumplido.
+  // Etapas (CardioStageRule): 0-5 adaptación, 6-9 ritmo completo, 10+ ritmo completo con intervalos. No retroceden.
 }
 
 model cardio_countdown {
@@ -649,6 +655,7 @@ enum CardioType {
   ZONE_2     // "Zona 2". 75 a 85 RPM, resistencia baja a media.
   EASY       // "Suave". Ritmo cómodo, resistencia baja, esfuerzo 6 de 10.
   VERY_EASY  // "Muy suave". Pedaleo muy ligero para soltar las piernas.
+  INTERVALS  // "Intervalos". HU-56. Lo elige el ejecutante; nunca está en plan_cardio ni en session_cardio.cardio_type: sale de is_intervals = 1.
   // HU-55. Es guía en pantalla, no un dato que el ejecutante reporte: resistencia, RPM y esfuerzo no se registran (RN-3).
 }
 
@@ -948,7 +955,7 @@ La clasificación consolidada de cada sesión se persiste en `session_exercise.p
 
 - **`session_withdrawal` (0 filas):** No se siembra. Nace vacía y solo crece cuando el ejecutante retira un ejercicio de una sesión en curso, dentro del presupuesto que sus añadidos le dan (CA-43.04). Una base recién instalada no tiene ninguna sesión, así que no hay nada que rellenar ni retro-calcular. El detalle de una sesión sin filas aquí no muestra ningún aviso de retiro, que es exactamente lo correcto: no se retiró nada.
 
-- **`plan_cardio` (5 filas, HU-55):** La bicicleta que cierra cada rutina, declarada en `DefaultPlan.CARDIO`. La Rutina 2 no tiene. Las 35 asignaciones de pesas no cambian.
+- **`plan_cardio` (6 filas, HU-55 y HU-56):** La bicicleta que cierra cada rutina, declarada en `DefaultPlan.CARDIO`, con su tiempo en adaptación y a ritmo completo: 15/20, —/15, 5/5, 15/20, 15/15 y 5/5 min. La Rutina 2 espera al ritmo completo y solo la Rutina 1 permite intervalos. Las 35 asignaciones de pesas no cambian.
 
   | Rutina | Tipo | Tiempo | Opcional |
   |---|---|---|---|

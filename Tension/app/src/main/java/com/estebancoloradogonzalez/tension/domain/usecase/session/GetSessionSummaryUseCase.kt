@@ -105,6 +105,7 @@ class GetSessionSummaryUseCase @Inject constructor(
             totalExercises = data.info.totalExercises,
             exercises = items,
             cardio = cardioRepository.getRecord(sessionId),
+            cardioStageReached = cardioRepository.getStageReached(sessionId),
         )
     }
 

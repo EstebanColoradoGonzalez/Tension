@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.estebancoloradogonzalez.tension.domain.rules.CardioCountdownRule
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.ConsumeNotificationsOffNoticeUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetAdaptationProgressUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioProgressUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StartCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StopCardioUseCase
@@ -20,13 +21,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Countdown of the bicycle (HU-55, CA-55.04, CA-55.06, CA-55.13, CA-55.15). */
+/** Countdown of the bicycle (HU-55) and choice of intervals (HU-56, CA-56.05). */
 @HiltViewModel
 class CardioCountdownViewModel @Inject constructor(
     private val getCardioProgressUseCase: GetCardioProgressUseCase,
     private val startCardioUseCase: StartCardioUseCase,
     private val stopCardioUseCase: StopCardioUseCase,
     private val consumeNotificationsOffNoticeUseCase: ConsumeNotificationsOffNoticeUseCase,
+    getAdaptationProgressUseCase: GetAdaptationProgressUseCase,
     private val launcher: CardioCountdownLauncher,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -50,17 +52,34 @@ class CardioCountdownViewModel @Inject constructor(
                         // the full time is saved (CA-55.06).
                         stopElapsedSeconds = current.stopElapsedSeconds
                             ?.takeIf { progress?.cardio?.isRunning == true && progress.remainingSeconds > 0 },
+                        // Once started the choice is spent: dropping the countdown asks again,
+                        // with the prescribed session preselected (CA-56.05).
+                        isIntervalsSelected = current.isIntervalsSelected &&
+                            progress?.cardio?.canChooseIntervals == true,
                     )
                 }
             }
         }
+        viewModelScope.launch {
+            getAdaptationProgressUseCase().collect { adaptation ->
+                _uiState.update { it.copy(adaptation = adaptation) }
+            }
+        }
+    }
+
+    /** Only before starting: with the countdown running the choice is closed (HU-56, CA-56.05). */
+    fun onIntervalsSelected(isSelected: Boolean) {
+        if (_uiState.value.progress?.cardio?.canChooseIntervals != true) return
+        _uiState.update { it.copy(isIntervalsSelected = isSelected) }
     }
 
     /** Starts whether or not the notifications are allowed; without them it only tells it once. */
     fun onStart(areNotificationsEnabled: Boolean) {
+        val state = _uiState.value
+        val withIntervals = state.isIntervalsSelected && state.progress?.cardio?.canChooseIntervals == true
         viewModelScope.launch {
             try {
-                startCardioUseCase(sessionId)
+                startCardioUseCase(sessionId, withIntervals)
                 launcher.launch()
                 if (!areNotificationsEnabled && consumeNotificationsOffNoticeUseCase()) {
                     _uiState.update { it.copy(showNotificationsOffNotice = true) }

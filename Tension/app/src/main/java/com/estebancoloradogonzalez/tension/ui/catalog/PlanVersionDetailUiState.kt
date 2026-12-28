@@ -1,8 +1,8 @@
 package com.estebancoloradogonzalez.tension.ui.catalog
 
-import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 
 data class PlanVersionDetailUiState(
     val isLoading: Boolean = true,
@@ -12,7 +12,7 @@ data class PlanVersionDetailUiState(
     /** Los selectores de asignar y de alternativa solo ofrecen esta categoría (CA-46.12). */
     val movementCategory: MovementCategory? = null,
     /** The bicycle that closes the routine: shown, never editable (HU-55, CA-55.12). */
-    val cardio: CardioPrescription? = null,
+    val cardio: PlanCardio? = null,
 )
 
 data class PlanExerciseItem(

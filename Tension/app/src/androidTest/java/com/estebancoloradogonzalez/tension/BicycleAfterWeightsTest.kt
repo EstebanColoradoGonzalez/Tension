@@ -34,7 +34,7 @@ import org.junit.runner.RunWith
  * The bicycle that closes a session, on a real database (HU-55).
  *
  * The countdown is a pure rule covered on the JVM. What this test watches is what only the
- * database can say: that the plan seeds the five bicycles, that each session takes its own, that
+ * database can say: that the plan seeds its bicycles, that each session takes its own, that
  * no figure of the weights moves, that the minutes leave with their session and that they survive
  * a backup. The clock is moved by hand, so nothing waits.
  */
@@ -85,7 +85,7 @@ class BicycleAfterWeightsTest {
     @Test
     fun given_a_fresh_install_when_reading_the_plan_then_the_second_routine_has_no_bicycle() = runBlocking {
         // When
-        val types = (1L..6L).associateWith { cardio.observePlanCardio(it).first() }
+        val types = (1L..6L).associateWith { cardio.observePlanCardio(it).first()?.forNextSession }
 
         // Then
         assertEquals(CardioType.ZONE_2, types.getValue(1L)?.type)

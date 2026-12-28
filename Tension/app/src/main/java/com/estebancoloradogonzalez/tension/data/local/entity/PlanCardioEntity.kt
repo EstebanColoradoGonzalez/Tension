@@ -16,6 +16,9 @@ import androidx.room.PrimaryKey
  * construction (CA-55.09).
  *
  * The routine version is the primary key: a routine has at most one bicycle.
+ *
+ * It holds the time of **each stage** (HU-56, CA-56.01). Which one applies depends on the completed
+ * bicycles, which are counted and never stored.
  */
 @Entity(
     tableName = PlanCardioEntity.TABLE_NAME,
@@ -47,18 +50,28 @@ data class PlanCardioEntity(
     @ColumnInfo(name = COLUMN_CARDIO_TYPE)
     val cardioType: String,
 
-    @ColumnInfo(name = COLUMN_PLANNED_SECONDS)
-    val plannedSeconds: Int,
+    /** Time during the adaptation. `NULL` when the routine has no bicycle until full pace (CA-56.02). */
+    @ColumnInfo(name = COLUMN_ADAPTATION_SECONDS)
+    val adaptationSeconds: Int?,
+
+    @ColumnInfo(name = COLUMN_FULL_PACE_SECONDS)
+    val fullPaceSeconds: Int,
 
     @ColumnInfo(name = COLUMN_IS_OPTIONAL, defaultValue = "0")
     val isOptional: Int = 0,
+
+    /** Whether the routine offers intervals once they are unlocked (CA-56.05). */
+    @ColumnInfo(name = COLUMN_ALLOWS_INTERVALS, defaultValue = "0")
+    val allowsIntervals: Int = 0,
 ) {
     companion object {
         const val TABLE_NAME = "plan_cardio"
         const val COLUMN_ROUTINE_VERSION_ID = "routine_version_id"
         const val COLUMN_EXERCISE_ID = "exercise_id"
         const val COLUMN_CARDIO_TYPE = "cardio_type"
-        const val COLUMN_PLANNED_SECONDS = "planned_seconds"
+        const val COLUMN_ADAPTATION_SECONDS = "adaptation_seconds"
+        const val COLUMN_FULL_PACE_SECONDS = "full_pace_seconds"
         const val COLUMN_IS_OPTIONAL = "is_optional"
+        const val COLUMN_ALLOWS_INTERVALS = "allows_intervals"
     }
 }

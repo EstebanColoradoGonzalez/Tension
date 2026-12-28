@@ -1,8 +1,9 @@
 package com.estebancoloradogonzalez.tension.domain.repository
 
-import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioRecord
 import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
+import com.estebancoloradogonzalez.tension.domain.model.CardioStage
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
 import kotlinx.coroutines.flow.Flow
 
@@ -15,8 +16,14 @@ import kotlinx.coroutines.flow.Flow
  */
 interface CardioRepository {
 
-    /** The cardio the routine version prescribes, or null if it has none. */
-    fun observePlanCardio(routineVersionId: Long): Flow<CardioPrescription?>
+    /** The cardio of the routine version for the current stage, or null if it has none. */
+    fun observePlanCardio(routineVersionId: Long): Flow<PlanCardio?>
+
+    /** Completed bicycles, the ones that make the time grow (HU-56, CA-56.03). */
+    fun observeCompletedCount(): Flow<Int>
+
+    /** The stage a closed session made the executant enter, or null (HU-56, CA-56.04). */
+    suspend fun getStageReached(sessionId: Long): CardioStage?
 
     fun observeSessionCardio(sessionId: Long): Flow<SessionCardio?>
 
@@ -29,8 +36,11 @@ interface CardioRepository {
     /** The cardio done in a session, or null if it was not done (CA-55.07). */
     suspend fun getRecord(sessionId: Long): CardioRecord?
 
-    /** Starts the countdown. Does nothing if it is already running or the cardio is done. */
-    suspend fun startCountdown(sessionId: Long)
+    /**
+     * Starts the countdown, by intervals if [withIntervals] and the session offers them (HU-56,
+     * CA-56.05). Does nothing if it is already running or the cardio is done.
+     */
+    suspend fun startCountdown(sessionId: Long, withIntervals: Boolean = false)
 
     /**
      * Stops the countdown and records [elapsedSeconds], the time it had when the executant

@@ -75,8 +75,10 @@ object PlanSeeder {
             put("routine_version_id", cardio.routineVersionId)
             put("exercise_id", cardio.exerciseId)
             put("cardio_type", cardio.type.name)
-            put("planned_seconds", cardio.plannedSeconds)
+            put("adaptation_seconds", cardio.adaptationSeconds)
+            put("full_pace_seconds", cardio.fullPaceSeconds)
             put("is_optional", if (cardio.isOptional) 1 else 0)
+            put("allows_intervals", if (cardio.allowsIntervals) 1 else 0)
         }
         db.insert("plan_cardio", SQLiteDatabase.CONFLICT_REPLACE, values)
     }

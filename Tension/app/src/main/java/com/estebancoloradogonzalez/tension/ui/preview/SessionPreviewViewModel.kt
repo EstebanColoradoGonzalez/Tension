@@ -78,13 +78,16 @@ class SessionPreviewViewModel @Inject constructor(
         observeCardio()
     }
 
-    /** The bicycle belongs to the routine, so it changes with it when reassigning (CA-55.02). */
+    /**
+     * The bicycle belongs to the routine, so it changes with it when reassigning (CA-55.02). One
+     * that waits for the full pace is not in the preview (HU-56, CA-56.02).
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeCardio() {
         viewModelScope.launch {
             currentRoutineVersionIds()
                 .flatMapLatest { routineVersionId -> getPlanCardioUseCase(routineVersionId) }
-                .collect { cardio -> _uiState.update { it.copy(cardio = cardio) } }
+                .collect { cardio -> _uiState.update { it.copy(cardio = cardio?.forNextSession) } }
         }
     }
 

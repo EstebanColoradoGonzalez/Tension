@@ -615,19 +615,20 @@ class DefaultPlanTest {
     }
 
     // ============================================================
-    // CA-55.02 (QA-02) — The bicycle that closes each routine
+    // CA-55.02, CA-56.01 (QA-01) — The bicycle that closes each routine
     // ============================================================
 
     @Test
-    fun `given the story table, when reading the bicycles, then five routines have one and the second does not`() {
+    fun `given the story table, when reading the bicycles, then only the second waits for the full pace`() {
         // Given
         val bicycle = ExerciseCatalog.STATIONARY_BIKE_ID
         val expected = listOf(
-            SeedCardio(1, bicycle, CardioType.ZONE_2, 900, isOptional = false),
-            SeedCardio(3, bicycle, CardioType.VERY_EASY, 300, isOptional = true),
-            SeedCardio(4, bicycle, CardioType.ZONE_2, 900, isOptional = false),
-            SeedCardio(5, bicycle, CardioType.EASY, 900, isOptional = false),
-            SeedCardio(6, bicycle, CardioType.VERY_EASY, 300, isOptional = true),
+            SeedCardio(1, bicycle, CardioType.ZONE_2, 900, 1_200, isOptional = false, allowsIntervals = true),
+            SeedCardio(2, bicycle, CardioType.EASY, null, 900, isOptional = false),
+            SeedCardio(3, bicycle, CardioType.VERY_EASY, 300, 300, isOptional = true),
+            SeedCardio(4, bicycle, CardioType.ZONE_2, 900, 1_200, isOptional = false),
+            SeedCardio(5, bicycle, CardioType.EASY, 900, 900, isOptional = false),
+            SeedCardio(6, bicycle, CardioType.VERY_EASY, 300, 300, isOptional = true),
         )
 
         // When
@@ -637,17 +638,19 @@ class DefaultPlanTest {
         assertEquals(expected, actual)
     }
 
-    /** RN-7: 45 minutes a week, without the optional ones. */
+    /** HU-56, RN-5: 45 minutes a week in the adaptation and 70 at full pace, without the optional ones. */
     @Test
-    fun `given the default plan, when adding up the bicycles that are not optional, then they are 45 minutes`() {
+    fun `given the default plan, when adding up the bicycles that are not optional, then they grow from 45 to 70`() {
         // Given
         val required = DefaultPlan.CARDIO.filterNot { it.isOptional }
 
         // When
-        val weeklySeconds = required.sumOf { it.plannedSeconds }
+        val adaptationSeconds = required.sumOf { it.adaptationSeconds ?: 0 }
+        val fullPaceSeconds = required.sumOf { it.fullPaceSeconds }
 
         // Then
-        assertEquals(45 * 60, weeklySeconds)
+        assertEquals(45 * 60, adaptationSeconds)
+        assertEquals(70 * 60, fullPaceSeconds)
     }
 
     @Test

@@ -32,6 +32,7 @@ import com.estebancoloradogonzalez.tension.data.local.entity.DailyRoutineOverrid
 import com.estebancoloradogonzalez.tension.data.local.entity.DaySkipEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseProgressionEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.ExerciseSetEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.SessionCardioEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionExerciseEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionExerciseProgressionEntity
@@ -75,11 +76,13 @@ import com.estebancoloradogonzalez.tension.domain.rules.AdherenceRule
 import com.estebancoloradogonzalez.tension.domain.rules.AlertNarrativeRule
 import com.estebancoloradogonzalez.tension.domain.rules.AlertThresholdRule
 import com.estebancoloradogonzalez.tension.domain.rules.AvgRirRule
+import com.estebancoloradogonzalez.tension.domain.rules.CardioStageRule
 import com.estebancoloradogonzalez.tension.domain.rules.ConsolidationStreak
 import com.estebancoloradogonzalez.tension.domain.rules.DailyRoutineRule
 import com.estebancoloradogonzalez.tension.domain.rules.DayResolutionRule
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
 import com.estebancoloradogonzalez.tension.domain.rules.HypertrophyRangeRule
+import com.estebancoloradogonzalez.tension.domain.rules.IntervalsRule
 import com.estebancoloradogonzalez.tension.domain.rules.MovementCategoryRule
 import com.estebancoloradogonzalez.tension.domain.rules.NextTrainingDayRule
 import com.estebancoloradogonzalez.tension.domain.rules.OneRmRule
@@ -366,12 +369,37 @@ class SessionRepositoryImpl @Inject constructor(
                 }
             sessionExerciseDao.insertAll(sessionExercises)
 
-            // The bicycle travels to the session with the time the plan has today: changing the
-            // plan later does not alter a session already started (HU-55).
-            cardioDao.copyPlanCardioToSession(sessionId, routineVersionId)
+            copyPlanCardio(sessionId, routineVersionId)
 
             sessionId
         }
+    }
+
+    /**
+     * The bicycle travels to the session already resolved for the stage of today: neither the plan
+     * nor the completed bicycles alter a session already started (HU-55, HU-56, CA-56.12). A
+     * routine that waits for the full pace starts without one (CA-56.02).
+     */
+    private suspend fun copyPlanCardio(sessionId: Long, routineVersionId: Long) {
+        val planCardio = cardioDao.observePlanCardio(routineVersionId).first() ?: return
+        val completed = cardioDao.observeCompletedCount(IntervalsRule.TOTAL_SECONDS).first()
+        val stage = CardioStageRule.stageOf(completed)
+        val plannedSeconds = CardioStageRule.plannedSeconds(
+            stage = stage,
+            adaptationSeconds = planCardio.adaptationSeconds,
+            fullPaceSeconds = planCardio.fullPaceSeconds,
+        ) ?: return
+        val offersIntervals = planCardio.allowsIntervals == 1 && CardioStageRule.areIntervalsUnlocked(stage)
+        cardioDao.insertSessionCardio(
+            SessionCardioEntity(
+                sessionId = sessionId,
+                exerciseId = planCardio.exerciseId,
+                cardioType = planCardio.cardioType,
+                plannedSeconds = plannedSeconds,
+                isOptional = planCardio.isOptional,
+                allowsIntervals = if (offersIntervals) 1 else 0,
+            ),
+        )
     }
 
     override fun getActiveSession(): Flow<ActiveSession?> {

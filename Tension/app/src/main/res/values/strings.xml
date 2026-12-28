@@ -754,5 +754,20 @@ Retíralo de esas rutinas primero.</string>
     <string name="cardio_notifications_off_confirm">Entendido</string>
     <string name="cardio_notification_channel">Cuenta regresiva de la bicicleta</string>
     <string name="cardio_notification_text">Tiempo restante · %1$s</string>
+    <!-- The bicycle grows with the completed sessions (HU-56) -->
+    <string name="cardio_type_intervals">Intervalos</string>
+    <string name="cardio_guide_intervals">3 min suaves, 8 rondas de 30 s rápidos y 60 s muy lentos, y 2 min suaves. Te avisará en cada cambio de ritmo.</string>
+    <string name="cardio_from_full_pace">Desde ritmo completo</string>
+    <string name="cardio_adaptation_progress">Adaptación: %1$d de %2$d</string>
+    <string name="cardio_minutes">%1$d min</string>
+    <string name="cardio_phase_easy">Suave</string>
+    <string name="cardio_phase_fast">Rápido</string>
+    <string name="cardio_phase_very_slow">Muy lento</string>
+    <string name="cardio_round">Ronda %1$d de %2$d</string>
+    <string name="cardio_total_remaining">%1$s restantes en total</string>
+    <string name="cardio_notification_phase">%1$s · Tiempo total restante</string>
+    <string name="cardio_stage_full_pace">Pasas a ritmo completo</string>
+    <string name="cardio_stage_intervals">Ya puedes elegir intervalos en la Rutina 1</string>
+    <string name="import_backup_no_cardio_stages">Este respaldo se generó con una versión anterior de la aplicación y no registra los tiempos de bicicleta de cada etapa, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
     <string name="import_backup_no_cardio">Este respaldo se generó con una versión anterior de la aplicación y no registra la bicicleta del plan ni la de cada sesión, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
 </resources>

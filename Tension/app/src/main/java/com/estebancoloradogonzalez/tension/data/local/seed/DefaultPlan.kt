@@ -147,41 +147,58 @@ object DefaultPlan {
         pa(rv = 6, exerciseId = 9, sets = 3, sortOrder = 5, slot = 5, eq = MAQUINA_V_SQUAT), // Elevación de Pantorrilla
     )
 
-    private const val FULL_SECONDS = 15 * 60
+    private const val LONG_SECONDS = 20 * 60
+    private const val STANDARD_SECONDS = 15 * 60
     private const val COOL_DOWN_SECONDS = 5 * 60
 
-    /** The bicycle of each routine. Routine 2 has none (CA-55.02). */
+    /**
+     * The bicycle of each routine, with its time in each stage (HU-56, CA-56.01). Routine 2 waits
+     * for the full pace, and only routine 1 offers intervals (RN-4).
+     */
     val CARDIO: List<SeedCardio> = listOf(
         SeedCardio(
             routineVersionId = 1,
             exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
             type = CardioType.ZONE_2,
-            plannedSeconds = FULL_SECONDS,
+            adaptationSeconds = STANDARD_SECONDS,
+            fullPaceSeconds = LONG_SECONDS,
+            allowsIntervals = true,
+        ),
+        SeedCardio(
+            routineVersionId = 2,
+            exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
+            type = CardioType.EASY,
+            adaptationSeconds = null,
+            fullPaceSeconds = STANDARD_SECONDS,
         ),
         SeedCardio(
             routineVersionId = 3,
             exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
             type = CardioType.VERY_EASY,
-            plannedSeconds = COOL_DOWN_SECONDS,
+            adaptationSeconds = COOL_DOWN_SECONDS,
+            fullPaceSeconds = COOL_DOWN_SECONDS,
             isOptional = true,
         ),
         SeedCardio(
             routineVersionId = 4,
             exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
             type = CardioType.ZONE_2,
-            plannedSeconds = FULL_SECONDS,
+            adaptationSeconds = STANDARD_SECONDS,
+            fullPaceSeconds = LONG_SECONDS,
         ),
         SeedCardio(
             routineVersionId = 5,
             exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
             type = CardioType.EASY,
-            plannedSeconds = FULL_SECONDS,
+            adaptationSeconds = STANDARD_SECONDS,
+            fullPaceSeconds = STANDARD_SECONDS,
         ),
         SeedCardio(
             routineVersionId = 6,
             exerciseId = ExerciseCatalog.STATIONARY_BIKE_ID,
             type = CardioType.VERY_EASY,
-            plannedSeconds = COOL_DOWN_SECONDS,
+            adaptationSeconds = COOL_DOWN_SECONDS,
+            fullPaceSeconds = COOL_DOWN_SECONDS,
             isOptional = true,
         ),
     )

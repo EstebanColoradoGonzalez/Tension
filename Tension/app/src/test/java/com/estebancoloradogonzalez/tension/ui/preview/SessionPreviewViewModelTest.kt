@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
 import com.estebancoloradogonzalez.tension.domain.model.NextSession
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.domain.model.TodaySession
 import com.estebancoloradogonzalez.tension.domain.model.WeekDay
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetPlanCardioUseCase
@@ -28,7 +29,7 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
-/** CA-55.02, CA-55.03 (QA-03, QA-04). */
+/** CA-55.02, CA-55.03 (QA-03, QA-04) and CA-56.02 (QA-03). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SessionPreviewViewModelTest {
 
@@ -39,6 +40,7 @@ class SessionPreviewViewModelTest {
     private val getPlanCardioUseCase: GetPlanCardioUseCase = mockk()
 
     private val bicycle = CardioPrescription(40L, "Bicicleta Estática", CardioType.ZONE_2, 900, false)
+    private val secondRoutine = MutableStateFlow<PlanCardio?>(PlanCardio(bicycle, isAvailable = false))
     private val today = MutableStateFlow(todayWith(routineVersionId = 1L))
 
     @Before
@@ -48,8 +50,8 @@ class SessionPreviewViewModelTest {
         every { getActiveSessionUseCase() } returns flowOf(null)
         every { getReassignableRoutinesUseCase() } returns flowOf(emptyList())
         every { getSessionPreviewUseCase(any()) } returns flowOf(emptyList())
-        every { getPlanCardioUseCase(1L) } returns flowOf(bicycle)
-        every { getPlanCardioUseCase(2L) } returns flowOf(null)
+        every { getPlanCardioUseCase(1L) } returns flowOf(PlanCardio(bicycle, isAvailable = true))
+        every { getPlanCardioUseCase(2L) } returns secondRoutine
     }
 
     @After
@@ -83,12 +85,19 @@ class SessionPreviewViewModelTest {
             // Then
             assertEquals(bicycle, viewModel.uiState.value.cardio)
 
-            // When — the routine without bicycle takes the day
+            // When — the routine that waits for the full pace takes the day
             today.value = todayWith(routineVersionId = 2L)
             advanceUntilIdle()
 
             // Then
             assertNull(viewModel.uiState.value.cardio)
+
+            // When — the full pace arrives
+            secondRoutine.value = PlanCardio(bicycle, isAvailable = true)
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(bicycle, viewModel.uiState.value.cardio)
         }
 
     private fun todayWith(routineVersionId: Long) = TodaySession(

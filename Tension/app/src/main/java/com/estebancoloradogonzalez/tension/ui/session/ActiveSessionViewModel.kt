@@ -8,7 +8,9 @@ import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.CardioProgress
 import com.estebancoloradogonzalez.tension.domain.model.SessionAdjustment
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.AddCardioToSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioProgressUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.RemoveCardioFromSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StopCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.CloseSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.util.LoadDisplayMapper
@@ -25,6 +27,7 @@ import com.estebancoloradogonzalez.tension.domain.repository.PlanRepository
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -50,6 +53,8 @@ class ActiveSessionViewModel @Inject constructor(
     private val getSessionMovementCategoryUseCase: GetSessionMovementCategoryUseCase,
     private val getCardioProgressUseCase: GetCardioProgressUseCase,
     private val stopCardioUseCase: StopCardioUseCase,
+    private val addCardioToSessionUseCase: AddCardioToSessionUseCase,
+    private val removeCardioFromSessionUseCase: RemoveCardioFromSessionUseCase,
     @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -62,6 +67,9 @@ class ActiveSessionViewModel @Inject constructor(
 
     private val _navigateToSessionSummary = MutableSharedFlow<Long>(replay = 0)
     val navigateToSessionSummary: SharedFlow<Long> = _navigateToSessionSummary.asSharedFlow()
+
+    private val _events = MutableSharedFlow<ActiveSessionEvent>()
+    val events: SharedFlow<ActiveSessionEvent> = _events.asSharedFlow()
 
     private val _alternativeSelectionState = MutableStateFlow(AlternativeSelectionUiState())
     val alternativeSelectionState: StateFlow<AlternativeSelectionUiState> = _alternativeSelectionState.asStateFlow()
@@ -336,6 +344,7 @@ class ActiveSessionViewModel @Inject constructor(
                                 equipmentSummary = it.equipmentSummary,
                                 muscleZonesSummary = it.muscleZonesSummary,
                                 isAlreadyInSession = it.isAlreadyInSession,
+                                isCardio = it.isCardio,
                             )
                         },
                     )
@@ -358,6 +367,37 @@ class ActiveSessionViewModel @Inject constructor(
             } catch (e: Exception) {
                 _addExerciseSheetState.update { it.copy(isAdding = false) }
                 _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    /** The bicycle goes to the end of this session only (HU-57, CA-57.06). */
+    fun onCardioChosen(exerciseId: Long) {
+        if (_addExerciseSheetState.value.isAdding) return
+        _addExerciseSheetState.update { it.copy(isAdding = true) }
+        updateCardio {
+            try {
+                addCardioToSessionUseCase(sessionId, exerciseId)
+            } finally {
+                _addExerciseSheetState.value = AddExerciseSheetState()
+            }
+        }
+    }
+
+    /** Nothing is lost, so nothing is asked: it can only go while it has no time (CA-57.06). */
+    fun onRemoveCardio() {
+        if (_uiState.value.cardio?.cardio?.canRemove != true) return
+        updateCardio { removeCardioFromSessionUseCase(sessionId) }
+    }
+
+    private fun updateCardio(change: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                change()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.emit(ActiveSessionEvent.CardioUpdateFailed)
             }
         }
     }

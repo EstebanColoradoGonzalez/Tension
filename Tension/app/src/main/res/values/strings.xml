@@ -768,6 +768,26 @@ Retíralo de esas rutinas primero.</string>
     <string name="cardio_notification_phase">%1$s · Tiempo total restante</string>
     <string name="cardio_stage_full_pace">Pasas a ritmo completo</string>
     <string name="cardio_stage_intervals">Ya puedes elegir intervalos en la Rutina 1</string>
+    <!-- HU-57: la bicicleta a mi medida -->
+    <string name="cardio_custom_time">Tiempo propio</string>
+    <string name="cardio_automatic_time">Tiempo automático</string>
+    <string name="cardio_session_only">Solo hoy</string>
+    <string name="cardio_menu">Más opciones de la bicicleta</string>
+    <string name="cardio_edit_time">Editar tiempo</string>
+    <string name="cardio_reset_time">Volver al tiempo automático</string>
+    <string name="cardio_remove_from_plan">Retirar</string>
+    <string name="cardio_remove_from_session">Quitar</string>
+    <string name="cardio_remove_blocked_running">La cuenta está en marcha</string>
+    <string name="cardio_remove_blocked_done">Ya tiene tiempo registrado</string>
+    <string name="cardio_time_title">Tiempo de bicicleta</string>
+    <string name="cardio_time_hint">Este tiempo se mantiene hasta que lo cambies.</string>
+    <string name="cardio_time_decrease">Quitar 5 minutos</string>
+    <string name="cardio_time_increase">Añadir 5 minutos</string>
+    <string name="cardio_remove_title">Retirar la bicicleta</string>
+    <string name="cardio_remove_message">La rutina deja de incluirla desde la próxima sesión y tus registros se conservan. Si la vuelves a asignar, tendrá %1$d min como tiempo propio.</string>
+    <string name="cardio_update_error">No se pudo cambiar la bicicleta. Inténtalo de nuevo.</string>
+    <string name="session_add_sheet_category_cardio">Ejercicios de %1$s y bicicleta</string>
+    <string name="import_backup_no_custom_cardio">Este respaldo se generó con una versión anterior de la aplicación y no registra los tiempos propios de bicicleta, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
     <string name="import_backup_no_cardio_stages">Este respaldo se generó con una versión anterior de la aplicación y no registra los tiempos de bicicleta de cada etapa, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
     <string name="import_backup_no_cardio">Este respaldo se generó con una versión anterior de la aplicación y no registra la bicicleta del plan ni la de cada sesión, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
 </resources>

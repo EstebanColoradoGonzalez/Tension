@@ -1,5 +1,6 @@
 package com.estebancoloradogonzalez.tension.domain.repository
 
+import com.estebancoloradogonzalez.tension.domain.model.CardioExercise
 import com.estebancoloradogonzalez.tension.domain.model.CardioRecord
 import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
 import com.estebancoloradogonzalez.tension.domain.model.CardioStage
@@ -19,10 +20,40 @@ interface CardioRepository {
     /** The cardio of the routine version for the current stage, or null if it has none. */
     fun observePlanCardio(routineVersionId: Long): Flow<PlanCardio?>
 
-    /** Completed bicycles, the ones that make the time grow (HU-56, CA-56.03). */
+    /**
+     * Sets the time of the bicycle of a routine, from its next session (HU-57, CA-57.01). Nothing
+     * here reaches a session already started: it keeps its own copy (CA-57.14).
+     */
+    suspend fun setCustomTime(routineVersionId: Long, seconds: Int)
+
+    /** Back to the time of the stage (CA-57.04). Fails if the bicycle never had one (CA-57.05). */
+    suspend fun resetToAutomaticTime(routineVersionId: Long)
+
+    /** The bicycles the routine can take: none once it has one (CA-57.11). */
+    fun observeAssignableCardio(routineVersionId: Long): Flow<List<CardioExercise>>
+
+    /** Closes the routine with the bicycle, with the default time as a custom one (CA-57.05). */
+    suspend fun assignToRoutine(routineVersionId: Long, exerciseId: Long)
+
+    /** The routine stops including it. The records of past sessions stay (CA-57.07). */
+    suspend fun removeFromRoutine(routineVersionId: Long)
+
+    /** The bicycles the session can take, whatever its routine has (CA-57.11). */
+    fun observeAddableCardio(sessionId: Long): Flow<List<CardioExercise>>
+
+    /** Adds the bicycle to the session in progress only: the plan does not change (CA-57.06). */
+    suspend fun addToSession(sessionId: Long, exerciseId: Long)
+
+    /** Undoes [addToSession]. Fails with the countdown running or with time recorded (CA-57.06). */
+    suspend fun removeFromSession(sessionId: Long)
+
+    /** Completed bicycles, the ones that make the time grow (HU-56, CA-56.03, HU-57, CA-57.08). */
     fun observeCompletedCount(): Flow<Int>
 
-    /** The stage a closed session made the executant enter, or null (HU-56, CA-56.04). */
+    /**
+     * The stage a closed session made the executant enter, or null (HU-56, CA-56.04). The intervals
+     * are not announced while no routine of the plan offers them (HU-57, CA-57.09).
+     */
     suspend fun getStageReached(sessionId: Long): CardioStage?
 
     fun observeSessionCardio(sessionId: Long): Flow<SessionCardio?>

@@ -30,6 +30,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
+import com.estebancoloradogonzalez.tension.ui.components.MovementCategoryTag
 import com.estebancoloradogonzalez.tension.ui.components.movementCategoryName
 import com.estebancoloradogonzalez.tension.ui.session.AddExerciseSheetState
 import com.estebancoloradogonzalez.tension.ui.session.AddableExerciseUiItem
@@ -49,6 +51,7 @@ fun AddExerciseSheet(
     state: AddExerciseSheetState,
     onQueryChanged: (String) -> Unit,
     onExerciseChosen: (Long) -> Unit,
+    onCardioChosen: (Long) -> Unit,
     onCreateNew: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -65,11 +68,17 @@ fun AddExerciseSheet(
                 color = MaterialTheme.colorScheme.onSurface,
             )
 
-            // La lista solo trae la categoría del día, y la hoja lo dice (CA-46.10): un
-            // ejercicio que no aparece tiene que tener una causa visible.
+            // The list only brings the category of the day, and the sheet says so (CA-46.10): an
+            // exercise that is missing needs a visible cause. The bicycle fits in any day, and the
+            // line says it while it is offered (HU-57, CA-57.06).
             state.dayCategory?.let { category ->
+                val textRes = if (state.offersCardio) {
+                    R.string.session_add_sheet_category_cardio
+                } else {
+                    R.string.session_add_sheet_category
+                }
                 Text(
-                    text = stringResource(R.string.session_add_sheet_category, movementCategoryName(category)),
+                    text = stringResource(textRes, movementCategoryName(category)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -116,7 +125,13 @@ fun AddExerciseSheet(
                         AddableExerciseRow(
                             item = item,
                             enabled = !state.isAdding,
-                            onClick = { onExerciseChosen(item.exerciseId) },
+                            onClick = {
+                                if (item.isCardio) {
+                                    onCardioChosen(item.exerciseId)
+                                } else {
+                                    onExerciseChosen(item.exerciseId)
+                                }
+                            },
                         )
                         HorizontalDivider(
                             color = MaterialTheme.colorScheme.outlineVariant,
@@ -177,6 +192,7 @@ private fun AddableExerciseRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        if (item.isCardio) MovementCategoryTag(category = MovementCategory.CARDIO)
         if (item.isAlreadyInSession) {
             Surface(
                 shape = RoundedCornerShape(4.dp),

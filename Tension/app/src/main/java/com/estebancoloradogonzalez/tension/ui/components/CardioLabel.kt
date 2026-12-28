@@ -7,6 +7,8 @@ import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioStage
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
+import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
 import com.estebancoloradogonzalez.tension.domain.rules.IntervalPhase
 import com.estebancoloradogonzalez.tension.domain.util.CardioTimeFormatter
 
@@ -42,6 +44,25 @@ fun cardioStageReachedRes(stage: CardioStage): Int? = when (stage) {
     CardioStage.ADAPTATION -> null
     CardioStage.FULL_PACE -> R.string.cardio_stage_full_pace
     CardioStage.FULL_PACE_WITH_INTERVALS -> R.string.cardio_stage_intervals
+}
+
+/**
+ * Whether the time of the plan is the executant's or the automatic one (HU-57, CA-57.01). Null while
+ * the routine waits for the full pace, because no time is shown then.
+ */
+@StringRes
+fun planCardioTimeLabelRes(cardio: PlanCardio): Int? = when {
+    cardio.isCustomTime -> R.string.cardio_custom_time
+    cardio.isAvailable -> R.string.cardio_automatic_time
+    else -> null
+}
+
+/** Why the bicycle of today cannot be taken out, or null if it can (HU-57, CA-57.06). */
+@StringRes
+fun cardioRemovalBlockRes(cardio: SessionCardio): Int? = when {
+    cardio.isRunning -> R.string.cardio_remove_blocked_running
+    cardio.isDone -> R.string.cardio_remove_blocked_done
+    else -> null
 }
 
 /** "15 min · Zona 2" or "5 min · Muy suave · Opcional" (CA-55.03). */

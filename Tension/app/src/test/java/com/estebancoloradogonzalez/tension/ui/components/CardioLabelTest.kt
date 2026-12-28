@@ -1,8 +1,12 @@
 package com.estebancoloradogonzalez.tension.ui.components
 
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioStage
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
+import com.estebancoloradogonzalez.tension.domain.model.ClockReading
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
+import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
 import com.estebancoloradogonzalez.tension.domain.rules.IntervalPhase
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -59,6 +63,44 @@ class CardioLabelTest {
 
         // Then
         assertEquals(expected, actual)
+    }
+
+    /** CA-57.01, CA-57.10 (QA-04, QA-12). */
+    @Test
+    fun `given each bicycle of the plan, when labelling its time, then it says whose it is`() {
+        // Given
+        val prescription = CardioPrescription(40L, "Bicicleta Estática", CardioType.ZONE_2, 900, false)
+        val expected = mapOf(
+            PlanCardio(prescription, isAvailable = true, isCustomTime = true) to R.string.cardio_custom_time,
+            PlanCardio(prescription, isAvailable = true) to R.string.cardio_automatic_time,
+            PlanCardio(prescription, isAvailable = false) to null,
+        )
+
+        // When
+        val actual = expected.keys.associateWith { planCardioTimeLabelRes(it) }
+
+        // Then
+        assertEquals(expected, actual)
+    }
+
+    /** CA-57.06 (QA-07). */
+    @Test
+    fun `given each state of the bicycle of today, when asking to take it out, then it says why it cannot`() {
+        // Given
+        val prescription = CardioPrescription(40L, "Bicicleta Estática", CardioType.ZONE_2, 900, false)
+        val added = SessionCardio(7L, prescription, isSessionOnly = true)
+        val expected = mapOf(
+            added to null,
+            added.copy(countdownStart = ClockReading(0L, 1)) to R.string.cardio_remove_blocked_running,
+            added.copy(performedSeconds = 480) to R.string.cardio_remove_blocked_done,
+        )
+
+        // When
+        val actual = expected.keys.associateWith { cardioRemovalBlockRes(it) }
+
+        // Then
+        assertEquals(expected, actual)
+        assertEquals(expected.values.map { it == null }, expected.keys.map { it.canRemove })
     }
 
     /** CA-56.04 (QA-05, QA-06). */

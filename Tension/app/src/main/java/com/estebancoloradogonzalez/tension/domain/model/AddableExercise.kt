@@ -14,4 +14,6 @@ data class AddableExercise(
     val equipmentSummary: String,
     val muscleZonesSummary: String,
     val isAlreadyInSession: Boolean,
+    /** The bicycle: it closes any session and does not take the place of a weight (HU-57). */
+    val isCardio: Boolean = false,
 )

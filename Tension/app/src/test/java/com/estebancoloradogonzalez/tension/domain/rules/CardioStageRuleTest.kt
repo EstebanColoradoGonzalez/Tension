@@ -2,6 +2,7 @@ package com.estebancoloradogonzalez.tension.domain.rules
 
 import com.estebancoloradogonzalez.tension.domain.model.AdaptationProgress
 import com.estebancoloradogonzalez.tension.domain.model.CardioStage
+import com.estebancoloradogonzalez.tension.domain.model.CardioTimes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -31,7 +32,7 @@ class CardioStageRuleTest {
     @Test
     fun `given a routine that waits for the full pace, when resolving its time, then the adaptation has none`() {
         // Given
-        val fullPaceSeconds = 900
+        val waiting = CardioTimes(adaptationSeconds = null, fullPaceSeconds = 900)
         val expected = mapOf(
             CardioStage.ADAPTATION to null,
             CardioStage.FULL_PACE to 900,
@@ -39,10 +40,57 @@ class CardioStageRuleTest {
         )
 
         // When
-        val times = CardioStage.entries.associateWith { CardioStageRule.plannedSeconds(it, null, fullPaceSeconds) }
+        val times = CardioStage.entries.associateWith { CardioStageRule.plannedSeconds(it, waiting) }
 
         // Then
         assertEquals(expected, times)
+    }
+
+    /** CA-57.02, CA-57.03 (QA-02, QA-03). */
+    @Test
+    fun `given a custom time, when going through the stages, then it never changes`() {
+        // Given
+        val customs = listOf(3_600, 600)
+
+        // When
+        val times = customs.map { custom ->
+            CardioStage.entries.map { CardioStageRule.plannedSeconds(it, CardioTimes(null, 900, custom)) }.toSet()
+        }
+
+        // Then
+        assertEquals(customs.map { setOf(it) }, times)
+    }
+
+    /** CA-57.09 (QA-10). */
+    @Test
+    fun `given the intervals unlocked, when the time is custom, then they are not offered`() {
+        // Given
+        val automatic = CardioTimes(adaptationSeconds = 900, fullPaceSeconds = 1_200)
+        val custom = automatic.copy(customSeconds = 3_600)
+        val stage = CardioStage.FULL_PACE_WITH_INTERVALS
+
+        // When
+        val offers = listOf(automatic, custom).map { CardioStageRule.offersIntervals(stage, true, it) }
+
+        // Then
+        assertEquals(listOf(true, false), offers)
+    }
+
+    /** CA-57.04, CA-57.05 (QA-04, QA-05). */
+    @Test
+    fun `given each origin of the time, when asking to go back, then only a custom one of the plan can`() {
+        // Given
+        val expected = mapOf(
+            CardioTimes(adaptationSeconds = 900, fullPaceSeconds = 1_200) to false,
+            CardioTimes(adaptationSeconds = 900, fullPaceSeconds = 1_200, customSeconds = 2_400) to true,
+            CardioTimes(adaptationSeconds = null, fullPaceSeconds = null, customSeconds = 900) to false,
+        )
+
+        // When
+        val actual = expected.keys.associateWith { it.canReturnToAutomatic }
+
+        // Then
+        assertEquals(expected, actual)
     }
 
     @Test

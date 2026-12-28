@@ -27,7 +27,7 @@ class BackupRepositoryImplTest {
 
     private companion object {
         /** Mirror of the private value of the implementation: the format right before. */
-        const val PREVIOUS_SCHEMA_VERSION = 20
+        const val PREVIOUS_SCHEMA_VERSION = 21
     }
 
     private lateinit var database: TensionDatabase
@@ -362,14 +362,30 @@ class BackupRepositoryImplTest {
     }
 
     @Test
-    fun `given the current build, when reading the backup format, then it is 21`() {
-        // Bumped because HU-56 gives each bicycle of the plan a time per stage, which is not
-        // derivable from a 20: it has a single time per routine.
+    fun `given the current build, when reading the backup format, then it is 22`() {
+        // Bumped because HU-57 lets the executant set the time of each bicycle, which a 21 does
+        // not carry.
         // Given / When
         val version = BackupRepositoryImpl.SCHEMA_VERSION
 
         // Then
-        assertEquals(21, version)
+        assertEquals(22, version)
+    }
+
+    /** CA-57.16 (QA-18): the backups of HU-56. */
+    @Test
+    fun `given a format 21 backup, when validated, then it is rejected naming the custom times`() {
+        // Given
+        every {
+            context.getString(com.estebancoloradogonzalez.tension.R.string.import_backup_no_custom_cardio)
+        } returns "sin tiempos propios"
+
+        // When
+        val result = repository.validateBackup(buildBackupJsonWithSchemaVersion(21))
+
+        // Then
+        assertFalse(result.isValid)
+        assertEquals("sin tiempos propios", result.errorMessage)
     }
 
     /** CA-56.13 (QA-16): the backups of HU-55. */
@@ -480,7 +496,7 @@ class BackupRepositoryImplTest {
         val result = repository.validateBackup(buildValidBackupJson())
 
         assertTrue(result.isValid)
-        assertEquals(21, result.metadata?.schemaVersion)
+        assertEquals(22, result.metadata?.schemaVersion)
         assertNull(result.errorMessage)
     }
 

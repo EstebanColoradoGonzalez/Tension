@@ -21,7 +21,8 @@ enum class MovementCategory {
     /**
      * Cardio that closes the session, after the weights (HU-55). It never belongs to a routine
      * and never competes with the other three: the bicycle reaches the plan through its own
-     * table, so [STRENGTH] is what every selector offers (CA-55.01, CA-55.12).
+     * table, so [STRENGTH] is what every selector of category offers (CA-55.01). The bicycle itself
+     * can close any routine (HU-57, CA-57.05).
      */
     CARDIO,
     ;

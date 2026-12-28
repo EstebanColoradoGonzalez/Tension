@@ -3,6 +3,7 @@ package com.estebancoloradogonzalez.tension.ui.session
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.estebancoloradogonzalez.tension.R
+import com.estebancoloradogonzalez.tension.domain.model.AddableExercise
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioProgress
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
@@ -16,7 +17,9 @@ import com.estebancoloradogonzalez.tension.domain.model.WithdrawnExercise
 import com.estebancoloradogonzalez.tension.domain.repository.PlanRepository
 import com.estebancoloradogonzalez.tension.domain.repository.SessionRepository
 import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.AddCardioToSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioProgressUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.RemoveCardioFromSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StopCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.AddExerciseToSessionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.session.CloseSessionUseCase
@@ -70,6 +73,8 @@ class ActiveSessionViewModelTest {
         }
     private val getCardioProgressUseCase: GetCardioProgressUseCase = mockk()
     private val stopCardioUseCase: StopCardioUseCase = mockk()
+    private val addCardioToSessionUseCase: AddCardioToSessionUseCase = mockk()
+    private val removeCardioFromSessionUseCase: RemoveCardioFromSessionUseCase = mockk()
     private val cardioFlow = MutableStateFlow<CardioProgress?>(null)
     private val context: Context = mockk()
 
@@ -152,6 +157,8 @@ class ActiveSessionViewModelTest {
             getSessionMovementCategoryUseCase = getSessionMovementCategoryUseCase,
             getCardioProgressUseCase = getCardioProgressUseCase,
             stopCardioUseCase = stopCardioUseCase,
+            addCardioToSessionUseCase = addCardioToSessionUseCase,
+            removeCardioFromSessionUseCase = removeCardioFromSessionUseCase,
             context = context,
             savedStateHandle = SavedStateHandle(mapOf("sessionId" to sessionId)),
         )
@@ -575,4 +582,57 @@ class ActiveSessionViewModelTest {
         assertFalse(vm.uiState.value.hasAnySetRegistered)
         assertNull(vm.uiState.value.cardioSecondsToSave)
     }
+
+    // ----- HU-57, CA-57.06, CA-57.12 (QA-06, QA-07, QA-14) -----
+
+    @Test
+    fun `given the bicycle offered, when choosing it, then it is added and no weight can be withdrawn`() = runTest {
+        // Given
+        every { getAddableExercisesUseCase(sessionId) } returns
+            flowOf(listOf(AddableExercise(40L, "Bicicleta Estática", "Bicicleta Estática", "", false, isCardio = true)))
+        coEvery { addCardioToSessionUseCase(sessionId, 40L) } just runs
+        val vm = viewModel(listOf(detail(1, "Press")), SessionAdjustment())
+        advanceUntilIdle()
+        vm.onAddExerciseRequested()
+        advanceUntilIdle()
+        assertTrue(vm.addExerciseSheetState.value.offersCardio)
+
+        // When
+        vm.onCardioChosen(40L)
+        advanceUntilIdle()
+
+        // Then
+        coVerify(exactly = 1) { addCardioToSessionUseCase(sessionId, 40L) }
+        coVerify(exactly = 0) { addExerciseToSessionUseCase(any(), any()) }
+        assertFalse(vm.addExerciseSheetState.value.isVisible)
+        assertNotNull(vm.uiState.value.exercises.single().withdrawalBlockReason)
+    }
+
+    @Test
+    fun `given each state of the bicycle, when taking it out, then only the untouched one of today goes`() = runTest {
+        // Given
+        coEvery { removeCardioFromSessionUseCase(sessionId) } just runs
+        val ofThePlan = cardio()
+        val states = listOf(
+            ofThePlan,
+            cardio(isRunning = true).ofToday(),
+            cardio(performedSeconds = 480).ofToday(),
+            cardio().ofToday(),
+        )
+        val vm = viewModel(listOf(detail(1, "Press")), SessionAdjustment())
+
+        states.forEach { state ->
+            // When
+            cardioFlow.value = state
+            advanceUntilIdle()
+            vm.onRemoveCardio()
+            advanceUntilIdle()
+
+            // Then
+            val times = if (state == states.last()) 1 else 0
+            coVerify(exactly = times) { removeCardioFromSessionUseCase(sessionId) }
+        }
+    }
+
+    private fun CardioProgress.ofToday() = copy(cardio = cardio.copy(isSessionOnly = true))
 }

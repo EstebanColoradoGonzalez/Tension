@@ -41,6 +41,21 @@ class MovementCategoryRuleTest {
         )
     }
 
+    /** HU-57, CA-57.05, CA-57.12 (QA-14). */
+    @Test
+    fun `given the cardio, when placing it, then it closes any routine but never takes a slot of the weights`() {
+        // Given
+        val routines = MovementCategory.STRENGTH
+
+        // When
+        val takesSlot = routines.any { MovementCategoryRule.isAssignable(MovementCategory.CARDIO, it) }
+        val closing = MovementCategory.entries.filter { MovementCategoryRule.closesAnyRoutine(it) }
+
+        // Then
+        assertEquals(false, takesSlot)
+        assertEquals(listOf(MovementCategory.CARDIO), closing)
+    }
+
     @Test
     fun `given an exercise without assignments, when it changes category, then nothing conflicts`() {
         // QA-23

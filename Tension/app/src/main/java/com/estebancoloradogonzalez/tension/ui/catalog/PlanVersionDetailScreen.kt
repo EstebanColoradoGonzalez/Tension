@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -64,11 +65,15 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.semantics.Role
 import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
+import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
+import com.estebancoloradogonzalez.tension.domain.rules.CustomCardioTimeRule
 import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.ui.components.CardioCard
+import com.estebancoloradogonzalez.tension.ui.components.CardioMenuAction
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.MovementCategoryTag
+import com.estebancoloradogonzalez.tension.ui.components.planCardioTimeLabelRes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,8 +88,19 @@ fun PlanVersionDetailScreen(
     val editState by viewModel.editState.collectAsStateWithLifecycle()
     val addAlternativeState by viewModel.addAlternativeState.collectAsStateWithLifecycle()
     val userMessage by viewModel.userMessage.collectAsStateWithLifecycle()
+    val cardioTimeState by viewModel.cardioTimeState.collectAsStateWithLifecycle()
+    val isCardioRemovalAsked by viewModel.isCardioRemovalAsked.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val cardioUpdateError = stringResource(R.string.cardio_update_error)
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                PlanVersionDetailEvent.CardioUpdateFailed -> snackbarHostState.showSnackbar(cardioUpdateError)
+            }
+        }
+    }
 
     LaunchedEffect(userMessage) {
         userMessage?.let {
@@ -198,6 +214,9 @@ fun PlanVersionDetailScreen(
                             onEditClick = viewModel::onEditExercise,
                             onEditAlternativeClick = viewModel::onEditAlternative,
                             onAddAlternativeClick = viewModel::onAddAlternativeClick,
+                            onEditCardioTime = viewModel::onEditCardioTime,
+                            onResetCardioTime = viewModel::onResetCardioTime,
+                            onRemoveCardio = viewModel::onRemoveCardioRequested,
                         )
                     }
                 }
@@ -243,6 +262,7 @@ fun PlanVersionDetailScreen(
             sheetState = sheetState,
             onDismiss = viewModel::onDismissSheet,
             onExerciseSelected = viewModel::onExerciseSelected,
+            onCardioChosen = viewModel::onCardioChosen,
             onSetsChanged = viewModel::onSetsChanged,
             onRepsSelected = viewModel::onRepsSelected,
             onSuggestedEquipmentSelected = viewModel::onSuggestedEquipmentSelected,
@@ -272,6 +292,110 @@ fun PlanVersionDetailScreen(
             onConfirm = viewModel::onConfirmAddAlternative,
         )
     }
+
+    cardioTimeState?.let { state ->
+        CardioTimeDialog(
+            state = state,
+            onDecrease = viewModel::onDecreaseCardioTime,
+            onIncrease = viewModel::onIncreaseCardioTime,
+            onReset = viewModel::onResetCardioTime,
+            onSave = viewModel::onSaveCardioTime,
+            onDismiss = viewModel::onDismissCardioTime,
+        )
+    }
+
+    if (isCardioRemovalAsked) {
+        RemoveCardioDialog(
+            onConfirm = viewModel::onRemoveCardioConfirmed,
+            onDismiss = viewModel::onRemoveCardioDismissed,
+        )
+    }
+}
+
+/** The time the executant sets, from 5 to 60 minutes in steps of 5 (HU-57, CA-57.01). */
+@Composable
+private fun CardioTimeDialog(
+    state: CardioTimeDialogState,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    onReset: () -> Unit,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.cardio_time_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onDecrease, enabled = state.canDecrease) {
+                        Icon(
+                            imageVector = Icons.Filled.Remove,
+                            contentDescription = stringResource(R.string.cardio_time_decrease),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.cardio_minutes, state.minutes),
+                        style = MaterialTheme.typography.headlineMedium,
+                    )
+                    IconButton(onClick = onIncrease, enabled = state.canIncrease) {
+                        Icon(
+                            imageVector = Icons.Filled.Add,
+                            contentDescription = stringResource(R.string.cardio_time_increase),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.cardio_time_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (state.canReturnToAutomatic) {
+                    TextButton(onClick = onReset, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.cardio_reset_time))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onSave) { Text(stringResource(R.string.save_button)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+/** Taking it out loses its automatic time for good, so it says so before (HU-57, CA-57.07). */
+@Composable
+private fun RemoveCardioDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.cardio_remove_title)) },
+        text = {
+            Text(stringResource(R.string.cardio_remove_message, CustomCardioTimeRule.DEFAULT_MINUTES))
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
+            ) {
+                Text(stringResource(R.string.cardio_remove_from_plan))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }
 
 @Composable
@@ -283,6 +407,9 @@ private fun PlanExerciseList(
     onEditClick: (PlanExerciseItem) -> Unit,
     onEditAlternativeClick: (PlanExerciseItem, PlanAlternativeItem) -> Unit,
     onAddAlternativeClick: (PlanExerciseItem) -> Unit,
+    onEditCardioTime: (PlanCardio) -> Unit,
+    onResetCardioTime: () -> Unit,
+    onRemoveCardio: () -> Unit,
 ) {
     LazyColumn {
         itemsIndexed(exercises) { index, exercise ->
@@ -395,13 +522,20 @@ private fun PlanExerciseList(
                 HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
-        // Always last and with nothing to touch: its time is not edited yet (HU-55, CA-55.12).
-        // The bottom space keeps it clear of the floating button.
+        // Always last: it cannot be moved before the weights (HU-57, CA-57.12). The bottom space
+        // keeps it clear of the floating button.
         cardio?.let { planCardio ->
             item {
                 CardioCard(
                     prescription = planCardio.prescription,
                     isWaitingForFullPace = !planCardio.isAvailable,
+                    note = planCardioTimeLabelRes(planCardio)?.let { stringResource(it) },
+                    menuActions = planCardioActions(
+                        cardio = planCardio,
+                        onEditTime = { onEditCardioTime(planCardio) },
+                        onResetTime = onResetCardioTime,
+                        onRemove = onRemoveCardio,
+                    ),
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 88.dp),
                 )
             }
@@ -409,12 +543,30 @@ private fun PlanExerciseList(
     }
 }
 
+/** Going back to the automatic time only shows up when there is one (HU-57, CA-57.04, CA-57.05). */
+@Composable
+private fun planCardioActions(
+    cardio: PlanCardio,
+    onEditTime: () -> Unit,
+    onResetTime: () -> Unit,
+    onRemove: () -> Unit,
+): List<CardioMenuAction> = listOfNotNull(
+    CardioMenuAction(label = stringResource(R.string.cardio_edit_time), onClick = onEditTime),
+    if (cardio.canReturnToAutomatic) {
+        CardioMenuAction(label = stringResource(R.string.cardio_reset_time), onClick = onResetTime)
+    } else {
+        null
+    },
+    CardioMenuAction(label = stringResource(R.string.cardio_remove_from_plan), onClick = onRemove),
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AssignExerciseSheet(
     sheetState: AssignExerciseSheetState,
     onDismiss: () -> Unit,
     onExerciseSelected: (Long) -> Unit,
+    onCardioChosen: (Long) -> Unit,
     onSetsChanged: (String) -> Unit,
     onRepsSelected: (String) -> Unit,
     onSuggestedEquipmentSelected: (Long) -> Unit,
@@ -438,7 +590,7 @@ private fun AssignExerciseSheet(
                 modifier = Modifier.padding(bottom = 16.dp),
             )
 
-            if (sheetState.availableExercises.isEmpty()) {
+            if (sheetState.isEmpty) {
                 Text(
                     text = stringResource(R.string.assign_exercise_empty),
                     style = MaterialTheme.typography.bodyLarge,
@@ -478,6 +630,32 @@ private fun AssignExerciseSheet(
                                     color = MaterialTheme.colorScheme.outlineVariant,
                                 )
                             }
+                        }
+                        // The bicycle, whatever the category of the routine (HU-57, CA-57.05).
+                        items(sheetState.availableCardio) { cardio ->
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                            ListItem(
+                                headlineContent = {
+                                    EntityNameText(
+                                        text = cardio.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(
+                                        text = cardio.equipmentSummary,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                                trailingContent = { MovementCategoryTag(category = MovementCategory.CARDIO) },
+                                modifier = Modifier.clickable(enabled = !sheetState.isAssigning) {
+                                    onCardioChosen(cardio.exerciseId)
+                                },
+                            )
                         }
                     }
                 } else {

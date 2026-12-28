@@ -2,11 +2,16 @@ package com.estebancoloradogonzalez.tension.data.repository
 
 import androidx.room.withTransaction
 import com.estebancoloradogonzalez.tension.data.local.dao.CardioDao
+import com.estebancoloradogonzalez.tension.data.local.dao.CardioExerciseDto
 import com.estebancoloradogonzalez.tension.data.local.dao.PlanCardioDto
 import com.estebancoloradogonzalez.tension.data.local.dao.ProfileDao
 import com.estebancoloradogonzalez.tension.data.local.dao.SessionCardioDto
+import com.estebancoloradogonzalez.tension.data.local.dao.toTimes
 import com.estebancoloradogonzalez.tension.data.local.database.TensionDatabase
 import com.estebancoloradogonzalez.tension.data.local.entity.CardioCountdownEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.PlanCardioEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.SessionCardioEntity
+import com.estebancoloradogonzalez.tension.domain.model.CardioExercise
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioRecord
 import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
@@ -19,6 +24,7 @@ import com.estebancoloradogonzalez.tension.domain.repository.CardioRepository
 import com.estebancoloradogonzalez.tension.domain.rules.CardioCountdownRule
 import com.estebancoloradogonzalez.tension.domain.rules.CardioStageRule
 import com.estebancoloradogonzalez.tension.domain.rules.CountdownStatus
+import com.estebancoloradogonzalez.tension.domain.rules.CustomCardioTimeRule
 import com.estebancoloradogonzalez.tension.domain.rules.IntervalsRule
 import com.estebancoloradogonzalez.tension.domain.util.MonotonicClock
 import kotlinx.coroutines.Dispatchers
@@ -49,14 +55,84 @@ class CardioRepositoryImpl @Inject constructor(
     ) { cardio, completed -> cardio?.toDomain(CardioStageRule.stageOf(completed)) }
         .distinctUntilChanged()
 
+    override suspend fun setCustomTime(routineVersionId: Long, seconds: Int) {
+        withContext(Dispatchers.IO) {
+            check(cardioDao.updateCustomSeconds(routineVersionId, seconds) == 1) { NO_PLAN_CARDIO }
+        }
+    }
+
+    override suspend fun resetToAutomaticTime(routineVersionId: Long) {
+        inTransaction {
+            val cardio = cardioDao.observePlanCardio(routineVersionId).first()
+            checkNotNull(cardio) { NO_PLAN_CARDIO }
+            checkNotNull(cardio.fullPaceSeconds) { "The bicycle has no automatic time to go back to" }
+            cardioDao.updateCustomSeconds(routineVersionId, null)
+        }
+    }
+
+    override fun observeAssignableCardio(routineVersionId: Long): Flow<List<CardioExercise>> =
+        cardioDao.observeAssignableCardio(routineVersionId).map { list -> list.map { it.toDomain() } }
+
+    override suspend fun assignToRoutine(routineVersionId: Long, exerciseId: Long) {
+        inTransaction {
+            check(cardioDao.observePlanCardio(routineVersionId).first() == null) {
+                "The routine already has a bicycle"
+            }
+            cardioDao.insertPlanCardio(
+                PlanCardioEntity(
+                    routineVersionId = routineVersionId,
+                    exerciseId = exerciseId,
+                    cardioType = CustomCardioTimeRule.DEFAULT_TYPE.name,
+                    adaptationSeconds = null,
+                    fullPaceSeconds = null,
+                    customSeconds = CustomCardioTimeRule.toSeconds(CustomCardioTimeRule.DEFAULT_MINUTES),
+                ),
+            )
+        }
+    }
+
+    override suspend fun removeFromRoutine(routineVersionId: Long) {
+        withContext(Dispatchers.IO) { cardioDao.deletePlanCardio(routineVersionId) }
+    }
+
+    override fun observeAddableCardio(sessionId: Long): Flow<List<CardioExercise>> =
+        cardioDao.observeAddableCardio(sessionId).map { list -> list.map { it.toDomain() } }
+
+    override suspend fun addToSession(sessionId: Long, exerciseId: Long) {
+        inTransaction {
+            check(cardioDao.isSessionInProgress(sessionId)) { "Cannot adjust a session that is not in progress" }
+            check(cardioDao.getCardioOfActiveSession() == null) { "The session already has a bicycle" }
+            cardioDao.insertSessionCardio(
+                SessionCardioEntity(
+                    sessionId = sessionId,
+                    exerciseId = exerciseId,
+                    cardioType = CustomCardioTimeRule.DEFAULT_TYPE.name,
+                    plannedSeconds = CustomCardioTimeRule.toSeconds(CustomCardioTimeRule.DEFAULT_MINUTES),
+                    isSessionOnly = 1,
+                ),
+            )
+        }
+    }
+
+    override suspend fun removeFromSession(sessionId: Long) {
+        inTransaction {
+            val cardio = cardioDao.getCardioOfActiveSession()?.toDomain()
+            check(cardio?.sessionId == sessionId && cardio.canRemove) {
+                "The bicycle cannot be removed from the session"
+            }
+            cardioDao.deleteSessionCardio(sessionId)
+        }
+    }
+
     override fun observeCompletedCount(): Flow<Int> =
         cardioDao.observeCompletedCount(IntervalsRule.TOTAL_SECONDS).distinctUntilChanged()
 
     override suspend fun getStageReached(sessionId: Long): CardioStage? = withContext(Dispatchers.IO) {
-        CardioStageRule.stageReached(
+        val reached = CardioStageRule.stageReached(
             completedBefore = completedUpTo(sessionId - 1),
             completedAfter = completedUpTo(sessionId),
         )
+        reached.takeUnless { it == CardioStage.FULL_PACE_WITH_INTERVALS && !cardioDao.doesPlanOfferIntervals() }
     }
 
     override fun observeSessionCardio(sessionId: Long): Flow<SessionCardio?> =
@@ -163,18 +239,27 @@ class CardioRepositoryImpl @Inject constructor(
 
     private fun PlanCardioDto.toDomain(stage: CardioStage): PlanCardio? {
         val type = CardioType.fromCode(cardioType) ?: return null
-        val plannedSeconds = CardioStageRule.plannedSeconds(stage, adaptationSeconds, fullPaceSeconds)
+        val times = toTimes()
+        val plannedSeconds = CardioStageRule.plannedSeconds(stage, times)
         return PlanCardio(
             prescription = CardioPrescription(
                 exerciseId = exerciseId,
                 exerciseName = exerciseName,
                 type = type,
-                plannedSeconds = plannedSeconds ?: fullPaceSeconds,
+                plannedSeconds = plannedSeconds ?: fullPaceSeconds ?: return null,
                 isOptional = isOptional == 1,
             ),
             isAvailable = plannedSeconds != null,
+            isCustomTime = times.isCustom,
+            canReturnToAutomatic = times.canReturnToAutomatic,
         )
     }
+
+    private fun CardioExerciseDto.toDomain() = CardioExercise(
+        exerciseId = exerciseId,
+        name = exerciseName,
+        equipmentSummary = equipmentTypes.toAggregatedList().joinToString(" · "),
+    )
 
     private fun SessionCardioDto.toDomain(): SessionCardio? {
         val type = CardioType.fromCode(cardioType) ?: return null
@@ -193,6 +278,11 @@ class CardioRepositoryImpl @Inject constructor(
             performedSeconds = performedSeconds,
             countdownStart = if (startedAt != null && boot != null) ClockReading(startedAt, boot) else null,
             allowsIntervals = allowsIntervals == 1,
+            isSessionOnly = isSessionOnly == 1,
         )
+    }
+
+    private companion object {
+        const val NO_PLAN_CARDIO = "The routine has no bicycle"
     }
 }

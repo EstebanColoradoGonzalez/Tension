@@ -1274,6 +1274,10 @@ object Migrations {
      * HU-56 takes it to 32, also without migration: `plan_cardio.planned_seconds` gives way to
      * `adaptation_seconds` (nullable) and `full_pace_seconds`, and gains `allows_intervals`;
      * `session_cardio` gains `allows_intervals` and `is_intervals` (CA-56.01, CA-56.05).
+     *
+     * HU-57 takes it to 33, also without migration: `plan_cardio` gains `custom_seconds` and its
+     * `full_pace_seconds` becomes nullable; `session_cardio` gains `is_session_only` (CA-57.01,
+     * CA-57.05, CA-57.06).
      */
     const val LAST_MIGRATED_VERSION = 19
 

@@ -63,6 +63,10 @@ data class SessionCardioEntity(
      */
     @ColumnInfo(name = COLUMN_IS_INTERVALS, defaultValue = "0")
     val isIntervals: Int = 0,
+
+    /** Added by the executant to this session only: it never counts to grow (HU-57, CA-57.08). */
+    @ColumnInfo(name = COLUMN_IS_SESSION_ONLY, defaultValue = "0")
+    val isSessionOnly: Int = 0,
 ) {
     companion object {
         const val TABLE_NAME = "session_cardio"
@@ -74,5 +78,6 @@ data class SessionCardioEntity(
         const val COLUMN_PERFORMED_SECONDS = "performed_seconds"
         const val COLUMN_ALLOWS_INTERVALS = "allows_intervals"
         const val COLUMN_IS_INTERVALS = "is_intervals"
+        const val COLUMN_IS_SESSION_ONLY = "is_session_only"
     }
 }

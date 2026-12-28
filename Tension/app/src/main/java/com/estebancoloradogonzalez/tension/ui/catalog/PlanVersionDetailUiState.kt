@@ -1,8 +1,10 @@
 package com.estebancoloradogonzalez.tension.ui.catalog
 
+import com.estebancoloradogonzalez.tension.domain.model.CardioExercise
 import com.estebancoloradogonzalez.tension.domain.model.EquipmentType
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
+import com.estebancoloradogonzalez.tension.domain.rules.CustomCardioTimeRule
 
 data class PlanVersionDetailUiState(
     val isLoading: Boolean = true,
@@ -11,7 +13,7 @@ data class PlanVersionDetailUiState(
     val exercises: List<PlanExerciseItem> = emptyList(),
     /** Los selectores de asignar y de alternativa solo ofrecen esta categoría (CA-46.12). */
     val movementCategory: MovementCategory? = null,
-    /** The bicycle that closes the routine: shown, never editable (HU-55, CA-55.12). */
+    /** The bicycle that closes the routine, with whose time it is (HU-55, HU-57, CA-57.01). */
     val cardio: PlanCardio? = null,
 )
 
@@ -47,6 +49,8 @@ data class PlanAlternativeItem(
 data class AssignExerciseSheetState(
     val isVisible: Boolean = false,
     val availableExercises: List<AssignableExerciseItem> = emptyList(),
+    /** The bicycle, whatever the category of the routine. Empty if it has one (CA-57.11). */
+    val availableCardio: List<CardioExercise> = emptyList(),
     val selectedExerciseId: Long? = null,
     val sets: String = "4",
     val reps: String = "8-12",
@@ -54,6 +58,8 @@ data class AssignExerciseSheetState(
     val selectedSuggestedEquipmentId: Long? = null,
     val isAssigning: Boolean = false,
 ) {
+    val isEmpty: Boolean get() = availableExercises.isEmpty() && availableCardio.isEmpty()
+
     /** Opciones del ejercicio elegido — solo entre esas puede estar la sugerencia. */
     val equipmentOptionsForSelection: List<EquipmentType>
         get() = availableExercises
@@ -108,4 +114,18 @@ data class AddAlternativeSheetState(
         get() = selectedExerciseId != null &&
             selectedSuggestedEquipmentId != null &&
             !isAssigning
+}
+
+/** Selector of the time of the bicycle (HU-57, CA-57.01, CA-57.04). */
+data class CardioTimeDialogState(
+    val minutes: Int,
+    val canReturnToAutomatic: Boolean,
+) {
+    val canDecrease: Boolean get() = CustomCardioTimeRule.decrease(minutes) != null
+    val canIncrease: Boolean get() = CustomCardioTimeRule.increase(minutes) != null
+}
+
+/** One-shot events of the plan of a routine; the screen resolves the message. */
+sealed interface PlanVersionDetailEvent {
+    data object CardioUpdateFailed : PlanVersionDetailEvent
 }

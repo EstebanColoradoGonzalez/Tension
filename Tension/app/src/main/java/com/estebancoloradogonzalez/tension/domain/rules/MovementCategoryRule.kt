@@ -31,6 +31,14 @@ object MovementCategoryRule {
     ): Boolean = exerciseCategory != null && exerciseCategory == routineCategory
 
     /**
+     * Whether an exercise of this category closes any routine, whatever the routine's own (HU-57,
+     * CA-57.05). It is apart from [isAssignable] on purpose: opening that door would let the bicycle
+     * take a slot of the weights, and be counted by their statistics (CA-57.12, CA-57.13).
+     */
+    fun closesAnyRoutine(exerciseCategory: MovementCategory?): Boolean =
+        exerciseCategory == MovementCategory.CARDIO
+
+    /**
      * Names on the other side of the plan that a change to [newCategory] would contradict:
      * the routines an exercise is assigned to, or the exercises a routine has assigned.
      * Empty means the change is free (CA-46.14). Names come back distinct and in the given

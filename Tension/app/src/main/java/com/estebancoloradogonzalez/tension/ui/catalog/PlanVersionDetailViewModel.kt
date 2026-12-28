@@ -4,22 +4,35 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.estebancoloradogonzalez.tension.domain.model.Exercise
+import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.domain.repository.PlanRepository
+import com.estebancoloradogonzalez.tension.domain.rules.CustomCardioTimeRule
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.AssignCardioToRoutineUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetAssignableCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetPlanCardioUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.RemoveCardioFromRoutineUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.ResetCardioTimeUseCase
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.SetCustomCardioTimeUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.plan.AddAlternativeToSlotUseCase
-import com.estebancoloradogonzalez.tension.domain.util.RepsDisplayMapper
 import com.estebancoloradogonzalez.tension.domain.usecase.plan.AssignExerciseToVersionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.catalog.GetExerciseEquipmentOptionsUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.plan.GetPlanVersionDetailUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.plan.SetSuggestedEquipmentUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.plan.UnassignExerciseFromVersionUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.plan.UpdatePlanAssignmentUseCase
+import com.estebancoloradogonzalez.tension.domain.util.CardioTimeFormatter
+import com.estebancoloradogonzalez.tension.domain.util.RepsDisplayMapper
 import com.estebancoloradogonzalez.tension.R
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -39,6 +52,11 @@ class PlanVersionDetailViewModel @Inject constructor(
     private val updatePlanAssignmentUseCase: UpdatePlanAssignmentUseCase,
     private val setSuggestedEquipmentUseCase: SetSuggestedEquipmentUseCase,
     private val getExerciseEquipmentOptionsUseCase: GetExerciseEquipmentOptionsUseCase,
+    private val getAssignableCardioUseCase: GetAssignableCardioUseCase,
+    private val assignCardioToRoutineUseCase: AssignCardioToRoutineUseCase,
+    private val removeCardioFromRoutineUseCase: RemoveCardioFromRoutineUseCase,
+    private val setCustomCardioTimeUseCase: SetCustomCardioTimeUseCase,
+    private val resetCardioTimeUseCase: ResetCardioTimeUseCase,
     private val planRepository: PlanRepository,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -119,6 +137,16 @@ class PlanVersionDetailViewModel @Inject constructor(
     private val _addAlternativeState = MutableStateFlow(AddAlternativeSheetState())
     val addAlternativeState: StateFlow<AddAlternativeSheetState> = _addAlternativeState.asStateFlow()
 
+    /** Null while the time of the bicycle is not being edited. */
+    private val _cardioTimeState = MutableStateFlow<CardioTimeDialogState?>(null)
+    val cardioTimeState: StateFlow<CardioTimeDialogState?> = _cardioTimeState.asStateFlow()
+
+    private val _isCardioRemovalAsked = MutableStateFlow(false)
+    val isCardioRemovalAsked: StateFlow<Boolean> = _isCardioRemovalAsked.asStateFlow()
+
+    private val _events = MutableSharedFlow<PlanVersionDetailEvent>()
+    val events: SharedFlow<PlanVersionDetailEvent> = _events.asSharedFlow()
+
     private val _userMessage = MutableStateFlow<String?>(null)
     val userMessage: StateFlow<String?> = _userMessage.asStateFlow()
 
@@ -153,17 +181,12 @@ class PlanVersionDetailViewModel @Inject constructor(
             val exercises = planRepository
                 .getAvailableExercisesForVersion(routineVersionId)
                 .first()
+            val cardio = getAssignableCardioUseCase(routineVersionId).first()
             _sheetState.update {
                 AssignExerciseSheetState(
                     isVisible = true,
-                    availableExercises = exercises.map { e ->
-                        AssignableExerciseItem(
-                            id = e.id,
-                            name = e.name,
-                            equipmentSummary = e.equipmentTypes.joinToString(" · "),
-                            muscleZonesSummary = e.muscleZones.joinToString(", "),
-                        )
-                    },
+                    availableExercises = exercises.map { it.toAssignableItem() },
+                    availableCardio = cardio,
                     sets = "4",
                     reps = "8-12",
                 )
@@ -345,15 +368,7 @@ class PlanVersionDetailViewModel @Inject constructor(
                 isVisible = true,
                 slot = exercise.slot,
                 slotName = exercise.name,
-                availableExercises = exercises.map { e ->
-                    AssignableExerciseItem(
-                        id = e.id,
-                        name = e.name,
-                        equipmentSummary = e.equipmentTypes.joinToString(" · "),
-                        muscleZonesSummary = e.muscleZones.joinToString(", "),
-                        equipmentOptions = e.equipmentOptions,
-                    )
-                },
+                availableExercises = exercises.map { it.toAssignableItem() },
             )
         }
     }
@@ -401,4 +416,83 @@ class PlanVersionDetailViewModel @Inject constructor(
         _addAlternativeState.value = AddAlternativeSheetState()
     }
 
+    /** The bicycle asks for nothing else: it starts with its default time (HU-57, CA-57.05). */
+    fun onCardioChosen(exerciseId: Long) {
+        if (_sheetState.value.isAssigning) return
+        _sheetState.update { it.copy(isAssigning = true) }
+        updateCardio {
+            try {
+                assignCardioToRoutineUseCase(routineVersionId, exerciseId)
+            } finally {
+                _sheetState.value = AssignExerciseSheetState()
+            }
+        }
+    }
+
+    fun onEditCardioTime(cardio: PlanCardio) {
+        _cardioTimeState.value = CardioTimeDialogState(
+            minutes = CardioTimeFormatter.minutes(cardio.prescription.plannedSeconds),
+            canReturnToAutomatic = cardio.canReturnToAutomatic,
+        )
+    }
+
+    fun onDecreaseCardioTime() {
+        _cardioTimeState.update { it?.copy(minutes = CustomCardioTimeRule.decrease(it.minutes) ?: it.minutes) }
+    }
+
+    fun onIncreaseCardioTime() {
+        _cardioTimeState.update { it?.copy(minutes = CustomCardioTimeRule.increase(it.minutes) ?: it.minutes) }
+    }
+
+    fun onSaveCardioTime() {
+        val minutes = _cardioTimeState.value?.minutes ?: return
+        _cardioTimeState.value = null
+        updateCardio { setCustomCardioTimeUseCase(routineVersionId, minutes) }
+    }
+
+    fun onResetCardioTime() {
+        _cardioTimeState.value = null
+        updateCardio { resetCardioTimeUseCase(routineVersionId) }
+    }
+
+    fun onDismissCardioTime() {
+        _cardioTimeState.value = null
+    }
+
+    fun onRemoveCardioRequested() {
+        _isCardioRemovalAsked.value = true
+    }
+
+    fun onRemoveCardioConfirmed() {
+        _isCardioRemovalAsked.value = false
+        updateCardio { removeCardioFromRoutineUseCase(routineVersionId) }
+    }
+
+    fun onRemoveCardioDismissed() {
+        _isCardioRemovalAsked.value = false
+    }
+
+    private fun updateCardio(change: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                change()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.emit(PlanVersionDetailEvent.CardioUpdateFailed)
+            }
+        }
+    }
+
+    /**
+     * Both sheets need the equipment options: without them no suggestion can be chosen and the
+     * assignment is never enabled (CA-41.08).
+     */
+    private fun Exercise.toAssignableItem() = AssignableExerciseItem(
+        id = id,
+        name = name,
+        equipmentSummary = equipmentTypes.joinToString(" · "),
+        muscleZonesSummary = muscleZones.joinToString(", "),
+        equipmentOptions = equipmentOptions,
+    )
 }

@@ -116,6 +116,9 @@ data class AddExerciseSheetState(
     val exercises: List<AddableExerciseUiItem> = emptyList(),
     val isAdding: Boolean = false,
 ) {
+    /** The bicycle is offered too, so the list is not only of the category of the day (CA-57.06). */
+    val offersCardio: Boolean get() = exercises.any { it.isCardio }
+
     /** Filtrado en memoria: el catalogo completo ya viaja en el estado. */
     val visibleExercises: List<AddableExerciseUiItem>
         get() = if (query.isBlank()) {
@@ -132,7 +135,14 @@ data class AddableExerciseUiItem(
     val muscleZonesSummary: String,
     /** Ya esta en la sesion: se muestra, atenuado, y no se puede elegir (CA-43.01). */
     val isAlreadyInSession: Boolean,
+    /** The bicycle: it closes the session instead of joining the weights (HU-57). */
+    val isCardio: Boolean = false,
 )
+
+/** One-shot events of the session; the screen resolves the message. */
+sealed interface ActiveSessionEvent {
+    data object CardioUpdateFailed : ActiveSessionEvent
+}
 
 /** Confirmacion del retiro, que enuncia que el plan no cambia (CA-43.04). */
 data class WithdrawDialogState(

@@ -69,10 +69,13 @@ import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.CardioProgress
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseSessionStatus
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
+import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
 import com.estebancoloradogonzalez.tension.domain.util.CardioTimeFormatter
 import com.estebancoloradogonzalez.tension.ui.components.CardioCard
+import com.estebancoloradogonzalez.tension.ui.components.CardioMenuAction
 import com.estebancoloradogonzalez.tension.ui.components.EntityNameText
 import com.estebancoloradogonzalez.tension.ui.components.MovementCategoryTag
+import com.estebancoloradogonzalez.tension.ui.components.cardioRemovalBlockRes
 import com.estebancoloradogonzalez.tension.ui.components.rangeSignalHint
 import com.estebancoloradogonzalez.tension.ui.session.components.AddExerciseSheet
 
@@ -101,6 +104,15 @@ fun ActiveSessionScreen(
     val addExerciseSheetState by viewModel.addExerciseSheetState.collectAsStateWithLifecycle()
     val withdrawDialogState by viewModel.withdrawDialogState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val cardioUpdateError = stringResource(R.string.cardio_update_error)
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { event ->
+            when (event) {
+                ActiveSessionEvent.CardioUpdateFailed -> snackbarHostState.showSnackbar(cardioUpdateError)
+            }
+        }
+    }
 
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { message ->
@@ -169,6 +181,12 @@ fun ActiveSessionScreen(
                             prescription = progress.cardio.prescription,
                             statusText = cardioStatusText(progress),
                             isDone = progress.cardio.isDone,
+                            note = stringResource(R.string.cardio_session_only)
+                                .takeIf { progress.cardio.isSessionOnly },
+                            menuActions = sessionCardioActions(
+                                cardio = progress.cardio,
+                                onRemove = viewModel::onRemoveCardio,
+                            ),
                             onClick = { onNavigateToCardio(sessionId) },
                         )
                     }
@@ -248,6 +266,7 @@ fun ActiveSessionScreen(
             state = addExerciseSheetState,
             onQueryChanged = viewModel::onAddQueryChanged,
             onExerciseChosen = viewModel::onExerciseChosen,
+            onCardioChosen = viewModel::onCardioChosen,
             onCreateNew = {
                 viewModel.onDismissAddExercise()
                 onNavigateToCreateExercise(sessionId)
@@ -265,6 +284,23 @@ fun ActiveSessionScreen(
             onConfirm = viewModel::onConfirmAlternativeSelection,
         )
     }
+}
+
+/** Only the bicycle added today can be taken out; the one of the plan has no menu (CA-57.06). */
+@Composable
+private fun sessionCardioActions(
+    cardio: SessionCardio,
+    onRemove: () -> Unit,
+): List<CardioMenuAction> = if (cardio.isSessionOnly) {
+    listOf(
+        CardioMenuAction(
+            label = stringResource(R.string.cardio_remove_from_session),
+            blockReason = cardioRemovalBlockRes(cardio)?.let { stringResource(it) },
+            onClick = onRemove,
+        ),
+    )
+} else {
+    emptyList()
 }
 
 /** How the bicycle is going. Null while it has not started. */

@@ -84,7 +84,7 @@ import com.estebancoloradogonzalez.tension.data.local.entity.WeightRecordEntity
         SessionCardioEntity::class,
         CardioCountdownEntity::class,
     ],
-    version = 32,
+    version = 33,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

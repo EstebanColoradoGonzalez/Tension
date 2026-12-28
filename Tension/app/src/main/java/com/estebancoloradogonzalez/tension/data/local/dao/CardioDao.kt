@@ -5,7 +5,9 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.estebancoloradogonzalez.tension.data.local.entity.CardioCountdownEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.PlanCardioEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionCardioEntity
+import com.estebancoloradogonzalez.tension.domain.model.CardioTimes
 import kotlinx.coroutines.flow.Flow
 
 /** Cardio of a routine version with the time of each stage, and the name of its exercise. */
@@ -14,9 +16,24 @@ data class PlanCardioDto(
     val exerciseName: String,
     val cardioType: String,
     val adaptationSeconds: Int?,
-    val fullPaceSeconds: Int,
+    val fullPaceSeconds: Int?,
     val isOptional: Int,
     val allowsIntervals: Int,
+    val customSeconds: Int?,
+)
+
+fun PlanCardioDto.toTimes() = CardioTimes(
+    adaptationSeconds = adaptationSeconds,
+    fullPaceSeconds = fullPaceSeconds,
+    customSeconds = customSeconds,
+)
+
+/** An exercise of cardio that can still be assigned or added (HU-57). */
+data class CardioExerciseDto(
+    val exerciseId: Long,
+    val exerciseName: String,
+    /** Admitted equipment, separated by [AGGREGATE_SEPARATOR]. */
+    val equipmentTypes: String?,
 )
 
 /** Cardio of a session, with its countdown when it is running (both columns null otherwise). */
@@ -30,9 +47,22 @@ data class SessionCardioDto(
     val performedSeconds: Int?,
     val allowsIntervals: Int,
     val isIntervals: Int,
+    val isSessionOnly: Int,
     val startedAtElapsedMs: Long?,
     val bootCount: Int?,
 )
+
+/** The exercises of cardio, for the queries that offer the bicycle (HU-57). */
+private const val SELECT_CARDIO_EXERCISES = """
+        SELECT e.id AS exerciseId, e.name AS exerciseName,
+               (SELECT GROUP_CONCAT(name, '|') FROM (
+                   SELECT et.name AS name FROM exercise_equipment ee
+                   INNER JOIN equipment_type et ON ee.equipment_type_id = et.id
+                   WHERE ee.exercise_id = e.id
+                   ORDER BY et.id
+               )) AS equipmentTypes
+        FROM exercise e
+        WHERE e.movement_category = 'CARDIO'"""
 
 @Dao
 interface CardioDao {
@@ -41,7 +71,8 @@ interface CardioDao {
         """
         SELECT pc.exercise_id AS exerciseId, e.name AS exerciseName, pc.cardio_type AS cardioType,
                pc.adaptation_seconds AS adaptationSeconds, pc.full_pace_seconds AS fullPaceSeconds,
-               pc.is_optional AS isOptional, pc.allows_intervals AS allowsIntervals
+               pc.is_optional AS isOptional, pc.allows_intervals AS allowsIntervals,
+               pc.custom_seconds AS customSeconds
         FROM plan_cardio pc
         INNER JOIN exercise e ON pc.exercise_id = e.id
         WHERE pc.routine_version_id = :routineVersionId
@@ -50,11 +81,65 @@ interface CardioDao {
     fun observePlanCardio(routineVersionId: Long): Flow<PlanCardioDto?>
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertSessionCardio(sessionCardio: SessionCardioEntity)
+    suspend fun insertPlanCardio(planCardio: PlanCardioEntity)
+
+    /** Null brings the automatic time back. Returns how many rows it changed. */
+    @Query("UPDATE plan_cardio SET custom_seconds = :seconds WHERE routine_version_id = :routineVersionId")
+    suspend fun updateCustomSeconds(routineVersionId: Long, seconds: Int?): Int
+
+    @Query("DELETE FROM plan_cardio WHERE routine_version_id = :routineVersionId")
+    suspend fun deletePlanCardio(routineVersionId: Long)
+
+    /** The cardio a routine version can take: none once it has one (HU-57, CA-57.11). */
+    @Query(
+        """
+        $SELECT_CARDIO_EXERCISES
+          AND NOT EXISTS (SELECT 1 FROM plan_cardio WHERE routine_version_id = :routineVersionId)
+        ORDER BY e.name ASC
+        """,
+    )
+    fun observeAssignableCardio(routineVersionId: Long): Flow<List<CardioExerciseDto>>
+
+    /** The cardio a session can take. It looks at the session, not at its routine (CA-57.11). */
+    @Query(
+        """
+        $SELECT_CARDIO_EXERCISES
+          AND NOT EXISTS (SELECT 1 FROM session_cardio WHERE session_id = :sessionId)
+        ORDER BY e.name ASC
+        """,
+    )
+    fun observeAddableCardio(sessionId: Long): Flow<List<CardioExerciseDto>>
 
     /**
-     * Completed bicycles up to a session: closed, not optional and with the planned time reached
-     * (HU-56, CA-56.03). It is counted and never stored, so it cannot drift from the history.
+     * Whether the current version of some routine offers intervals once unlocked. One with a custom
+     * time does not, so there is nothing to announce (HU-57, CA-57.09).
+     */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM plan_cardio pc
+            INNER JOIN routine_version rv ON pc.routine_version_id = rv.id
+            INNER JOIN routine_current_version rcv
+                ON rcv.routine_id = rv.routine_id AND rcv.current_version_number = rv.version_number
+            WHERE pc.allows_intervals = 1 AND pc.custom_seconds IS NULL
+        )
+        """,
+    )
+    suspend fun doesPlanOfferIntervals(): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertSessionCardio(sessionCardio: SessionCardioEntity)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM session WHERE id = :sessionId AND status = 'IN_PROGRESS')")
+    suspend fun isSessionInProgress(sessionId: Long): Boolean
+
+    @Query("DELETE FROM session_cardio WHERE session_id = :sessionId")
+    suspend fun deleteSessionCardio(sessionId: Long)
+
+    /**
+     * Completed bicycles up to a session: closed, of the plan (HU-57, CA-57.08), not optional and
+     * with the planned time reached (HU-56, CA-56.03). It is counted and never stored, so it
+     * cannot drift from the history.
      */
     @Query(
         """
@@ -64,6 +149,7 @@ interface CardioDao {
         WHERE s.status <> 'IN_PROGRESS'
           AND s.id <= :lastSessionId
           AND sc.is_optional = 0
+          AND sc.is_session_only = 0
           AND sc.performed_seconds >=
               CASE WHEN sc.is_intervals = 1 THEN :intervalsSeconds ELSE sc.planned_seconds END
         """,
@@ -76,6 +162,7 @@ interface CardioDao {
                sc.cardio_type AS cardioType, sc.planned_seconds AS plannedSeconds,
                sc.is_optional AS isOptional, sc.performed_seconds AS performedSeconds,
                sc.allows_intervals AS allowsIntervals, sc.is_intervals AS isIntervals,
+               sc.is_session_only AS isSessionOnly,
                cc.started_at_elapsed_ms AS startedAtElapsedMs, cc.boot_count AS bootCount
         FROM session_cardio sc
         INNER JOIN exercise e ON sc.exercise_id = e.id
@@ -92,6 +179,7 @@ interface CardioDao {
                sc.cardio_type AS cardioType, sc.planned_seconds AS plannedSeconds,
                sc.is_optional AS isOptional, sc.performed_seconds AS performedSeconds,
                sc.allows_intervals AS allowsIntervals, sc.is_intervals AS isIntervals,
+               sc.is_session_only AS isSessionOnly,
                cc.started_at_elapsed_ms AS startedAtElapsedMs, cc.boot_count AS bootCount
         FROM cardio_countdown cc
         INNER JOIN session_cardio sc ON cc.session_id = sc.session_id
@@ -108,6 +196,7 @@ interface CardioDao {
                sc.cardio_type AS cardioType, sc.planned_seconds AS plannedSeconds,
                sc.is_optional AS isOptional, sc.performed_seconds AS performedSeconds,
                sc.allows_intervals AS allowsIntervals, sc.is_intervals AS isIntervals,
+               sc.is_session_only AS isSessionOnly,
                cc.started_at_elapsed_ms AS startedAtElapsedMs, cc.boot_count AS bootCount
         FROM session s
         INNER JOIN session_cardio sc ON sc.session_id = s.id

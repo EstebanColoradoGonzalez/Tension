@@ -27,12 +27,17 @@ data class SessionCardio(
     val countdownStart: ClockReading? = null,
     /** Whether the session offers intervals, resolved when it started (HU-56, CA-56.12). */
     val allowsIntervals: Boolean = false,
+    /** Added by the executant to this session only (HU-57, CA-57.06). */
+    val isSessionOnly: Boolean = false,
 ) {
     val isDone: Boolean get() = performedSeconds != null
     val isRunning: Boolean get() = countdownStart != null
 
     /** With the countdown running or done the choice is closed (CA-56.05). */
     val canChooseIntervals: Boolean get() = allowsIntervals && !isRunning && !isDone
+
+    /** Only what the executant added, and only while there is no time to lose (CA-57.06). */
+    val canRemove: Boolean get() = isSessionOnly && !isRunning && !isDone
 }
 
 /** [SessionCardio] at one instant, with the elapsed time already resolved. */

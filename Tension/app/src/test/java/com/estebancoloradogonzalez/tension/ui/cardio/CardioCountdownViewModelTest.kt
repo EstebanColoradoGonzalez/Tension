@@ -13,6 +13,7 @@ import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetAdaptationPr
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioProgressUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StartCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.StopCardioUseCase
+import com.estebancoloradogonzalez.tension.domain.util.CardioTimeFormatter
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -93,6 +94,22 @@ class CardioCountdownViewModelTest {
         launcher,
         SavedStateHandle(mapOf("sessionId" to sessionId)),
     ).also { advanceUntilIdle() }
+
+    // ----- CA-57.15 (QA-17) -----
+
+    @Test
+    fun `given one hour of custom time, when opening the countdown, then it reads 60 00`() = runTest {
+        // Given
+        progress.value = CardioProgress(
+            SessionCardio(sessionId, CardioPrescription(40L, "Bicicleta Estática", CardioType.ZONE_2, 3_600, false)),
+        )
+
+        // When
+        val viewModel = viewModel()
+
+        // Then
+        assertEquals("60:00", CardioTimeFormatter.remaining(viewModel.uiState.value.shownRemainingSeconds))
+    }
 
     // ----- CA-55.04, CA-55.15 (QA-05, QA-20) -----
 

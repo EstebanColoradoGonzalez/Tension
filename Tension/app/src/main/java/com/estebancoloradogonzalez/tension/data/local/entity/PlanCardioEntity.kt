@@ -19,6 +19,9 @@ import androidx.room.PrimaryKey
  *
  * It holds the time of **each stage** (HU-56, CA-56.01). Which one applies depends on the completed
  * bicycles, which are counted and never stored.
+ *
+ * The time the executant sets lives apart, in [customSeconds] (HU-57): it prevails over the stages
+ * without erasing them, so going back to the automatic time is just clearing it.
  */
 @Entity(
     tableName = PlanCardioEntity.TABLE_NAME,
@@ -54,8 +57,9 @@ data class PlanCardioEntity(
     @ColumnInfo(name = COLUMN_ADAPTATION_SECONDS)
     val adaptationSeconds: Int?,
 
+    /** `NULL` when the executant assigned the bicycle: there is no automatic time (CA-57.05). */
     @ColumnInfo(name = COLUMN_FULL_PACE_SECONDS)
-    val fullPaceSeconds: Int,
+    val fullPaceSeconds: Int?,
 
     @ColumnInfo(name = COLUMN_IS_OPTIONAL, defaultValue = "0")
     val isOptional: Int = 0,
@@ -63,6 +67,10 @@ data class PlanCardioEntity(
     /** Whether the routine offers intervals once they are unlocked (CA-56.05). */
     @ColumnInfo(name = COLUMN_ALLOWS_INTERVALS, defaultValue = "0")
     val allowsIntervals: Int = 0,
+
+    /** Time set by the executant. `NULL` while the time is automatic (HU-57, CA-57.01). */
+    @ColumnInfo(name = COLUMN_CUSTOM_SECONDS)
+    val customSeconds: Int? = null,
 ) {
     companion object {
         const val TABLE_NAME = "plan_cardio"
@@ -73,5 +81,6 @@ data class PlanCardioEntity(
         const val COLUMN_FULL_PACE_SECONDS = "full_pace_seconds"
         const val COLUMN_IS_OPTIONAL = "is_optional"
         const val COLUMN_ALLOWS_INTERVALS = "allows_intervals"
+        const val COLUMN_CUSTOM_SECONDS = "custom_seconds"
     }
 }

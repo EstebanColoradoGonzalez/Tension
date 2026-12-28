@@ -26,6 +26,7 @@ import com.estebancoloradogonzalez.tension.data.local.dao.SessionSummaryInfo
 import com.estebancoloradogonzalez.tension.data.local.dao.SessionWithdrawalDao
 import com.estebancoloradogonzalez.tension.data.local.dao.SetExerciseInfo
 import com.estebancoloradogonzalez.tension.data.local.dao.WeekDayDao
+import com.estebancoloradogonzalez.tension.data.local.dao.toTimes
 import com.estebancoloradogonzalez.tension.data.local.database.TensionDatabase
 import com.estebancoloradogonzalez.tension.data.local.entity.AlertEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DailyRoutineOverrideEntity
@@ -378,18 +379,20 @@ class SessionRepositoryImpl @Inject constructor(
     /**
      * The bicycle travels to the session already resolved for the stage of today: neither the plan
      * nor the completed bicycles alter a session already started (HU-55, HU-56, CA-56.12). A
-     * routine that waits for the full pace starts without one (CA-56.02).
+     * routine that waits for the full pace starts without one (CA-56.02), unless the executant set
+     * its time (HU-57, CA-57.03).
      */
     private suspend fun copyPlanCardio(sessionId: Long, routineVersionId: Long) {
         val planCardio = cardioDao.observePlanCardio(routineVersionId).first() ?: return
         val completed = cardioDao.observeCompletedCount(IntervalsRule.TOTAL_SECONDS).first()
         val stage = CardioStageRule.stageOf(completed)
-        val plannedSeconds = CardioStageRule.plannedSeconds(
+        val times = planCardio.toTimes()
+        val plannedSeconds = CardioStageRule.plannedSeconds(stage, times) ?: return
+        val offersIntervals = CardioStageRule.offersIntervals(
             stage = stage,
-            adaptationSeconds = planCardio.adaptationSeconds,
-            fullPaceSeconds = planCardio.fullPaceSeconds,
-        ) ?: return
-        val offersIntervals = planCardio.allowsIntervals == 1 && CardioStageRule.areIntervalsUnlocked(stage)
+            allowsIntervals = planCardio.allowsIntervals == 1,
+            times = times,
+        )
         cardioDao.insertSessionCardio(
             SessionCardioEntity(
                 sessionId = sessionId,

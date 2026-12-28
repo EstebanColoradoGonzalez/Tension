@@ -304,6 +304,7 @@ class BicycleAfterWeightsTest {
         profileDao = database.profileDao(),
         database = database,
         clock = { now },
+        currentDateProvider = CurrentDateProvider(),
     )
 
     private fun sessionRepositoryOf(database: TensionDatabase) = SessionRepositoryImpl(

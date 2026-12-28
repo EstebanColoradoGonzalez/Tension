@@ -3,6 +3,7 @@ package com.estebancoloradogonzalez.tension.data.repository
 import androidx.room.withTransaction
 import com.estebancoloradogonzalez.tension.data.local.dao.CardioDao
 import com.estebancoloradogonzalez.tension.data.local.dao.CardioExerciseDto
+import com.estebancoloradogonzalez.tension.data.local.dao.CardioWeekRoutineDto
 import com.estebancoloradogonzalez.tension.data.local.dao.PlanCardioDto
 import com.estebancoloradogonzalez.tension.data.local.dao.ProfileDao
 import com.estebancoloradogonzalez.tension.data.local.dao.SessionCardioDto
@@ -11,12 +12,15 @@ import com.estebancoloradogonzalez.tension.data.local.database.TensionDatabase
 import com.estebancoloradogonzalez.tension.data.local.entity.CardioCountdownEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.PlanCardioEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionCardioEntity
+import com.estebancoloradogonzalez.tension.domain.model.CardioDone
 import com.estebancoloradogonzalez.tension.domain.model.CardioExercise
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioRecord
 import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
 import com.estebancoloradogonzalez.tension.domain.model.CardioStage
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
+import com.estebancoloradogonzalez.tension.domain.model.CardioWeekPlan
+import com.estebancoloradogonzalez.tension.domain.model.CardioWeekRoutine
 import com.estebancoloradogonzalez.tension.domain.model.ClockReading
 import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
@@ -26,6 +30,7 @@ import com.estebancoloradogonzalez.tension.domain.rules.CardioStageRule
 import com.estebancoloradogonzalez.tension.domain.rules.CountdownStatus
 import com.estebancoloradogonzalez.tension.domain.rules.CustomCardioTimeRule
 import com.estebancoloradogonzalez.tension.domain.rules.IntervalsRule
+import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
 import com.estebancoloradogonzalez.tension.domain.util.MonotonicClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -33,9 +38,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.withContext
 
 /**
  * Every write re-reads the countdown inside its own transaction: the service that ends it, the
@@ -47,7 +53,10 @@ class CardioRepositoryImpl @Inject constructor(
     private val profileDao: ProfileDao,
     private val database: TensionDatabase,
     private val clock: MonotonicClock,
+    private val currentDateProvider: CurrentDateProvider,
 ) : CardioRepository {
+
+    private val cardioWeekWriter = CardioWeekWriter(cardioDao)
 
     override fun observePlanCardio(routineVersionId: Long): Flow<PlanCardio?> = combine(
         cardioDao.observePlanCardio(routineVersionId),
@@ -56,13 +65,13 @@ class CardioRepositoryImpl @Inject constructor(
         .distinctUntilChanged()
 
     override suspend fun setCustomTime(routineVersionId: Long, seconds: Int) {
-        withContext(Dispatchers.IO) {
+        changingPlan {
             check(cardioDao.updateCustomSeconds(routineVersionId, seconds) == 1) { NO_PLAN_CARDIO }
         }
     }
 
     override suspend fun resetToAutomaticTime(routineVersionId: Long) {
-        inTransaction {
+        changingPlan {
             val cardio = cardioDao.observePlanCardio(routineVersionId).first()
             checkNotNull(cardio) { NO_PLAN_CARDIO }
             checkNotNull(cardio.fullPaceSeconds) { "The bicycle has no automatic time to go back to" }
@@ -74,7 +83,7 @@ class CardioRepositoryImpl @Inject constructor(
         cardioDao.observeAssignableCardio(routineVersionId).map { list -> list.map { it.toDomain() } }
 
     override suspend fun assignToRoutine(routineVersionId: Long, exerciseId: Long) {
-        inTransaction {
+        changingPlan {
             check(cardioDao.observePlanCardio(routineVersionId).first() == null) {
                 "The routine already has a bicycle"
             }
@@ -92,7 +101,7 @@ class CardioRepositoryImpl @Inject constructor(
     }
 
     override suspend fun removeFromRoutine(routineVersionId: Long) {
-        withContext(Dispatchers.IO) { cardioDao.deletePlanCardio(routineVersionId) }
+        changingPlan { cardioDao.deletePlanCardio(routineVersionId) }
     }
 
     override fun observeAddableCardio(sessionId: Long): Flow<List<CardioExercise>> =
@@ -134,6 +143,34 @@ class CardioRepositoryImpl @Inject constructor(
         )
         reached.takeUnless { it == CardioStage.FULL_PACE_WITH_INTERVALS && !cardioDao.doesPlanOfferIntervals() }
     }
+
+    override suspend fun fixWeek() {
+        inTransaction { cardioWeekWriter.fixUpTo(currentDateProvider.today()) }
+    }
+
+    override fun observeWeekPlans(): Flow<List<CardioWeekPlan>> = cardioDao.observeWeekRoutines()
+        .map { rows ->
+            rows.groupBy { it.weekStart }.map { (weekStart, routines) ->
+                CardioWeekPlan(
+                    weekStart = LocalDate.parse(weekStart),
+                    routines = routines.mapNotNull { it.toDomain() },
+                )
+            }
+        }
+        .distinctUntilChanged()
+
+    override fun observeDone(): Flow<List<CardioDone>> = cardioDao.observeDone()
+        .map { rows ->
+            rows.map {
+                CardioDone(
+                    date = LocalDate.parse(it.date),
+                    routineId = it.routineId,
+                    performedSeconds = it.performedSeconds,
+                    isIntervals = it.isIntervals == 1,
+                )
+            }
+        }
+        .distinctUntilChanged()
 
     override fun observeSessionCardio(sessionId: Long): Flow<SessionCardio?> =
         cardioDao.observeSessionCardio(sessionId).map { it?.toDomain() }.distinctUntilChanged()
@@ -216,6 +253,12 @@ class CardioRepositoryImpl @Inject constructor(
     private suspend fun <T> inTransaction(block: suspend () -> T): T =
         withContext(Dispatchers.IO) { database.withTransaction(block) }
 
+    /** What the week already planned stays as it was: it is fixed before the plan changes (HU-58, CA-58.06). */
+    private suspend fun changingPlan(block: suspend () -> Unit) = inTransaction {
+        cardioWeekWriter.fixUpTo(currentDateProvider.today())
+        block()
+    }
+
     private suspend fun runningCardio(): SessionCardio? =
         cardioDao.observeRunningCardio().first()?.toDomain()
 
@@ -252,6 +295,14 @@ class CardioRepositoryImpl @Inject constructor(
             isAvailable = plannedSeconds != null,
             isCustomTime = times.isCustom,
             canReturnToAutomatic = times.canReturnToAutomatic,
+        )
+    }
+
+    private fun CardioWeekRoutineDto.toDomain(): CardioWeekRoutine? {
+        return CardioWeekRoutine(
+            routineId = routineId ?: return null,
+            dayCount = dayCount ?: return null,
+            plannedSeconds = plannedSeconds ?: return null,
         )
     }
 

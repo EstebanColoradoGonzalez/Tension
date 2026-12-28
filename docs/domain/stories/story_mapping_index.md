@@ -4,7 +4,7 @@
 >
 > **Nota de migración — Normalización de IDs:** Los IDs de historias han sido normalizados — la HU-15.5 pasa a ser HU-16 y los IDs subsiguientes se desplazan en +1 hasta HU-26. La columna "ID Legacy" en §2 preserva la referencia al ID original para trazabilidad completa.
 >
-> **Nota — numeración:** el proyecto tiene **49 historias con numeración plana y correlativa**, `HU-01` a `HU-49`. No existen IDs decimales ni historias contenedoras: cada historia es autocontenida y se implementa por sí misma. Cuando una historia se divide por análisis INVEST, sus hijas reciben números planos consecutivos y declaran su origen y su orden en el frontmatter. Es el caso de `HU-37` y `HU-38`, de `HU-39` a `HU-43`, de `HU-44` y `HU-45`, y de `HU-48` y `HU-49`.
+> **Nota — numeración:** el proyecto tiene **58 historias con numeración plana y correlativa**, `HU-01` a `HU-58`. No existen IDs decimales ni historias contenedoras: cada historia es autocontenida y se implementa por sí misma. Cuando una historia se divide por análisis INVEST, sus hijas reciben números planos consecutivos y declaran su origen y su orden en el frontmatter. Es el caso de `HU-37` y `HU-38`, de `HU-39` a `HU-43`, de `HU-44` y `HU-45`, de `HU-48` y `HU-49`, de `HU-51` a `HU-54` y de `HU-55` a `HU-58`.
 
 ---
 
@@ -19,9 +19,10 @@
 - **[EPIC-05] Backlog de Consolidación:** Historias del backlog original pendientes: migración de estructura de módulos a división Pull/Push/Legs, historial de ejercicios y sesiones, sistema de alertas proactivas y backup/restauración.
 - **[EPIC-06] Estabilización y Correcciones:** Correcciones de defectos detectados post-producción y mejoras de experiencia de usuario: filtro de sustituciones, reestructuración del plan y preview de sesión con cronómetro integrado.
 - **[EPIC-07] Evolución del Plan:** Transición a plan completamente libre definido por el usuario (eliminación de módulos fijos A/B/C), actualización del catálogo de ejercicios y plan por defecto, ajustes de usabilidad y alternativas por puesto en el plan.
-- **[EPIC-08] Fidelidad al Gimnasio Real:** Reducción de la fricción entre lo que ocurre en el gimnasio y lo que el sistema modela: captura de carga en la unidad real del implemento, memoria del último peso manejado, umbrales de progresión realistas por ejercicio, alertas accionables, métricas legibles, días de la semana reasignables y retiro del mecanismo de sustitución por grupo muscular. Continúa con la progresión por rango de hipertrofia, la corrección de la última serie registrada, un perfil sin datos inútiles (retiro del nivel de experiencia) y el peso corporal como parte de la carga real que se mueve.
+- **[EPIC-08] Fidelidad al Gimnasio Real:** Reducción de la fricción entre lo que ocurre en el gimnasio y lo que el sistema modela: captura de carga en la unidad real del implemento, memoria del último peso manejado, umbrales de progresión realistas por ejercicio, alertas accionables, métricas legibles, días de la semana reasignables y retiro del mecanismo de sustitución por grupo muscular. Continúa con la progresión por rango de hipertrofia, la corrección de la última serie registrada, un perfil sin datos inútiles (retiro del nivel de experiencia) y el peso corporal como parte de la carga real que se mueve. Después retira las descargas impuestas, nombra las máquinas reales del gimnasio, lee como progreso sumar repeticiones y corrige el peso durante la sesión.
 - **[EPIC-09] Recompensa Visual:** Representación visual del historial de entrenamiento como un árbol que crece con las sesiones acumuladas y se marchita con la ausencia, y su evolución hacia un árbol orgánico con materiales naturales. **Excepción de alcance declarada:** la exclusión de `system_definition_document.md` §2.1 —motivación, adherencia y días del calendario como insumos de decisión— **se mantiene intacta**. Esta épica es puramente visual y aislada: lee del historial y ningún componente de decisión, alerta o KPI lee de ella.
 - **[EPIC-10] El Implemento como Dimensión:** El equipamiento deja de ser un atributo fijo del ejercicio y pasa a ser un dato de la serie, con la progresión resolviéndose por par (ejercicio, equipamiento). Corrige el defecto por el que cambiar de mancuerna a polea se leía como regresión. Arrastra consigo la recatalogación anatómica del diccionario, el plan por defecto alineado con su implemento sugerido, el 1RM estimado y la sesión editable. Es la continuación natural de EPIC-08: misma intención de fidelidad al gimnasio real, aplicada a la dimensión que faltaba.
+- **[EPIC-11] Cardio después de las Pesas:** Bicicleta estática al terminar la sesión, con cuenta regresiva, una dosis que aumenta con las sesiones completadas, tiempo propio por rutina y su propia sección en Métricas. El cardio se mide aparte: no altera ninguna métrica, alerta ni decisión de las pesas.
 
 ---
 
@@ -78,20 +79,37 @@
 | **[HU-45](./HU-45-materiales-organicos-arbol-3d/historia.md)** | El árbol se siente vivo | — | EPIC-09 | `Completado` | — |
 | **[HU-46](./HU-46-progresion-rango-categoria-dia/historia.md)** | Progresión por rango de hipertrofia y sesión acotada a la categoría del día | — | EPIC-08 | `Completado` | Alta |
 | **[HU-47](./HU-47-corregir-ultima-serie-registrada/historia.md)** | Corregir los datos de la última serie registrada | — | EPIC-08 | `Completado` | — |
-| **[HU-48](./HU-48-perfil-sin-nivel-peso-metricas/historia.md)** | Perfil sin nivel de experiencia y peso corporal en Métricas | — | EPIC-08 | `Borrador (PO)` | — |
-| **[HU-49](./HU-49-carga-real-peso-corporal/historia.md)** | Carga real con peso corporal en tonelaje, 1RM y fuerza relativa | — | EPIC-08 | `Lista para Revisión` | — |
+| **[HU-48](./HU-48-perfil-sin-nivel-peso-metricas/historia.md)** | Perfil sin nivel de experiencia y peso corporal en Métricas | — | EPIC-08 | `Completado` | — |
+| **[HU-49](./HU-49-carga-real-peso-corporal/historia.md)** | Carga real con peso corporal en tonelaje, 1RM y fuerza relativa | — | EPIC-08 | `Completado` | — |
+| **[HU-50](./HU-50-plan-vigente-ejercicio-sentadilla-squat/historia.md)** | Plan de entrenamiento por defecto vigente y Sentadilla Squat en el Diccionario | — | EPIC-08 | `Completado` | — |
+| **[HU-51](./HU-51-entrenar-sin-descargas/historia.md)** | Entrenar sin descargas impuestas | — | EPIC-08 | `Completado` | — |
+| **[HU-52](./HU-52-maquinas-reales-gimnasio/historia.md)** | Las máquinas reales de mi gimnasio | — | EPIC-08 | `Completado` | — |
+| **[HU-53](./HU-53-progresar-sumando-repeticiones/historia.md)** | Progresar es sumar repeticiones | — | EPIC-08 | `Completado` | — |
+| **[HU-54](./HU-54-corregir-peso-en-momento/historia.md)** | Corregir el peso en el momento | — | EPIC-08 | `Completado` | — |
+| **[HU-55](./HU-55-bicicleta-al-terminar-pesas/historia.md)** | Bicicleta al terminar las pesas | — | EPIC-11 | `Completado` | — |
+| **[HU-56](./HU-56-bicicleta-aumenta-conmigo/historia.md)** | La bicicleta aumenta conmigo | — | EPIC-11 | `Completado` | — |
+| **[HU-57](./HU-57-bicicleta-a-mi-medida/historia.md)** | La bicicleta a mi medida | — | EPIC-11 | `Completado` | — |
+| **[HU-58](./HU-58-mi-cardio-en-metricas/historia.md)** | Mi cardio en Métricas | — | EPIC-11 | `Completado` | — |
 
 **HU-47** se monta sobre el registro de serie (`HU-06`, formulario `E2` y sesión `E1`) y sobre el 1RM (`HU-42`), que reconstruye al corregir. Extiende la filosofía de `HU-43` —la sesión en curso admite ajustes temporales y acotados— a los datos de la serie: solo la última registrada de la sesión y solo mientras la sesión sigue en curso. `HU-09` (cierre) sigue congelando todo. `HU-30` aporta la unidad de captura corregible, y `HU-13`/`HU-15` consumen el dato corregido sin cambios propios.
 
 **HU-48** retira el nivel de experiencia del perfil (`HU-01`), un dato que ninguna regla, métrica ni alerta leía. También lleva el peso corporal (`HU-02`) a Métricas (`HU-15`, `HU-35`), con registro rápido e IMC como dato secundario sin categoría. **HU-49** suma el peso corporal a la carga real de cada serie según un porcentaje por ejercicio, editable en el Diccionario igual que la dificultad de `HU-32`. Esa carga real alimenta el tonelaje en todas sus vistas, la alerta de caída de tonelaje (`HU-18`) y el 1RM (`HU-42`), y añade la fuerza relativa. Ninguna de las dos toca el motor de decisión.
 
-**Dependencias entre historias:** `HU-31` depende de `HU-30` (la coherencia entre el valor precargado y la unidad activa del ejercicio) y `HU-33` depende de `HU-32` (la ponderación de la tasa de progresión consume el atributo de dificultad). `HU-38` depende de `HU-37`, de la que hereda la entidad de persistencia, el cálculo, la ruta, la pantalla dedicada y la representación nativa que allí pasa a fallback. Las cinco historias de **EPIC-10** dependen todas de `HU-39`, que aporta el equipamiento persistido en la serie: `HU-40` y `HU-42` solo de ella —`HU-42` es paralelizable—, `HU-41` de ella más los ocho renombrados que declara, y `HU-43` de `HU-39` y de `HU-41`, porque reutiliza el formulario de creación de ejercicio ya con equipamiento múltiple y jerarquía de zonas. El orden `HU-39` → `HU-40` era **crítico** y se respetó: ambas están implementadas, y con `HU-40` el falso `REGRESSION` por cambio de implemento deja de ocurrir. `HU-42` se implementó después de `HU-41` sin depender de ella, que es lo que su carácter paralelizable predecía: su diff no toca ni el catálogo ni el plan. `HU-43` se implementó la última y con sus dos prerrequisitos entregados, de modo que reutilizó el formulario `D5-T1` tal cual, sin tocarlo: **cierra la partición**. `HU-44` y `HU-45` dependen de `HU-38`, cuyo modelo 3D evolucionan, y `HU-45` depende además de `HU-44`, de la que toma la geometría orgánica sobre la que aplica sus materiales. `HU-48` y `HU-49` son independientes entre sí. El resto son independientes entre sí.
+**HU-50** actualiza el plan por defecto y añade *Sentadilla Squat* al Diccionario. **HU-51** retira la gestión de descarga (`HU-14`). **HU-52** reemplaza el implemento genérico «Máquina» por las máquinas reales del gimnasio (`HU-39`, `HU-40`). **HU-53** cuenta como progreso sumar repeticiones y exige 4 sesiones para consolidar. **HU-54** hace bajar o subir el peso en la misma sesión, sin sugerir un número (`HU-46`).
+
+**HU-55** añade la bicicleta al final de la sesión, con cuenta regresiva. **HU-56** aumenta su tiempo según las sesiones completadas y ofrece intervalos. **HU-57** permite un tiempo propio y añadirla a cualquier rutina o a la sesión del día. **HU-58** la lleva a Métricas (`HU-15`, `HU-35`) en una sección aparte.
+
+**Dependencias entre historias:** `HU-31` depende de `HU-30` (la coherencia entre el valor precargado y la unidad activa del ejercicio) y `HU-33` depende de `HU-32` (la ponderación de la tasa de progresión consume el atributo de dificultad). `HU-38` depende de `HU-37`, de la que hereda la entidad de persistencia, el cálculo, la ruta, la pantalla dedicada y la representación nativa que allí pasa a fallback. Las cinco historias de **EPIC-10** dependen todas de `HU-39`, que aporta el equipamiento persistido en la serie: `HU-40` y `HU-42` solo de ella —`HU-42` es paralelizable—, `HU-41` de ella más los ocho renombrados que declara, y `HU-43` de `HU-39` y de `HU-41`, porque reutiliza el formulario de creación de ejercicio ya con equipamiento múltiple y jerarquía de zonas. El orden `HU-39` → `HU-40` era **crítico** y se respetó: ambas están implementadas, y con `HU-40` el falso `REGRESSION` por cambio de implemento deja de ocurrir. `HU-42` se implementó después de `HU-41` sin depender de ella, que es lo que su carácter paralelizable predecía: su diff no toca ni el catálogo ni el plan. `HU-43` se implementó la última y con sus dos prerrequisitos entregados, de modo que reutilizó el formulario `D5-T1` tal cual, sin tocarlo: **cierra la partición**. `HU-44` y `HU-45` dependen de `HU-38`, cuyo modelo 3D evolucionan, y `HU-45` depende además de `HU-44`, de la que toma la geometría orgánica sobre la que aplica sus materiales. `HU-48` y `HU-49` son independientes entre sí. `HU-53` depende de `HU-51`, y `HU-54` de ambas; `HU-52` es independiente. `HU-56` depende de `HU-55`, `HU-57` de las dos anteriores y `HU-58` de las tres. El resto son independientes entre sí.
 
 **Nota de partición — HU-37 y HU-38:** ambas provienen de una **misma historia original** (*Árbol de progreso del entrenamiento*, 16 CAs), dividida por análisis INVEST (score 4/6, falla `Small`). Se usó **numeración plana** en lugar de IDs decimales, respetando la convención declarada en el encabezado de este documento. `HU-37` entrega el árbol completo con representación nativa y toda la infraestructura; `HU-38` aísla el riesgo del primer WebView del proyecto y de Three.js.
 
 **Nota de partición — HU-44 y HU-45:** ambas provienen de una **misma historia original** (*Evolución fotorrealista del árbol 3D*, 12 CAs), dividida por análisis INVEST. `HU-44` entrega la geometría orgánica (ramificación procedural, cuatro etapas, tres niveles de calidad). `HU-45` añade sobre ella los materiales procedurales de corteza y follaje, y debe implementarse después.
 
 **Nota de partición — HU-48 y HU-49:** ambas provienen de una **misma historia original** (*Eliminar el nivel de experiencia y usar el peso corporal en las métricas*, 17 CAs), dividida por análisis INVEST (score 4/6, falla `Small`). `HU-48` reúne el retiro del nivel de experiencia y el peso corporal en Métricas. `HU-49` aísla el riesgo técnico: la carga real en el tonelaje, el 1RM y la fuerza relativa. La cobertura de los 17 CAs sobre las dos hijas fue validada, sin huérfanos ni duplicados. Son independientes y pueden implementarse en cualquier orden.
+
+**Nota de partición — HU-51 a HU-54:** las cuatro provienen de una **misma historia original** (*Progresión sin descarga, alertas sin disparos injustificados y catálogo de máquinas específicas*, 25 CAs).
+
+**Nota de partición — HU-55 a HU-58:** las cuatro provienen de una **misma historia original** (*Cardio en bicicleta al final de la sesión*, 22 CAs).
 
 **Cambio de alcance en HU-41 (2026-09-11):** el cuarto puesto del viernes, que la historia daba a *Remo al Mentón*, lo ocupa **`Trapecios con Apoyo en Banco Inclinado`**, ejercicio nuevo pedido por el PO durante el desarrollo. El catálogo sube de 37 a 38 ejercicios —primera alta desde `HU-29`— y con ello CA-41.03, CA-41.06 y CA-41.07 cambiaron. `Remo al Mentón` conserva la reclasificación que CA-41.03 le da y permanece en el Diccionario, fuera del plan. Queda registrado en `historia.md`, `cambios.md` y `refinamiento.md` (D13).
 
@@ -192,12 +210,25 @@
 
 - **Objetivo:** que las decisiones y los números del sistema reflejen lo que de verdad ocurre en el gimnasio. La progresión se lee por rango de hipertrofia y la sesión se acota a la categoría del día. Un error de dedo en la última serie se puede corregir. El perfil deja de pedir datos que nadie usa, y el peso corporal pasa a contar como carga movida.
 - **Historias incluidas:** `HU-46`, `HU-47`, `HU-48`, `HU-49`.
-- **Estado:** `HU-46` y `HU-47` están en `Completado`; `HU-48` en `Borrador (PO)`; `HU-49` en `Lista para Revisión` (implementada con dev-rápido el 2026-10-23).
+- **Estado:** `Completado` — 4 historias completadas.
 - **Alcance de datos:** las cuatro se validan sobre **instalación fresca** (ADR-019). Los respaldos se generan con la estructura resultante y no se contempla compatibilidad con formatos anteriores.
+
+### 4.9. Release 1.8 — Entrenar sin descargas y progresar sumando repeticiones (EPIC-08)
+
+- **Objetivo:** que el plan, el catálogo y las reglas de progresión sigan lo que de verdad se entrena: sin descargas impuestas, con las máquinas del gimnasio, y con el peso decidido por el ejecutante.
+- **Historias incluidas:** `HU-50`, `HU-51`, `HU-52`, `HU-53`, `HU-54`.
+- **Estado:** `Completado` — 5 historias completadas.
+
+### 4.10. Release 1.9 — Cardio después de las Pesas (EPIC-11)
+
+- **Objetivo:** añadir una dosis moderada de bicicleta después de las pesas, sin afectar las estadísticas de fuerza.
+- **Historias incluidas:** `HU-55`, `HU-56`, `HU-57`, `HU-58`, en ese orden.
+- **Estado:** `Completado` — 4 historias completadas.
+- **Alcance de datos:** el esquema cambia sin migración (ADR-019): se validan sobre **instalación fresca** y los respaldos de formatos anteriores se rechazan.
 
 ---
 
-## 4.9. Inconsistencias Declaradas (corregidas)
+## 4.11. Inconsistencias Declaradas (corregidas)
 
 *Discrepancias entre este índice y el estado real del sistema, corregidas en HU-34 el 2026-08-31 (CA-34.05).*
 
@@ -210,6 +241,7 @@
 | **HU-27** y las nueve historias de EPIC-08 | Presentes en §2, ausentes en §10 | ✅ Incorporadas a §10 con su estado real |
 | **HU-37** y **HU-38** — El árbol de entrenamiento | `Borrador (PO)` | ✅ `Lista para Revisión` — ambas fueron implementadas por Dev-Rápido y su propio `index.md` ya lo indicaba. Corregido el 2026-09-06 durante la creación de EPIC-10 |
 | **HU-01** a **HU-47** — estado de cierre | `Done`, `Lista para Revisión` o `Descartada` (HU-07, HU-20), y HU-44/HU-45 ausentes del índice | ✅ `Completado` — el PO confirmó el 2026-10-22 que las 47 historias están implementadas, revisadas y cerradas. Se unificó el estado en este índice y en el `index.md` de cada historia. HU-07 y HU-20 se implementaron y su funcionalidad la retiró después HU-34, lo que no cambia su cierre |
+| **HU-48** a **HU-58** — estado de cierre | HU-48 en `Borrador (PO)`, HU-49 en `Lista para Revisión`, y HU-50 a HU-58 ausentes del índice | ✅ `Completado` — el PO confirmó el cierre el 2026-12-28. Se unificó el estado en este índice y en el `index.md` de cada historia |
 
 ---
 
@@ -324,15 +356,15 @@ Los 23 RNFs listados en §3 son restricciones de calidad del sistema completo. S
 
 | Métrica | Valor |
 |---------|-------|
-| Historias de Usuario | 49 (HU-01 a HU-49, numeración plana) |
-| Historias Completadas | 47 (HU-01 a HU-47: implementadas, revisadas y cerradas). La funcionalidad de HU-07 y HU-20 la retiró después HU-34 |
-| Historias en Borrador (PO) | 1 (HU-48 en EPIC-08) |
-| Historias Lista para Revisión | 1 (HU-49 en EPIC-08) |
-| **Suma de control** | **47 + 1 + 1 = 49** ✅ |
+| Historias de Usuario | 58 (HU-01 a HU-58, numeración plana) |
+| Historias Completadas | 58 (HU-01 a HU-58: implementadas y cerradas). La funcionalidad de HU-07 y HU-20 la retiró después HU-34 |
+| Historias en Borrador (PO) | 0 |
+| Historias Lista para Revisión | 0 |
+| **Suma de control** | **58 + 0 + 0 = 58** ✅ |
 | RFs por historia (promedio) | 2.4 |
 | RFs por historia (máximo) | 8 (HU-15 — Analítica y KPIs) |
-| Historias sin RF propio (correcciones, retiros o solo RNFs) | 19 (HU-07, HU-08, HU-19, HU-20, HU-28 a HU-38, HU-42, HU-44, HU-45 y HU-47) |
-| Historias sin RNF específicos | 18 (cubiertas por RNFs transversales) |
+| Historias sin RF propio (correcciones, retiros o solo RNFs) | 26 (HU-07, HU-08, HU-19, HU-20, HU-28 a HU-38, HU-42, HU-44, HU-45, HU-47 y HU-52 a HU-58) |
+| Historias sin RNF específicos | 24 (cubiertas por RNFs transversales) |
 
 ---
 
@@ -391,5 +423,14 @@ Los 23 RNFs listados en §3 son restricciones de calidad del sistema completo. S
 | HU-47 | — | — |
 | HU-48 | RF01, RF02 (mod.), RF03 (ext.) | RNF19 |
 | HU-49 | RF20, RF45, RF52, RF57, RF59, RF60 (mod.) | RNF19, RNF31 |
+| HU-50 | RF61, RF62 | RNF14, RNF31 |
+| HU-51 | RF30, RF37, RF38, RF39, RF40 (retirados), RF43, RF54, RF57 (mod.) | RNF30 |
+| HU-52 | — | — |
+| HU-53 | — | RNF05 |
+| HU-54 | — | RNF05 |
+| HU-55 | — | — |
+| HU-56 | — | — |
+| HU-57 | — | — |
+| HU-58 | — | — |
 
 > **Nota:** un `—` en la columna de RF significa que la historia no declara requisitos funcionales propios. Las historias de EPIC-08 (`HU-28` a `HU-36`) son en su mayoría correcciones y ajustes sobre funcionalidad ya entregada: su trazabilidad vive en los criterios de aceptación de cada historia, no en un RF nuevo. Filas incorporadas en HU-34 (CA-34.05). Las historias de EPIC-10 (`HU-39` a `HU-43`) marcan con `(mod.)` los RF cuya funcionalidad reinterpretan bajo la dimensión del equipamiento, sin introducir requisitos nuevos: `HU-42` es la única capacidad enteramente nueva y no tiene RF propio asignado.

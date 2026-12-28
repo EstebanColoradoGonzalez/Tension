@@ -790,4 +790,20 @@ Retíralo de esas rutinas primero.</string>
     <string name="import_backup_no_custom_cardio">Este respaldo se generó con una versión anterior de la aplicación y no registra los tiempos propios de bicicleta, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
     <string name="import_backup_no_cardio_stages">Este respaldo se generó con una versión anterior de la aplicación y no registra los tiempos de bicicleta de cada etapa, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
     <string name="import_backup_no_cardio">Este respaldo se generó con una versión anterior de la aplicación y no registra la bicicleta del plan ni la de cada sesión, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
+    <!-- HU-58: mi cardio en Métricas -->
+    <string name="metrics_section_cardio">CARDIO</string>
+    <string name="metrics_cardio_empty">Aún no tienes sesiones de bicicleta</string>
+    <string name="metrics_cardio_week_title">Esta semana</string>
+    <string name="metrics_cardio_week_description">Suma toda la bicicleta de tus sesiones cerradas. Lo previsto se fija cada lunes con las bicicletas no opcionales de tu plan.</string>
+    <plurals name="metrics_cardio_completed">
+        <item quantity="one">%1$d sesión completada</item>
+        <item quantity="other">%1$d sesiones completadas</item>
+    </plurals>
+    <string name="metrics_cardio_evolution_title">Minutos por semana</string>
+    <string name="metrics_cardio_evolution_description">Bicicleta realizada cada semana, de lunes a domingo, frente a lo previsto para ella.</string>
+    <string name="metrics_cardio_evolution_period">desde tu primera semana con bicicleta</string>
+    <string name="cardio_minutes_of">%1$d de %2$d min</string>
+    <string name="cardio_stage_name_adaptation">Adaptación</string>
+    <string name="cardio_stage_name_full_pace">Ritmo completo</string>
+    <string name="import_backup_no_cardio_weeks">Este respaldo se generó con una versión anterior de la aplicación y no registra los minutos de bicicleta previstos de cada semana, así que no se puede importar. Exporta un respaldo nuevo desde esta versión.</string>
 </resources>

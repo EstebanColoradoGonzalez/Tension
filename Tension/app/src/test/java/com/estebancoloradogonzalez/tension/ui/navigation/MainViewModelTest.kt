@@ -2,6 +2,7 @@ package com.estebancoloradogonzalez.tension.ui.navigation
 
 import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
 import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.FixCardioWeekUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetRunningCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.SettleCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.profile.CheckProfileExistsUseCase
@@ -10,6 +11,8 @@ import com.estebancoloradogonzalez.tension.domain.usecase.tree.RecalculateTreeSt
 import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
 import com.estebancoloradogonzalez.tension.ui.cardio.CardioCountdownLauncher
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -29,6 +32,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 /** CA-55.05, CA-55.14: what happens to the countdown when the application opens. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,6 +45,7 @@ class MainViewModelTest {
     private val settleCardioUseCase: SettleCardioUseCase = mockk()
     private val getRunningCardioUseCase: GetRunningCardioUseCase = mockk()
     private val launcher: CardioCountdownLauncher = mockk()
+    private val fixCardioWeekUseCase: FixCardioWeekUseCase = mockk()
 
     @Before
     fun setUp() {
@@ -63,7 +68,46 @@ class MainViewModelTest {
         settleCardioUseCase,
         getRunningCardioUseCase,
         launcher,
+        fixCardioWeekUseCase,
     )
+
+    /** CA-58.06 (QA-07): closing yesterday's session may change the stage. */
+    @Test
+    fun `given a new day, when the application resolves it, then the week is fixed before the sweep`() = runTest {
+        // Given
+        coEvery { settleCardioUseCase() } returns CardioSettlement.NONE
+        every { currentDateProvider.dateFlow() } returns flowOf(LocalDate.of(2026, 12, 28))
+        coEvery { fixCardioWeekUseCase() } just runs
+        coEvery { resolveStaleSessionUseCase() } just runs
+        coEvery { recalculateTreeStateUseCase() } just runs
+
+        // When
+        viewModel()
+        advanceUntilIdle()
+
+        // Then
+        coVerifyOrder {
+            fixCardioWeekUseCase()
+            resolveStaleSessionUseCase()
+        }
+    }
+
+    @Test
+    fun `given the week cannot be fixed, when the application opens, then the sweep still runs`() = runTest {
+        // Given
+        coEvery { settleCardioUseCase() } returns CardioSettlement.NONE
+        every { currentDateProvider.dateFlow() } returns flowOf(LocalDate.of(2026, 12, 28))
+        coEvery { fixCardioWeekUseCase() } throws IllegalStateException("db")
+        coEvery { resolveStaleSessionUseCase() } just runs
+        coEvery { recalculateTreeStateUseCase() } just runs
+
+        // When
+        viewModel()
+        advanceUntilIdle()
+
+        // Then
+        coVerify(exactly = 1) { resolveStaleSessionUseCase() }
+    }
 
     @Test
     fun `given the countdown still running, when the application opens, then its service comes back`() = runTest {

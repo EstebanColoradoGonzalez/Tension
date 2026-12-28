@@ -5,8 +5,11 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import com.estebancoloradogonzalez.tension.data.local.entity.CardioCountdownEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.CardioWeekEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.CardioWeekRoutineEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.PlanCardioEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.SessionCardioEntity
+import com.estebancoloradogonzalez.tension.domain.model.CardioPlanDay
 import com.estebancoloradogonzalez.tension.domain.model.CardioTimes
 import kotlinx.coroutines.flow.Flow
 
@@ -50,6 +53,41 @@ data class SessionCardioDto(
     val isSessionOnly: Int,
     val startedAtElapsedMs: Long?,
     val bootCount: Int?,
+)
+
+/** The bicycle, not optional, of the routine assigned to one day of the week (HU-58). */
+data class CardioPlanDayDto(
+    val isoDay: Int,
+    val routineId: Long,
+    val adaptationSeconds: Int?,
+    val fullPaceSeconds: Int?,
+    val customSeconds: Int?,
+)
+
+fun CardioPlanDayDto.toDomain() = CardioPlanDay(
+    isoDay = isoDay,
+    routineId = routineId,
+    times = CardioTimes(
+        adaptationSeconds = adaptationSeconds,
+        fullPaceSeconds = fullPaceSeconds,
+        customSeconds = customSeconds,
+    ),
+)
+
+/** One routine of a fixed week. The three last columns are null when nothing was planned (HU-58). */
+data class CardioWeekRoutineDto(
+    val weekStart: String,
+    val routineId: Long?,
+    val dayCount: Int?,
+    val plannedSeconds: Int?,
+)
+
+/** Bicycle recorded in a closed session (HU-58). */
+data class CardioDoneDto(
+    val date: String,
+    val routineId: Long,
+    val performedSeconds: Int,
+    val isIntervals: Int,
 )
 
 /** The exercises of cardio, for the queries that offer the bicycle (HU-57). */
@@ -155,6 +193,56 @@ interface CardioDao {
         """,
     )
     fun observeCompletedCount(intervalsSeconds: Int, lastSessionId: Long = Long.MAX_VALUE): Flow<Int>
+
+    /** The bicycles the current plan sets on each day of the week. The optional ones do not count (HU-58, RN-3). */
+    @Query(
+        """
+        SELECT wd.id AS isoDay, wd.routine_id AS routineId, pc.adaptation_seconds AS adaptationSeconds,
+               pc.full_pace_seconds AS fullPaceSeconds, pc.custom_seconds AS customSeconds
+        FROM week_day wd
+        INNER JOIN routine_current_version rcv ON rcv.routine_id = wd.routine_id
+        INNER JOIN routine_version rv
+            ON rv.routine_id = rcv.routine_id AND rv.version_number = rcv.current_version_number
+        INNER JOIN plan_cardio pc ON pc.routine_version_id = rv.id
+        WHERE pc.is_optional = 0
+        ORDER BY wd.id ASC
+        """,
+    )
+    suspend fun getPlanDays(): List<CardioPlanDayDto>
+
+    @Query("SELECT MAX(week_start) FROM cardio_week")
+    suspend fun getLastFixedWeek(): String?
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertWeek(week: CardioWeekEntity)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertWeekRoutines(routines: List<CardioWeekRoutineEntity>)
+
+    @Query(
+        """
+        SELECT w.week_start AS weekStart, r.routine_id AS routineId, r.day_count AS dayCount,
+               r.planned_seconds AS plannedSeconds
+        FROM cardio_week w
+        LEFT JOIN cardio_week_routine r ON r.week_start = w.week_start
+        ORDER BY w.week_start ASC
+        """,
+    )
+    fun observeWeekRoutines(): Flow<List<CardioWeekRoutineDto>>
+
+    /** Every bicycle done in a closed session: also the optional, the added and the stopped one (CA-58.02). */
+    @Query(
+        """
+        SELECT s.date AS date, rv.routine_id AS routineId, sc.performed_seconds AS performedSeconds,
+               sc.is_intervals AS isIntervals
+        FROM session_cardio sc
+        INNER JOIN session s ON sc.session_id = s.id
+        INNER JOIN routine_version rv ON s.routine_version_id = rv.id
+        WHERE s.status <> 'IN_PROGRESS'
+          AND sc.performed_seconds IS NOT NULL
+        """,
+    )
+    fun observeDone(): Flow<List<CardioDoneDto>>
 
     @Query(
         """

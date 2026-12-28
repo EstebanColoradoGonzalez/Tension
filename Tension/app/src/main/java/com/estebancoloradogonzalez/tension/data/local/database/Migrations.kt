@@ -1278,6 +1278,9 @@ object Migrations {
      * HU-57 takes it to 33, also without migration: `plan_cardio` gains `custom_seconds` and its
      * `full_pace_seconds` becomes nullable; `session_cardio` gains `is_session_only` (CA-57.01,
      * CA-57.05, CA-57.06).
+     *
+     * HU-58 takes it to 34, also without migration: `cardio_week` and `cardio_week_routine` hold the
+     * bicycle planned for each week, fixed when it starts (CA-58.03, CA-58.06).
      */
     const val LAST_MIGRATED_VERSION = 19
 

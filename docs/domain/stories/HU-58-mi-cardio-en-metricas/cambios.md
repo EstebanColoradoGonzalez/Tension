@@ -7,3 +7,5 @@
 | 2026-12-28 | Creación | Casos de prueba generados (qa.md, 14 casos) | esteban.colorado (PO) |
 | 2026-12-28 | Creación | Tablero: sin uso (tracker_tool: ninguna) — desarrollo directo. Sprint omitido. | esteban.colorado (PO) |
 | 2026-12-28 | Creación | Creación HU cerrada (10:04) | esteban.colorado (PO) |
+| 2026-12-28 | Dev-Rápido | ⚡ Implementado: sección Cardio en Métricas con los minutos de la semana frente a lo previsto, sesiones, etapa y evolución semanal | esteban.colorado |
+| 2026-12-28 | Cierre | Historia cerrada por el PO: estado «Lista para Revisión» → «Completado» | esteban.colorado (PO) |

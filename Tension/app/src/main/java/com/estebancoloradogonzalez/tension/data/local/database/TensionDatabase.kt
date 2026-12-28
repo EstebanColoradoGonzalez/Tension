@@ -28,6 +28,8 @@ import com.estebancoloradogonzalez.tension.data.local.dao.WeekDayDao
 import com.estebancoloradogonzalez.tension.data.local.dao.WeightRecordDao
 import com.estebancoloradogonzalez.tension.data.local.entity.AlertEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.CardioCountdownEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.CardioWeekEntity
+import com.estebancoloradogonzalez.tension.data.local.entity.CardioWeekRoutineEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DailyRoutineOverrideEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.DaySkipEntity
 import com.estebancoloradogonzalez.tension.data.local.entity.EquipmentTypeEntity
@@ -83,8 +85,10 @@ import com.estebancoloradogonzalez.tension.data.local.entity.WeightRecordEntity
         PlanCardioEntity::class,
         SessionCardioEntity::class,
         CardioCountdownEntity::class,
+        CardioWeekEntity::class,
+        CardioWeekRoutineEntity::class,
     ],
-    version = 33,
+    version = 34,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

@@ -2,12 +2,16 @@ package com.estebancoloradogonzalez.tension.ui.metrics
 
 import com.estebancoloradogonzalez.tension.domain.model.AdherenceData
 import com.estebancoloradogonzalez.tension.domain.model.BodyWeightSummary
+import com.estebancoloradogonzalez.tension.domain.model.CardioMetrics
+import com.estebancoloradogonzalez.tension.domain.model.CardioStage
+import com.estebancoloradogonzalez.tension.domain.model.CardioWeekMinutes
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseLoadVelocity
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseProgressionRate
 import com.estebancoloradogonzalez.tension.domain.model.Profile
 import com.estebancoloradogonzalez.tension.domain.model.RirByRoutine
 import com.estebancoloradogonzalez.tension.domain.model.RirInterpretation
 import com.estebancoloradogonzalez.tension.domain.model.WeightRecord
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioMetricsUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.metrics.GetAdherenceUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.metrics.GetAvgRirByRoutineUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.metrics.GetBodyWeightSummaryUseCase
@@ -24,6 +28,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -54,6 +59,7 @@ class MetricsViewModelTest {
     private val getProfileUseCase: GetProfileUseCase = mockk()
     private val getWeightHistoryUseCase: GetWeightHistoryUseCase = mockk()
     private val updateWeightUseCase: UpdateWeightUseCase = mockk()
+    private val getCardioMetricsUseCase: GetCardioMetricsUseCase = mockk()
 
     private val adherence = AdherenceData(completedSessions = 5, plannedSessions = 6, percentage = 83.3)
     private val rir = listOf(
@@ -85,6 +91,14 @@ class MetricsViewModelTest {
         weeklyTonnage = emptyList(),
     )
 
+    private fun cardioMetrics(performed: Int) = CardioMetrics(
+        weeks = listOf(CardioWeekMinutes(LocalDate.of(2026, 10, 19), performed, plannedMinutes = 70)),
+        completedCount = 7,
+        stage = CardioStage.FULL_PACE,
+    )
+
+    private val cardio = MutableStateFlow(cardioMetrics(performed = 0))
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -98,6 +112,7 @@ class MetricsViewModelTest {
         )
         every { getWeightHistoryUseCase() } returns weightHistory
         coEvery { updateWeightUseCase(any()) } returns Result.success(Unit)
+        every { getCardioMetricsUseCase() } returns cardio
     }
 
     @After
@@ -114,9 +129,54 @@ class MetricsViewModelTest {
         getProfileUseCase,
         getWeightHistoryUseCase,
         updateWeightUseCase,
+        getCardioMetricsUseCase,
     )
 
     private fun MetricsViewModel.content() = uiState.value as MetricsUiState.Content
+
+    /** CA-58.01, CA-58.07 (QA-01, QA-08). */
+    @Test
+    fun `given the panel open, when a session with bicycle closes, then the section follows`() = runTest {
+        // Given
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        val before = viewModel.content().cardio?.currentWeek?.performedMinutes
+
+        // When
+        cardio.value = cardioMetrics(performed = 20)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(0, before)
+        assertEquals(20, viewModel.content().cardio?.currentWeek?.performedMinutes)
+    }
+
+    @Test
+    fun `given the bicycle loaded, when the period of the weights changes, then the section stays`() = runTest {
+        // Given
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // When
+        viewModel.changeProgressionPeriod(8)
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(cardio.value, viewModel.content().cardio)
+    }
+
+    @Test
+    fun `given the bicycle cannot be read, when the panel loads, then the error is shown`() = runTest {
+        // Given
+        every { getCardioMetricsUseCase() } returns flow { throw IllegalStateException("db") }
+        val viewModel = createViewModel()
+
+        // When
+        advanceUntilIdle()
+
+        // Then
+        assertEquals(MetricsUiState.Error("db"), viewModel.uiState.value)
+    }
 
     @Test
     fun `given a fresh screen, when metrics load, then the state carries the default windows`() = runTest {

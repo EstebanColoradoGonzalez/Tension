@@ -7,6 +7,7 @@ import com.estebancoloradogonzalez.tension.R
 import com.estebancoloradogonzalez.tension.domain.model.CardioPrescription
 import com.estebancoloradogonzalez.tension.domain.model.CardioStage
 import com.estebancoloradogonzalez.tension.domain.model.CardioType
+import com.estebancoloradogonzalez.tension.domain.model.CardioWeekMinutes
 import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
 import com.estebancoloradogonzalez.tension.domain.rules.IntervalPhase
@@ -46,6 +47,15 @@ fun cardioStageReachedRes(stage: CardioStage): Int? = when (stage) {
     CardioStage.FULL_PACE_WITH_INTERVALS -> R.string.cardio_stage_intervals
 }
 
+/** Name of the stage in the metrics. The intervals do not change the pace, only add a choice (HU-58, CA-58.04). */
+@StringRes
+fun cardioStageLabelRes(stage: CardioStage): Int = when (stage) {
+    CardioStage.ADAPTATION -> R.string.cardio_stage_name_adaptation
+    CardioStage.FULL_PACE,
+    CardioStage.FULL_PACE_WITH_INTERVALS,
+    -> R.string.cardio_stage_name_full_pace
+}
+
 /**
  * Whether the time of the plan is the executant's or the automatic one (HU-57, CA-57.01). Null while
  * the routine waits for the full pace, because no time is shown then.
@@ -63,6 +73,13 @@ fun cardioRemovalBlockRes(cardio: SessionCardio): Int? = when {
     cardio.isRunning -> R.string.cardio_remove_blocked_running
     cardio.isDone -> R.string.cardio_remove_blocked_done
     else -> null
+}
+
+/** "50 de 70 min", or just "5 min" in a week without planned bicycle (HU-58, CA-58.02, CA-58.10). */
+@Composable
+fun cardioWeekText(week: CardioWeekMinutes): String {
+    val planned = week.plannedMinutes ?: return stringResource(R.string.cardio_minutes, week.performedMinutes)
+    return stringResource(R.string.cardio_minutes_of, week.performedMinutes, planned)
 }
 
 /** "15 min · Zona 2" or "5 min · Muy suave · Opcional" (CA-55.03). */

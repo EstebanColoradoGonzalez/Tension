@@ -2,7 +2,7 @@
 story_number: 48
 title: "Perfil sin nivel de experiencia y peso corporal en Métricas"
 slug: "perfil-sin-nivel-peso-metricas"
-estado: "Lista para Revisión"
+estado: "Completado"
 autor: "esteban.colorado"
 fecha_creacion: "2026-10-22"
 es_resultado_slicing: true

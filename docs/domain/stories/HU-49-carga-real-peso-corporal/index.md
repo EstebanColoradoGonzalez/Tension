@@ -2,7 +2,7 @@
 story_number: 49
 title: "Carga real con peso corporal en tonelaje, 1RM y fuerza relativa"
 slug: "carga-real-peso-corporal"
-estado: "Lista para Revisión"
+estado: "Completado"
 autor: "esteban.colorado"
 fecha_creacion: "2026-10-22"
 es_resultado_slicing: true

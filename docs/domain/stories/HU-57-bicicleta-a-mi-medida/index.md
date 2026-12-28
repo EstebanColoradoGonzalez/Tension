@@ -2,7 +2,7 @@
 story_number: 57
 title: "La bicicleta a mi medida"
 slug: "bicicleta-a-mi-medida"
-estado: "Lista para Revisión"
+estado: "Completado"
 autor: "esteban.colorado"
 fecha_creacion: "2026-12-28"
 es_resultado_slicing: true

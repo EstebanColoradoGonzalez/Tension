@@ -2,7 +2,7 @@
 story_number: 55
 title: "Bicicleta al terminar las pesas"
 slug: "bicicleta-al-terminar-pesas"
-estado: "Lista para Revisión"
+estado: "Completado"
 autor: "esteban.colorado"
 fecha_creacion: "2026-12-28"
 es_resultado_slicing: true

@@ -2,6 +2,8 @@ package com.estebancoloradogonzalez.tension.ui.metrics
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.estebancoloradogonzalez.tension.domain.model.CardioMetrics
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetCardioMetricsUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.metrics.GetAdherenceUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.metrics.GetAvgRirByRoutineUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.metrics.GetBodyWeightSummaryUseCase
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,6 +36,7 @@ class MetricsViewModel @Inject constructor(
     private val getProfileUseCase: GetProfileUseCase,
     private val getWeightHistoryUseCase: GetWeightHistoryUseCase,
     private val updateWeightUseCase: UpdateWeightUseCase,
+    private val getCardioMetricsUseCase: GetCardioMetricsUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<MetricsUiState>(MetricsUiState.Loading)
@@ -44,9 +48,13 @@ class MetricsViewModel @Inject constructor(
     private var progressionWeeks = DEFAULT_PROGRESSION_WEEKS
     private var rirSessionLimit = DEFAULT_RIR_SESSION_LIMIT
 
+    /** Last reading of the bicycle, or its failure. It outlives the reloads of the panel (HU-58). */
+    private var cardio: Result<CardioMetrics>? = null
+
     init {
         loadMetrics()
         observeBodyWeightSources()
+        observeCardio()
     }
 
     private fun loadMetrics() {
@@ -67,11 +75,10 @@ class MetricsViewModel @Inject constructor(
                     rirSessionLimit = rirSessionLimit,
                     bodyWeight = bodyWeight,
                     weightDialog = openDialog,
+                    cardio = cardio?.getOrThrow(),
                 )
             } catch (e: Exception) {
-                _uiState.value = MetricsUiState.Error(
-                    e.message ?: "Error al cargar métricas",
-                )
+                showLoadError(e)
             }
         }
     }
@@ -94,9 +101,28 @@ class MetricsViewModel @Inject constructor(
                 .onSuccess { summary -> updateContent { it.copy(bodyWeight = summary) } }
                 .onFailure { error ->
                     // Same treatment as a failing load: the panel reports it, never a stale section.
-                    _uiState.value = MetricsUiState.Error(error.message ?: "Error al cargar métricas")
+                    showLoadError(error)
                 }
         }
+    }
+
+    /** The section follows the closed sessions on its own, like the body weight (CA-58.07). */
+    private fun observeCardio() {
+        viewModelScope.launch {
+            getCardioMetricsUseCase()
+                .catch { error ->
+                    cardio = Result.failure(error)
+                    showLoadError(error)
+                }
+                .collect { metrics ->
+                    cardio = Result.success(metrics)
+                    updateContent { it.copy(cardio = metrics) }
+                }
+        }
+    }
+
+    private fun showLoadError(error: Throwable) {
+        _uiState.value = MetricsUiState.Error(error.message ?: "Error al cargar métricas")
     }
 
     fun changeProgressionPeriod(weeks: Int) {

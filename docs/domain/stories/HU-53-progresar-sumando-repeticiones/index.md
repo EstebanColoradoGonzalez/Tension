@@ -2,7 +2,7 @@
 story_number: 53
 title: "Progresar es sumar repeticiones"
 slug: "progresar-sumando-repeticiones"
-estado: "Lista para Revisión"
+estado: "Completado"
 autor: "esteban.colorado"
 fecha_creacion: "2026-12-17"
 es_resultado_slicing: true

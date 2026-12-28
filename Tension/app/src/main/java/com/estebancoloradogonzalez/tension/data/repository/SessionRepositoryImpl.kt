@@ -146,6 +146,8 @@ class SessionRepositoryImpl @Inject constructor(
      */
     private val oneRmRecordWriter = OneRmRecordWriter(exerciseSetDao, exerciseOneRmDao)
 
+    private val cardioWeekWriter = CardioWeekWriter(cardioDao)
+
     /**
      * Resuelve la sesión de hoy: el día de la semana decide la rutina, y la reasignación
      * temporal la sustituye si hay una vigente para hoy (HU-36).
@@ -1174,6 +1176,10 @@ class SessionRepositoryImpl @Inject constructor(
             } else {
                 "INCOMPLETE"
             }
+
+            // Closing may change the stage of the bicycle and the version in force of each routine,
+            // and the week already started must not notice (HU-58, CA-58.06).
+            cardioWeekWriter.fixUpTo(currentDateProvider.today())
 
             // Finalize all un-finalized exercises before closing
             sessionExerciseDao.finalizeAllInSession(sessionId)

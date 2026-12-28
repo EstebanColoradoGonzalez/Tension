@@ -1,9 +1,11 @@
 package com.estebancoloradogonzalez.tension.data.repository
 
+import androidx.room.withTransaction
+import com.estebancoloradogonzalez.tension.data.local.dao.CardioDao
+import com.estebancoloradogonzalez.tension.data.local.dao.RotationStateDao
 import com.estebancoloradogonzalez.tension.data.local.dao.RoutineCurrentVersionDao
 import com.estebancoloradogonzalez.tension.data.local.dao.RoutineDao
 import com.estebancoloradogonzalez.tension.data.local.dao.RoutineVersionDao
-import com.estebancoloradogonzalez.tension.data.local.dao.RotationStateDao
 import com.estebancoloradogonzalez.tension.data.local.dao.SessionDao
 import com.estebancoloradogonzalez.tension.data.local.database.TensionDatabase
 import com.estebancoloradogonzalez.tension.data.local.entity.RoutineCurrentVersionEntity
@@ -14,7 +16,7 @@ import com.estebancoloradogonzalez.tension.domain.model.Routine
 import com.estebancoloradogonzalez.tension.domain.model.RoutineVersion
 import com.estebancoloradogonzalez.tension.domain.repository.RoutineRepository
 import com.estebancoloradogonzalez.tension.domain.rules.CategorizedName
-import androidx.room.withTransaction
+import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -27,7 +29,11 @@ class RoutineRepositoryImpl @Inject constructor(
     private val rotationStateDao: RotationStateDao,
     private val sessionDao: SessionDao,
     private val database: TensionDatabase,
+    private val cardioDao: CardioDao,
+    private val currentDateProvider: CurrentDateProvider,
 ) : RoutineRepository {
+
+    private val cardioWeekWriter = CardioWeekWriter(cardioDao)
 
     override fun getRoutines(): Flow<List<Routine>> =
         routineDao.getAll().map { entities ->
@@ -70,6 +76,8 @@ class RoutineRepositoryImpl @Inject constructor(
 
     override suspend fun deleteRoutine(id: Long) {
         database.withTransaction {
+            // Its bicycle stays in what this week planned (HU-58, CA-58.06).
+            cardioWeekWriter.fixUpTo(currentDateProvider.today())
             val deletedRoutine = routineDao.getById(id)
             val deletedSortOrder = deletedRoutine?.sortOrder ?: Int.MAX_VALUE
 
@@ -136,6 +144,8 @@ class RoutineRepositoryImpl @Inject constructor(
 
     override suspend fun deleteVersion(versionId: Long, routineId: Long) {
         database.withTransaction {
+            // Another version, maybe without bicycle, may become the current one (HU-58, CA-58.06).
+            cardioWeekWriter.fixUpTo(currentDateProvider.today())
             routineVersionDao.delete(versionId)
             val currentVersion = routineCurrentVersionDao.getByRoutineId(routineId)
             if (currentVersion != null) {

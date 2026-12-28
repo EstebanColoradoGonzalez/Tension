@@ -1,0 +1,6 @@
+PROTOTIPO — propuesta pendiente de validación
+
+HU #{{NN}} — {{TITULO}}
+Plataforma: móvil / portrait (390 px) · Material 3 · áreas táctiles de 48 dp o más
+
+<<boceto ASCII de cada pantalla o estado que cambia, con su CA>>

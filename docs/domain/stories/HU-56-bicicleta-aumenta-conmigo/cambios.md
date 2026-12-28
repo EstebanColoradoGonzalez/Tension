@@ -8,3 +8,4 @@
 | 2026-12-28 | Creación | Tablero: sin uso (tracker_tool: ninguna) — desarrollo directo. Sprint omitido. | esteban.colorado (PO) |
 | 2026-12-28 | Creación | Creación HU cerrada (10:04) | esteban.colorado (PO) |
 | 2026-12-28 | Dev-Rápido | ⚡ Implementado: tiempo de bicicleta por etapa según las sesiones completadas, bicicleta de la Rutina 2 desde ritmo completo e intervalos opcionales en la Rutina 1 | esteban.colorado |
+| 2026-12-28 | Cierre | Historia cerrada por el PO: estado «Lista para Revisión» → «Completado» | esteban.colorado (PO) |

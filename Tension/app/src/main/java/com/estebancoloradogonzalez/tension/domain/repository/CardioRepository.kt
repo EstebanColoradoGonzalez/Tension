@@ -1,9 +1,11 @@
 package com.estebancoloradogonzalez.tension.domain.repository
 
+import com.estebancoloradogonzalez.tension.domain.model.CardioDone
 import com.estebancoloradogonzalez.tension.domain.model.CardioExercise
 import com.estebancoloradogonzalez.tension.domain.model.CardioRecord
 import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
 import com.estebancoloradogonzalez.tension.domain.model.CardioStage
+import com.estebancoloradogonzalez.tension.domain.model.CardioWeekPlan
 import com.estebancoloradogonzalez.tension.domain.model.PlanCardio
 import com.estebancoloradogonzalez.tension.domain.model.SessionCardio
 import kotlinx.coroutines.flow.Flow
@@ -55,6 +57,18 @@ interface CardioRepository {
      * are not announced while no routine of the plan offers them (HU-57, CA-57.09).
      */
     suspend fun getStageReached(sessionId: Long): CardioStage?
+
+    /**
+     * Fixes the planned bicycle of the current week if it is not fixed yet (HU-58, CA-58.06). Every
+     * write that could alter it does the same first, so calling this late never changes the result.
+     */
+    suspend fun fixWeek()
+
+    /** What was planned for each fixed week, without the adjustment of the intervals (CA-58.03). */
+    fun observeWeekPlans(): Flow<List<CardioWeekPlan>>
+
+    /** The bicycles done in closed sessions, whatever their origin (CA-58.02, CA-58.07). */
+    fun observeDone(): Flow<List<CardioDone>>
 
     fun observeSessionCardio(sessionId: Long): Flow<SessionCardio?>
 

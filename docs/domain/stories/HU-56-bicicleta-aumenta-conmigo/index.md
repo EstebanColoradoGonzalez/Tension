@@ -2,7 +2,7 @@
 story_number: 56
 title: "La bicicleta aumenta conmigo"
 slug: "bicicleta-aumenta-conmigo"
-estado: "Lista para Revisión"
+estado: "Completado"
 autor: "esteban.colorado"
 fecha_creacion: "2026-12-28"
 es_resultado_slicing: true

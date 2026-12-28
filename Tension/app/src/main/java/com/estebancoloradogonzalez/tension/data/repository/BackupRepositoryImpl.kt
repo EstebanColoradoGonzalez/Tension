@@ -27,7 +27,7 @@ class BackupRepositoryImpl @Inject constructor(
 ) : BackupRepository {
 
     companion object {
-        const val SCHEMA_VERSION = 22
+        const val SCHEMA_VERSION = 23
 
         const val APP_VERSION = "1.0"
 
@@ -109,14 +109,20 @@ class BackupRepositoryImpl @Inject constructor(
          * HU-57 bumps the format to 22. A 21 cannot say which times the executant set nor which
          * bicycles were added to one session only, so the plan could not come back exactly as it
          * was left (CA-57.16). The columns travel on their own.
+         *
+         * HU-58 bumps the format to 23. A 22 has no `cardio_week`: the plan of a past week cannot
+         * be told from the plan of today, so restoring it would invent it (CA-58.13).
          */
         private val ACCEPTED_SCHEMA_VERSIONS = setOf(SCHEMA_VERSION)
 
         /**
-         * The format right before the current one: it lacks the custom time of the bicycle
-         * (HU-57), and is rejected naming exactly that.
+         * The format right before the current one: it lacks the bicycle planned for each week
+         * (HU-58), and is rejected naming exactly that.
          */
         private const val PREVIOUS_SCHEMA_VERSION = SCHEMA_VERSION - 1
+
+        /** Format 21 lacks the custom time of the bicycle (HU-57). */
+        private const val NO_CUSTOM_CARDIO_SCHEMA_VERSION = 21
 
         /** Format 20 lacks the time of each stage of the bicycle (HU-56). */
         private const val NO_CARDIO_STAGES_SCHEMA_VERSION = 20
@@ -168,6 +174,9 @@ class BackupRepositoryImpl @Inject constructor(
             // El retiro temporal de un ejercicio del plan. Lleva FK a session y a exercise,
             // asi que va detras de las dos (HU-43).
             "session_withdrawal",
+            // The bicycle planned for each week (HU-58): the routines point at their week.
+            "cardio_week",
+            "cardio_week_routine",
             "exercise_set",
             // La clasificacion por implemento de cada sesion. Lleva FK a session_exercise y
             // a equipment_type, asi que va detras de las dos.
@@ -273,14 +282,14 @@ class BackupRepositoryImpl @Inject constructor(
                     SCHEMA_VERSION,
                     schemaVersion,
                 )
-                // The format right before has its own concrete reason: no custom time of the
-                // bicycle (HU-57). The 20 has no time per stage (HU-56) and the 19 has no cardio at
-                // all (HU-55).
-                // The 18 does not record the body-weight percentage nor the date of each 1RM (HU-49). The 17 keeps its
-                // own: no movement category, a decision and not a calculation (HU-46). Older
-                // ones still fall on the missing equipment of the sets, the first thing they
-                // lack.
+                // Each earlier format is rejected naming what it lacks: the 22, the planned bicycle
+                // per week (HU-58); the 21, the custom time (HU-57); the 20, the time per stage
+                // (HU-56); the 19, the cardio (HU-55); the 18, the body-weight percentage and the
+                // date of each 1RM (HU-49); the 17, the movement category (HU-46). Older ones
+                // still fall on the missing equipment of the sets, the first thing they lack.
                 schemaVersion == PREVIOUS_SCHEMA_VERSION ->
+                    context.getString(R.string.import_backup_no_cardio_weeks)
+                schemaVersion == NO_CUSTOM_CARDIO_SCHEMA_VERSION ->
                     context.getString(R.string.import_backup_no_custom_cardio)
                 schemaVersion == NO_CARDIO_STAGES_SCHEMA_VERSION ->
                     context.getString(R.string.import_backup_no_cardio_stages)

@@ -289,6 +289,16 @@ private fun MetricsContent(
             )
         }
 
+        // The bicycle goes last, after everything about the weights: its figures never mix (HU-58).
+        state.cardio?.let { cardio ->
+            item {
+                CardioMetricsSection(
+                    metrics = cardio,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+
         item { Spacer(modifier = Modifier.height(8.dp)) }
     }
 }

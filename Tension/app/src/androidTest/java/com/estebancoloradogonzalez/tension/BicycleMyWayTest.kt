@@ -472,6 +472,8 @@ class BicycleMyWayTest {
             rotationStateDao = db.rotationStateDao(),
             sessionDao = db.sessionDao(),
             database = db,
+            cardioDao = db.cardioDao(),
+            currentDateProvider = CurrentDateProvider(),
         ).createRoutine(name, category)
         val version = longs("SELECT MAX(id) FROM routine_version").single()
         if (withBenchPress) {
@@ -580,6 +582,7 @@ class BicycleMyWayTest {
         profileDao = database.profileDao(),
         database = database,
         clock = { now },
+        currentDateProvider = CurrentDateProvider(),
     )
 
     private fun sessionRepositoryOf(database: TensionDatabase) = SessionRepositoryImpl(

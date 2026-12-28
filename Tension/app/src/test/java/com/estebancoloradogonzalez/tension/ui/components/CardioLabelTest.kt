@@ -119,4 +119,24 @@ class CardioLabelTest {
         // Then
         assertEquals(expected, actual)
     }
+
+    /** CA-58.04 (QA-05). */
+    @Test
+    fun `given each stage, when naming it in the metrics, then the intervals are still full pace`() {
+        // Given
+        val stages = CardioStage.entries
+
+        // When
+        val names = stages.map(::cardioStageLabelRes)
+
+        // Then
+        assertEquals(
+            listOf(
+                R.string.cardio_stage_name_adaptation,
+                R.string.cardio_stage_name_full_pace,
+                R.string.cardio_stage_name_full_pace,
+            ),
+            names,
+        )
+    }
 }

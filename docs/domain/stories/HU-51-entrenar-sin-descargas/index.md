@@ -2,7 +2,7 @@
 story_number: 51
 title: "Entrenar sin descargas impuestas"
 slug: "entrenar-sin-descargas"
-estado: "Lista para Revisión"
+estado: "Completado"
 autor: "esteban.colorado"
 fecha_creacion: "2026-12-17"
 es_resultado_slicing: true

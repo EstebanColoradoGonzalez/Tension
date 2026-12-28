@@ -85,3 +85,6 @@ ceiba-worktree.js
 .github/hooks/agent-activity.json
 .github/log-agent-activity.ps1
 .github/log-agent-activity.sh
+
+# Python de las skills del proyecto
+__pycache__/

@@ -27,7 +27,7 @@ class BackupRepositoryImplTest {
 
     private companion object {
         /** Mirror of the private value of the implementation: the format right before. */
-        const val PREVIOUS_SCHEMA_VERSION = 21
+        const val PREVIOUS_SCHEMA_VERSION = 22
     }
 
     private lateinit var database: TensionDatabase
@@ -362,14 +362,29 @@ class BackupRepositoryImplTest {
     }
 
     @Test
-    fun `given the current build, when reading the backup format, then it is 22`() {
-        // Bumped because HU-57 lets the executant set the time of each bicycle, which a 21 does
-        // not carry.
+    fun `given the current build, when reading the backup format, then it is 23`() {
+        // Bumped because HU-58 keeps the bicycle planned for each week, which a 22 does not carry.
         // Given / When
         val version = BackupRepositoryImpl.SCHEMA_VERSION
 
         // Then
-        assertEquals(22, version)
+        assertEquals(23, version)
+    }
+
+    /** CA-58.13 (QA-14): the backups of HU-57. */
+    @Test
+    fun `given a format 22 backup, when validated, then it is rejected naming the planned weeks`() {
+        // Given
+        every {
+            context.getString(com.estebancoloradogonzalez.tension.R.string.import_backup_no_cardio_weeks)
+        } returns "sin minutos previstos"
+
+        // When
+        val result = repository.validateBackup(buildBackupJsonWithSchemaVersion(22))
+
+        // Then
+        assertFalse(result.isValid)
+        assertEquals("sin minutos previstos", result.errorMessage)
     }
 
     /** CA-57.16 (QA-18): the backups of HU-56. */
@@ -432,6 +447,8 @@ class BackupRepositoryImplTest {
         assertTrue(order.indexOf("plan_cardio") > order.indexOf("exercise"))
         assertTrue(order.indexOf("session_cardio") > order.indexOf("session"))
         assertTrue(order.indexOf("session_cardio") > order.indexOf("exercise"))
+        assertTrue(order.contains("cardio_week"))
+        assertTrue(order.indexOf("cardio_week_routine") > order.indexOf("cardio_week"))
         assertFalse("A countdown means nothing on another phone", order.contains("cardio_countdown"))
     }
 
@@ -496,7 +513,7 @@ class BackupRepositoryImplTest {
         val result = repository.validateBackup(buildValidBackupJson())
 
         assertTrue(result.isValid)
-        assertEquals(22, result.metadata?.schemaVersion)
+        assertEquals(23, result.metadata?.schemaVersion)
         assertNull(result.errorMessage)
     }
 

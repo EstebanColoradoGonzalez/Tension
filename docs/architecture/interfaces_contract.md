@@ -1387,6 +1387,10 @@ La sección se omite solo sin perfil. Sin sesiones en el período, el gráfico m
 
 **Accesos a las pantallas de detalle:** bajo las secciones, `G1` presenta tres entradas hermanas —`G1-T4` (1RM estimado), `G2-T1` (volumen por grupo muscular) y `G3-T1` (tendencia de progresión)—, compuestas con el mismo elemento para que no puedan divergir. Ninguna de las tres añade pestaña a la barra de navegación inferior.
 
+- **Sección Cardio (HU-58):** al final del panel, después de las pesas. Minutos de la semana frente a lo previsto («50 de 70 min») con barra, «7 sesiones completadas», la etapa («Adaptación» o «Ritmo completo») y los minutos de cada semana desde la primera con bicicleta. Se actualiza sola al cerrar una sesión; la sesión en curso no suma (CA-58.07).
+  - Sin nada previsto en la semana, solo «5 min», sin barra (CA-58.10). Sin bicicletas registradas, «Aún no tienes sesiones de bicicleta» (CA-58.09).
+  - Lo previsto se fija al empezar la semana y no cambia, salvo el ajuste por intervalos al cerrar la sesión: su rutina pasa a 17 min (CA-58.03, CA-58.06). No genera alertas ni afecta a la adherencia (CA-58.08).
+
 ---
 
 #### `G1-T5`: Registro Rápido de Peso Corporal
@@ -1754,6 +1758,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 
 - **Tipo de Trigger (Entrada):** `Acción del ejecutante: toca "Exportar datos" en J2 tras leer la advertencia de contenido no cifrado.`
 - **Descripción:** El sistema serializa todos los datos de la base de datos local en formato JSON con metadatos de versión y genera un archivo de backup en el almacenamiento del dispositivo. El proceso debe completarse en menos de 10 segundos para historial de hasta 2 años.
+- **Formato `schemaVersion: 23` desde HU-58.** El respaldo lleva `cardio_week` y `cardio_week_routine`: lo previsto de cada semana (CA-58.13). Un respaldo 22 se rechaza diciendo que no registra los minutos previstos de cada semana.
 - **Formato `schemaVersion: 22` desde HU-57.** `plan_cardio` lleva el tiempo propio y `session_cardio`, si la bicicleta se añadió solo a esa sesión (CA-57.16). Un respaldo 21 se rechaza diciendo que no registra los tiempos propios de bicicleta.
 - **Formato `schemaVersion: 21` desde HU-56.** `plan_cardio` lleva el tiempo de cada etapa. Las sesiones completadas no viajan aparte: se cuentan desde `session_cardio` (CA-56.13). Un respaldo 20 se rechaza diciendo que no registra los tiempos de cada etapa.
 - **Formato `schemaVersion: 20` desde HU-55.** Además de lo anterior, el respaldo lleva `plan_cardio` y `session_cardio`: la bicicleta de cada rutina y su registro por sesión, con tipo, tiempo realizado y previsto (CA-55.17). Un respaldo 19 se rechaza diciendo que no registra la bicicleta. `cardio_countdown` no se exporta: solo significa algo en ese teléfono y ese arranque.

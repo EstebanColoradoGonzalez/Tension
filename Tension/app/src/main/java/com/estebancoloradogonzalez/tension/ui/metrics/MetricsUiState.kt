@@ -2,6 +2,7 @@ package com.estebancoloradogonzalez.tension.ui.metrics
 
 import com.estebancoloradogonzalez.tension.domain.model.AdherenceData
 import com.estebancoloradogonzalez.tension.domain.model.BodyWeightSummary
+import com.estebancoloradogonzalez.tension.domain.model.CardioMetrics
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseLoadVelocity
 import com.estebancoloradogonzalez.tension.domain.model.ExerciseProgressionRate
 import com.estebancoloradogonzalez.tension.domain.model.RirByRoutine
@@ -16,6 +17,7 @@ sealed interface MetricsUiState {
      *
      * [bodyWeight] shares [progressionWeeks]: the body weight section is read over the same
      * period as the rest of the indicators (CA-48.03). It is `null` only without a profile.
+     * [cardio] is `null` only until its first reading arrives (HU-58).
      * [weightDialog] is `null` while the quick weight entry is closed.
      */
     data class Content(
@@ -27,6 +29,7 @@ sealed interface MetricsUiState {
         val rirSessionLimit: Int,
         val bodyWeight: BodyWeightSummary? = null,
         val weightDialog: WeightDialogState? = null,
+        val cardio: CardioMetrics? = null,
     ) : MetricsUiState
 
     data class Error(val message: String) : MetricsUiState

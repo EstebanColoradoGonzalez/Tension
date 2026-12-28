@@ -2,7 +2,7 @@
 story_number: 50
 title: "Plan de entrenamiento por defecto vigente y Sentadilla Squat en el Diccionario"
 slug: "plan-vigente-ejercicio-sentadilla-squat"
-estado: "Lista para Revisión"
+estado: "Completado"
 autor: "Esteban Colorado González"
 fecha_creacion: "2026-11-03"
 es_resultado_slicing: false

@@ -3,6 +3,7 @@ package com.estebancoloradogonzalez.tension.ui.navigation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.estebancoloradogonzalez.tension.domain.model.CardioSettlement
+import com.estebancoloradogonzalez.tension.domain.usecase.cardio.FixCardioWeekUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.GetRunningCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.cardio.SettleCardioUseCase
 import com.estebancoloradogonzalez.tension.domain.usecase.profile.CheckProfileExistsUseCase
@@ -36,6 +37,7 @@ class MainViewModel @Inject constructor(
     private val settleCardioUseCase: SettleCardioUseCase,
     private val getRunningCardioUseCase: GetRunningCardioUseCase,
     private val cardioCountdownLauncher: CardioCountdownLauncher,
+    private val fixCardioWeekUseCase: FixCardioWeekUseCase,
 ) : ViewModel() {
 
     private val _countdownToOpen = MutableStateFlow<Long?>(null)
@@ -52,6 +54,7 @@ class MainViewModel @Inject constructor(
         // nada, así que el barrido ocurre en cuanto vuelve a abrirse.
         viewModelScope.launch {
             currentDateProvider.dateFlow().collect {
+                fixCardioWeek()
                 try {
                     resolveStaleSessionUseCase()
                     // DESPUÉS del barrido, nunca antes, y por eso va aquí y no en un
@@ -64,6 +67,18 @@ class MainViewModel @Inject constructor(
                     // El barrido es best-effort: si falla, la sesión sigue reanudable a mano.
                 }
             }
+        }
+    }
+
+    /**
+     * Before the sweep, never after it: closing yesterday's session may change the stage, and the
+     * week that starts was planned without it (HU-58, CA-58.06).
+     */
+    private suspend fun fixCardioWeek() {
+        try {
+            fixCardioWeekUseCase()
+        } catch (_: Exception) {
+            // Best-effort: whatever could alter the week fixes it first, in its own transaction.
         }
     }
 

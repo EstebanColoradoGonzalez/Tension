@@ -1,6 +1,7 @@
 package com.estebancoloradogonzalez.tension.data.repository
 
 import androidx.room.withTransaction
+import com.estebancoloradogonzalez.tension.data.local.dao.CardioDao
 import com.estebancoloradogonzalez.tension.data.local.dao.DailyRoutineOverrideDao
 import com.estebancoloradogonzalez.tension.data.local.dao.PlanAssignmentDao
 import com.estebancoloradogonzalez.tension.data.local.dao.RoutineCurrentVersionDao
@@ -15,6 +16,7 @@ import com.estebancoloradogonzalez.tension.domain.model.WeekDay
 import com.estebancoloradogonzalez.tension.domain.model.WeekDayRoutine
 import com.estebancoloradogonzalez.tension.domain.repository.WeekDayRepository
 import com.estebancoloradogonzalez.tension.domain.rules.WeekDayAssignmentRule
+import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -32,7 +34,11 @@ class WeekDayRepositoryImpl @Inject constructor(
     private val routineCurrentVersionDao: RoutineCurrentVersionDao,
     private val planAssignmentDao: PlanAssignmentDao,
     private val database: TensionDatabase,
+    private val cardioDao: CardioDao,
+    private val currentDateProvider: CurrentDateProvider,
 ) : WeekDayRepository {
+
+    private val cardioWeekWriter = CardioWeekWriter(cardioDao)
 
     override fun getWeekDayPlan(): Flow<List<WeekDayRoutine>> {
         return combine(
@@ -110,6 +116,8 @@ class WeekDayRepositoryImpl @Inject constructor(
      */
     override suspend fun setRoutineWeekDays(routineId: Long, weekDays: Set<WeekDay>) {
         database.withTransaction {
+            // The days change from next Monday on for the planned bicycle (HU-58, CA-58.06).
+            cardioWeekWriter.fixUpTo(currentDateProvider.today())
             weekDayDao.getAllOnce().forEach { entity ->
                 val weekDay = WeekDay.fromCode(entity.code) ?: return@forEach
                 val newRoutineId = WeekDayAssignmentRule.resolveRoutineFor(

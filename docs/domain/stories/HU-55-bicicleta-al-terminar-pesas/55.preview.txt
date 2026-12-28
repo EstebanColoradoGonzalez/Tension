@@ -1,0 +1,118 @@
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝
+
+HU #55 — Bicicleta al terminar las pesas
+Plataforma: mobile / portrait (390 px) · Material 3 · targets ≥ 48 dp
+Una pantalla nueva: la cuenta regresiva.
+
+
+────────────────────────────────────────────────────────────────
+ 1. SESIÓN ACTIVA · bicicleta al final (CA-55.03)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Push — Deltoides          4 de 4      |
++──────────────────────────────────────────+
+| [🖼] Aperturas                      ✓     |
+|      Máquina Contractor · 3 de 3 series  |
++──────────────────────────────────────────+
+| [🖼] Bicicleta Estática             ›     |  ← sin series ni peso
+|      15 min · Zona 2                     |
++──────────────────────────────────────────+
+| [          Cerrar sesión          ]      |  ← habilitado sin la bici
++──────────────────────────────────────────+
+
+   Rutinas 3 y 6:  5 min · Muy suave · Opcional
+   El contador "4 de 4" cuenta solo las pesas.
+
+
+────────────────────────────────────────────────────────────────
+ 2. CUENTA REGRESIVA · antes de iniciar (CA-55.04)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Bicicleta Estática                    |
++──────────────────────────────────────────+
+|              Zona 2                      |
+|                                          |
+|            (   15:00   )                 |  ← anillo completo
+|                                          |
+| 75 a 85 RPM, resistencia baja a media.   |
+| Respiración agitada, pero puedes decir   |
+| frases cortas.                           |
+|                                          |
+| [             Iniciar             ]      |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 3. CUENTA REGRESIVA · en marcha
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Bicicleta Estática                    |
++──────────────────────────────────────────+
+|              Zona 2                      |
+|                                          |
+|            (   05:00   )                 |  ← anillo a un tercio
+|              restantes                   |
+|                                          |
+| 75 a 85 RPM, resistencia baja a media.   |
+|                                          |
+| [             Detener             ]      |
++──────────────────────────────────────────+
+
+   Notificación (CA-55.05), se abre al tocarla:
+
++──────────────────────────────────────────+
+| Tension · Bicicleta Estática             |
+| 05:00 restantes · Zona 2                 |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 4. DETENER (CA-55.06)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ¿Terminar con 10:00?                     |
+|                                          |
+| La cuenta sigue mientras decides.        |
+|                                          |
+| [ Seguir pedaleando ]      [ Guardar ]   |
++──────────────────────────────────────────+
+
+   Menos de 1 minuto: no guarda, vuelve a "antes de iniciar".
+
+
+────────────────────────────────────────────────────────────────
+ 5. SIN PERMISO DE NOTIFICACIONES (CA-55.15) · una sola vez
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| No verás el tiempo restante fuera de la  |
+| aplicación porque las notificaciones     |
+| están desactivadas. La cuenta sigue y te |
+| avisará con sonido y vibración.          |
+|                                          |
+|                           [ Entendido ]  |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 6. RESUMEN E HISTORIAL (CA-55.07)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| Cardio                                   |
+| Bicicleta Estática                       |
+| Zona 2: 10:00 de 15:00                   |
++──────────────────────────────────────────+
+
+   Sin bicicleta registrada: el bloque no aparece.
+
+
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝

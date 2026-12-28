@@ -1,0 +1,17 @@
+{
+  "schema_version": "aportes-proyecto-v1",
+  "story_id": "58-mi-cardio-en-metricas",
+  "decisiones": [],
+  "decisiones_hu": [
+    {
+      "decision_key": "continuidad:58-mi-cardio-en-metricas",
+      "tipo": "continuidad",
+      "estado": "resuelta",
+      "conclusion": "Extiende el panel de Métricas (HU-15, HU-35) con una sección de cardio que lee lo que registran HU-55, HU-56 y HU-57.",
+      "evidencia": "MetricsScreen sin cardio; indicación del PO de incluirlo en métricas y estadísticas.",
+      "origen": "po_confirmado",
+      "confirmed_at": "2026-12-28"
+    }
+  ],
+  "enmiendas": []
+}

@@ -1,0 +1,9 @@
+# Registro de Cambios — Historia #58
+
+| Fecha | Fase | Descripción | Autor |
+|-------|------|-------------|-------|
+| 2026-12-28 | Creación | Historia creada (hija 4 de 4 de la partición de la HU-55 original, 22 CAs) | esteban.colorado (PO) |
+| 2026-12-28 | Creación | Boceto de interfaz generado en ASCII | esteban.colorado (PO) |
+| 2026-12-28 | Creación | Casos de prueba generados (qa.md, 14 casos) | esteban.colorado (PO) |
+| 2026-12-28 | Creación | Tablero: sin uso (tracker_tool: ninguna) — desarrollo directo. Sprint omitido. | esteban.colorado (PO) |
+| 2026-12-28 | Creación | Creación HU cerrada (10:04) | esteban.colorado (PO) |

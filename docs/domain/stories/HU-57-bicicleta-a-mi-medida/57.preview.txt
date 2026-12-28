@@ -1,0 +1,73 @@
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝
+
+HU #57 — La bicicleta a mi medida
+Plataforma: mobile / portrait (390 px) · Material 3 · targets ≥ 48 dp
+Ninguna pantalla nueva. Cambian el plan y añadir ejercicio.
+
+
+────────────────────────────────────────────────────────────────
+ 1. PLAN DE LA RUTINA (CA-57.01)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| ←  Push — Deltoides                      |
++──────────────────────────────────────────+
+| 4  Aperturas                   3 × 8-12  |
+| 5  Bicicleta Estática               ⋮    |
+|    60 min · Zona 2 · Tiempo propio       |
++──────────────────────────────────────────+
+
+   Menú ⋮:  Editar tiempo · Volver al tiempo automático · Retirar
+   "Volver al tiempo automático" solo en bicicletas del plan por defecto.
+
+
+────────────────────────────────────────────────────────────────
+ 2. EDITAR TIEMPO (CA-57.01, CA-57.04)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| Tiempo de bicicleta                      |
+|                                          |
+|      [ − ]      60 min      [ + ]        |  ← de 5 a 60, pasos de 5
+|                                          |
+| Este tiempo se mantiene hasta que lo     |
+| cambies.                                 |
+|                                          |
+| [ Volver al tiempo automático ]          |
+| [ Cancelar ]               [ Guardar ]   |
++──────────────────────────────────────────+
+
+
+────────────────────────────────────────────────────────────────
+ 3. ASIGNAR AL PLAN O AÑADIR A LA SESIÓN (CA-57.05, CA-57.06)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| Añadir ejercicio                         |
+| [ Buscar_____________________________ ]  |
++──────────────────────────────────────────+
+| Elevación Lateral                Empuje  |
+| Press Francés                    Empuje  |
+| Bicicleta Estática               Cardio  |  ← en cualquier rutina
++──────────────────────────────────────────+
+
+   No aparece si la rutina o la sesión ya tiene bicicleta (CA-57.11).
+
+
+────────────────────────────────────────────────────────────────
+ 4. SESIÓN · bicicleta añadida hoy (CA-57.06)
+────────────────────────────────────────────────────────────────
+
++──────────────────────────────────────────+
+| [🖼] Bicicleta Estática             ⋮     |
+|      15 min · Zona 2 · Solo hoy          |
++──────────────────────────────────────────+
+
+   Menú ⋮: Quitar. No disponible con la cuenta en marcha o con tiempo.
+
+
+╔══════════════════════════════════════════════════════════════╗
+║  ⚠️  PROTOTIPO — PROPUESTA PENDIENTE DE VALIDACIÓN CON DISEÑO  ║
+╚══════════════════════════════════════════════════════════════╝

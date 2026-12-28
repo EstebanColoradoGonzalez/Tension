@@ -1,0 +1,17 @@
+{
+  "schema_version": "aportes-proyecto-v1",
+  "story_id": "57-bicicleta-a-mi-medida",
+  "decisiones": [],
+  "decisiones_hu": [
+    {
+      "decision_key": "continuidad:57-bicicleta-a-mi-medida",
+      "tipo": "continuidad",
+      "estado": "resuelta",
+      "conclusion": "Extiende la gestión del plan (HU-04, HU-26), el ajuste de la sesión (HU-43) y la regla de categorías (HU-46) para la bicicleta de HU-55 y HU-56.",
+      "evidencia": "MovementCategoryRule exige igualdad estricta; SessionAdjustmentRule; indicación del PO de que el tiempo del plan es definitivo.",
+      "origen": "po_confirmado",
+      "confirmed_at": "2026-12-28"
+    }
+  ],
+  "enmiendas": []
+}

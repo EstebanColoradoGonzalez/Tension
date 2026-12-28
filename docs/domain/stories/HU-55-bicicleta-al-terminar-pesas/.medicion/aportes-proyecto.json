@@ -1,0 +1,36 @@
+{
+  "schema_version": "aportes-proyecto-v1",
+  "story_id": "55-bicicleta-al-terminar-pesas",
+  "decisiones": [
+    {
+      "decision_key": "entity-identity:bicicleta estática|ejercicio",
+      "tipo": "variante_entidad",
+      "estado": "resuelta",
+      "conclusion": "Bicicleta Estática es un nuevo registro del Ejercicio existente, no una entidad distinta.",
+      "evidencia": "Entidad exercise; ExerciseCatalog.kt; precedente Sentadilla Squat (HU-50).",
+      "origen": "llm_inferido",
+      "confirmed_at": "2026-12-28"
+    },
+    {
+      "decision_key": "entity-identity:cardio|categoría de movimiento",
+      "tipo": "variante_entidad",
+      "estado": "resuelta",
+      "conclusion": "Cardio es un valor nuevo de la categoría de movimiento existente, no una entidad distinta.",
+      "evidencia": "MovementCategory.kt (PUSH, PULL, LEGS); HU-46.",
+      "origen": "llm_inferido",
+      "confirmed_at": "2026-12-28"
+    }
+  ],
+  "decisiones_hu": [
+    {
+      "decision_key": "continuidad:55-bicicleta-al-terminar-pesas",
+      "tipo": "continuidad",
+      "estado": "resuelta",
+      "conclusion": "Extiende el plan por defecto vigente (HU-50, HU-52) y el cronómetro de ejercicios por tiempo (HU-22), que se conserva, e introduce por primera vez el cardio con cuenta regresiva.",
+      "evidencia": "DefaultPlan.kt sin cardio; IsometricChronometer ascendente.",
+      "origen": "po_confirmado",
+      "confirmed_at": "2026-12-28"
+    }
+  ],
+  "enmiendas": []
+}

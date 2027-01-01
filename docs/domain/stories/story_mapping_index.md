@@ -90,6 +90,11 @@
 | **[HU-56](./HU-56-bicicleta-aumenta-conmigo/historia.md)** | La bicicleta aumenta conmigo | — | EPIC-11 | `Completado` | — |
 | **[HU-57](./HU-57-bicicleta-a-mi-medida/historia.md)** | La bicicleta a mi medida | — | EPIC-11 | `Completado` | — |
 | **[HU-58](./HU-58-mi-cardio-en-metricas/historia.md)** | Mi cardio en Métricas | — | EPIC-11 | `Completado` | — |
+| **[HU-59](./HU-59-mi-plan-real-por-defecto/historia.md)** | Mi plan real por defecto | — | EPIC-07 | `Borrador (PO)` | — |
+| **[HU-60](./HU-60-subir-de-peso-por-la-primera-serie/historia.md)** | Subir de peso por la primera serie | — | EPIC-08 | `Borrador (PO)` | — |
+| **[HU-61](./HU-61-ritmo-claro-en-el-cardio/historia.md)** | Ritmo claro en el cardio | — | EPIC-11 | `Borrador (PO)` | — |
+| **[HU-62](./HU-62-elegir-el-cardio-de-mi-gimnasio/historia.md)** | Elegir el cardio de mi gimnasio | — | EPIC-11 | `Borrador (PO)` | — |
+| **[HU-63](./HU-63-respaldo-completo-y-comprobado/historia.md)** | Respaldo completo y comprobado | — | EPIC-06 | `Borrador (PO)` | — |
 
 **HU-47** se monta sobre el registro de serie (`HU-06`, formulario `E2` y sesión `E1`) y sobre el 1RM (`HU-42`), que reconstruye al corregir. Extiende la filosofía de `HU-43` —la sesión en curso admite ajustes temporales y acotados— a los datos de la serie: solo la última registrada de la sesión y solo mientras la sesión sigue en curso. `HU-09` (cierre) sigue congelando todo. `HU-30` aporta la unidad de captura corregible, y `HU-13`/`HU-15` consumen el dato corregido sin cambios propios.
 

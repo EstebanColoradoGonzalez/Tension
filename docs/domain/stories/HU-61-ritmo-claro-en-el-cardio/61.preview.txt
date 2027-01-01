@@ -1,0 +1,47 @@
+PROTOTIPO — propuesta pendiente de validación
+
+HU #61 — Ritmo claro en el cardio
+Plataforma: móvil / portrait (390 px) · Material 3 · áreas táctiles de 48 dp o más
+
+1. TARJETA EN EL PREVIEW Y LA SESIÓN (CA-61.01)
++------------------------------------------+
+| (bici)  Bicicleta Estática               |
+|         15 min · Zona 2                  |
+|         Ritmo medio: puedes decir        |
+|         frases cortas                    |  <- nuevo
++------------------------------------------+
+
+2. CUENTA REGRESIVA (CA-61.02 a CA-61.05)
++------------------------------------------+
+| <-  Bicicleta Estática                   |
++------------------------------------------+
+|               ( 15:00 )                  |
+|               restantes                  |
+|            Adaptación: 3 de 6            |
+|             15 min · Zona 2              |
+|                                          |
+| Postura                                  |
+| De pie sobre los pedales, con el peso en |
+| las piernas y no en los brazos. Si       |
+| prefieres, también puedes hacerlo        |
+| sentado.                                 |
+|                                          |
+| Ritmo                                    |
+| De pie: 60 a 70 RPM, resistencia media.  |
+| Sentado: 75 a 85 RPM, resistencia baja a |
+| media.                                   |
+|                                          |
+| Esfuerzo                                 |
+| Retador, pero puedes decir frases        |
+| cortas. Si no puedes, baja el ritmo. Si  |
+| conversas sin esfuerzo, súbelo.          |
+|                                          |
+| [               Iniciar                ] |
++------------------------------------------+
+
+3. BICICLETA TERMINADA (CA-61.08)
++------------------------------------------+
+| (ok)    Bicicleta Estática               |
+|         15 min · Zona 2                  |
+|         Terminada · 15:00 de 15:00       |
++------------------------------------------+

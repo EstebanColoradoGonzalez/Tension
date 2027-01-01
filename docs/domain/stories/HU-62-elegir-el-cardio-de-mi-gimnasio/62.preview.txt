@@ -1,0 +1,56 @@
+PROTOTIPO — propuesta pendiente de validación
+
+HU #62 — Elegir el cardio de mi gimnasio
+Plataforma: móvil / portrait (390 px) · Material 3 · áreas táctiles de 48 dp o más
+
+1. PLAN DE LA RUTINA · menú del cardio (CA-62.02)
++------------------------------------------+
+| 4  Aperturas                    3 × 8-12 |
+| (bici) Bicicleta Estática             ⋮  |
+|        15 min · Zona 2    +-------------+|
+|                           | Cambiar     ||  <- nuevo
+|                           | ejercicio   ||
+|                           | Editar      ||
+|                           | tiempo      ||
+|                           | Retirar     ||
+|                           +-------------+|
++------------------------------------------+
+
+2. CAMBIAR CARDIO (CA-62.02, CA-62.03)
++------------------------------------------+
+| Cambiar cardio                           |
++------------------------------------------+
+| Caminadora                               |
+| Elíptica                                 |
+| Escaladora                               |
+| Remo en Ergómetro                        |
+| Saltar la Cuerda                         |
+| Cuerdas de Batalla                       |
++------------------------------------------+
+| [ Cancelar ]                             |
++------------------------------------------+
+
+3. SESIÓN CON OTRO CARDIO (CA-62.05)
++------------------------------------------+
+| (cardio) Caminadora                      |
+|          15 min · Zona 2                 |
+|          Ritmo medio: puedes decir       |
+|          frases cortas                   |
++------------------------------------------+
+
+4. CUENTA REGRESIVA (CA-62.04, CA-62.05)
++------------------------------------------+
+| <-  Caminadora                           |
+|               ( 15:00 )                  |
+|             15 min · Zona 2              |
+| Postura                                  |
+| Espalda recta y mirada al frente, sin    |
+| colgarte de las barandas.                |
+| Ritmo                                    |
+| Camina rápido, con inclinación de 3 a    |
+| 6 %.                                     |
+| Esfuerzo                                 |
+| Retador, pero puedes decir frases        |
+| cortas. ...                              |
+| [               Iniciar                ] |
++------------------------------------------+

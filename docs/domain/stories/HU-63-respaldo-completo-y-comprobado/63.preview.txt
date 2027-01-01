@@ -1,0 +1,33 @@
+PROTOTIPO — propuesta pendiente de validación
+
+HU #63 — Respaldo completo y comprobado
+Plataforma: móvil / portrait (390 px) · Material 3 · áreas táctiles de 48 dp o más
+
+1. EXPORTAR (CA-63.12)
++------------------------------------------+
+| <-  Exportar Respaldo                    |
++------------------------------------------+
+| El archivo de respaldo contiene todos    |
+| tus datos de ...        (texto actual)   |
+|                                          |
+| Las imágenes que agregaste a tus         |
+| ejercicios no se incluyen en el          |  <- nuevo
+| respaldo.                                |
+|                                          |
+| [            Exportar datos            ] |
++------------------------------------------+
+
+2. IMPORTAR · respaldo anterior (CA-63.07)
++------------------------------------------+
+| <-  Importar Respaldo                    |
++------------------------------------------+
+| Archivo no válido                        |
+| Este respaldo se generó con una versión  |
+| anterior de la aplicación y puede no     |
+| incluir el plan ni los ejercicios        |
+| actuales, así que no se puede importar.  |
+| Exporta un respaldo nuevo desde esta     |
+| versión.                                 |
+|                                          |
+| [          Seleccionar archivo         ] |
++------------------------------------------+

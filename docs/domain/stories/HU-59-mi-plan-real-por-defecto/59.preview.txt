@@ -1,0 +1,45 @@
+PROTOTIPO — propuesta pendiente de validación
+
+HU #59 — Mi plan real por defecto
+Plataforma: móvil / portrait (390 px) · Material 3 · áreas táctiles de 48 dp o más
+Ninguna pantalla nueva: cambian los datos.
+
+1. RUTINA 3 · miércoles (CA-59.01)
++------------------------------------------+
+| <-  Lower — Foco Cuádriceps              |
++------------------------------------------+
+| 1  Aductores                    3 × 8-12 |
+| 2  Sentadilla Hack              2 × 8-12 |
+|      o Prensa Inclinada                  |
+| 3  Sentadilla Búlgara           3 × 8-12 |
+| 4  Extensión de Cuádriceps      3 × 8-12 |
+| 5  Curl de Isquiotibiales       2 × 8-12 |  <- nuevo
+|      Sentado                             |
+| 6  Elevación de Pantorrilla     3 × 8-12 |
+|    Bicicleta Estática   5 min · Opcional |
++------------------------------------------+
+
+2. RUTINA 6 · sábado (CA-59.02)
++------------------------------------------+
+| <-  Lower — Foco Isquiotibiales y Glúteo |
++------------------------------------------+
+| 1  Aductores                    3 × 8-12 |
+| 2  Peso Muerto Rumano           2 × 8-12 |
+| 3  Hip Thrust                   3 × 8-12 |
+| 4  Curl de Isquiotibiales       3 × 8-12 |
+|      Sentado                             |
+| 5  Extensión de Cuádriceps      2 × 8-12 |  <- nuevo
+| 6  Elevación de Pantorrilla     3 × 8-12 |
+|    Bicicleta Estática   5 min · Opcional |
++------------------------------------------+
+
+3. REGISTRAR SERIE · Pull-Over (CA-59.03, CA-59.04)
++------------------------------------------+
+| Equipamiento                             |
+| ( ) Mancuerna                            |
+| ( ) Polea                                |
+| (•) Polea con Cuerda                     |  <- nuevo, preseleccionado
+| ( ) Barra                                |
+| ( ) Máquina de Pull-Over                 |
+| Peso (lb)  [ 60 ]    Repeticiones [ 10 ] |
++------------------------------------------+

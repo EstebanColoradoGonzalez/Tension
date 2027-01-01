@@ -1,0 +1,36 @@
+PROTOTIPO — propuesta pendiente de validación
+
+HU #60 — Subir de peso por la primera serie
+Plataforma: móvil / portrait (390 px) · Material 3 · áreas táctiles de 48 dp o más
+Ninguna pantalla nueva: cambian textos.
+
+1. AVISO TRAS LA PRIMERA SERIE (CA-60.03)
++------------------------------------------+
+| Press de Banca Plano · Mancuerna         |
+| Serie 1   20 kg × 12                     |
+| +--------------------------------------+ |
+| | 12 repeticiones en la primera serie: | |
+| | esta sesión cuenta para subir el     | |
+| | peso (1 de 2)                        | |
+| +--------------------------------------+ |
++------------------------------------------+
+   En la segunda sesión: "...: en la próxima sesión toca subir el peso (2 de 2)"
+
+2. RESUMEN (CA-60.02, CA-60.05)
++------------------------------------------+
+| Press de Banca Plano        12 · 9 · 8   |
+| Consolidación 1 de 2                     |
+| Consolidando — sesión 1 de 2 con 12 en   |
+| la primera serie                         |
++------------------------------------------+
+| Elevación Lateral           12 · 10 · 8  |
+| Consolidación 2 de 2                     |
+| ▲ Es momento de subir el peso — tú       |
+|   eliges cuánto                          |
++------------------------------------------+
+
+3. LISTA DE LA SESIÓN Y PREVIEW (CA-60.05)
++------------------------------------------+
+| Press de Banca Plano            3 × 8-12 |
+| 20 kg · consolidando 1 de 2              |
++------------------------------------------+

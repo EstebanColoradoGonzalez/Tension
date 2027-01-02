@@ -89,7 +89,7 @@ class GetSessionSummaryUseCase @Inject constructor(
                 completedSets = dto.setCount,
                 prescribedSets = dto.prescribedSets,
                 pairs = pairs,
-                // The consolidated «Consolidación» is the best pair's: its «n de 4» is the
+                // The consolidated «Consolidación» is the best pair's: its «n de 2» is the
                 // highest streak among the consolidating pairs (HU-53).
                 consolidationStreak = pairs.mapNotNull { it.consolidationStreak }.maxOrNull()
                     .takeIf { classification == ProgressionClassification.CONSOLIDATION },
@@ -111,7 +111,7 @@ class GetSessionSummaryUseCase @Inject constructor(
 
     /**
      * The 8–12 range signal of the pair in this close (HU-46, HU-53, HU-54): «Consolidando»
-     * from 1 to 3, and at 4 de 4 «Es momento de subir el peso» or «…agregar lastre», never with
+     * at 1 de 2, and at 2 de 2 «Es momento de subir el peso» or «…agregar lastre», never with
      * a number (CA-54.01). There is no «Bajar peso» any more: the weight was corrected in the
      * moment (CA-54.06).
      *

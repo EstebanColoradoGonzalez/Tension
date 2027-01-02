@@ -97,7 +97,7 @@ data class ExerciseUiItem(
     val withdrawalBlockReason: String? = null,
     /**
      * Indication of the same pair as [lastWeightKg]: the pending raise, without a number (HU-54,
-     * CA-54.01), or the n de 4 consolidation (CA-53.03). `null` when there is nothing to say.
+     * CA-54.01), or the n de 2 consolidation (CA-60.05). `null` when there is nothing to say.
      */
     val rangeSignal: RangeSignal? = null,
     /**

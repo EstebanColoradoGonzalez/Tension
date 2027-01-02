@@ -23,7 +23,7 @@ data class ExerciseSummaryItem(
      * before this story (CA-40.08).
      */
     val pairs: List<ExercisePairSummary> = emptyList(),
-    /** The «n de 4» when [classification] is a «Consolidación» (HU-53); null otherwise. */
+    /** The «n de 2» when [classification] is a «Consolidación» (HU-53); null otherwise. */
     val consolidationStreak: Int? = null,
 )
 
@@ -38,6 +38,6 @@ data class ExercisePairSummary(
     val signal: ActionSignal,
     val weightKg: Double,
     val completedSets: Int,
-    /** The «n de 4» when [classification] is a «Consolidación» (HU-53); null otherwise. */
+    /** The «n de 2» when [classification] is a «Consolidación» (HU-53); null otherwise. */
     val consolidationStreak: Int? = null,
 )

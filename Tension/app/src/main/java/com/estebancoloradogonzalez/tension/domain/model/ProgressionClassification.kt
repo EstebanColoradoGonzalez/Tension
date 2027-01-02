@@ -24,7 +24,7 @@ enum class ProgressionClassification {
     /** The working weight went down — asked by the app or decided by the executant. Neutral. */
     WEIGHT_ADJUSTED,
 
-    /** 12 or more reps in every planned set, with the working weight: «Consolidación n de 4». */
+    /** 12 or more reps in the first set of the pair (HU-60): «Consolidación n de 2». */
     CONSOLIDATION,
 
     /** The weight went up, or at least one set gained reps over the same set before. */

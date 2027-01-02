@@ -20,8 +20,8 @@ sealed interface ActionSignal {
     data class AddExtraWeight(val streak: Int) : ActionSignal
 
     /**
-     * Consolidating the weight: «Consolidando — sesión [streak] de 4 con 12 en todas las
-     * series» (HU-53, CA-53.13).
+     * Consolidating the weight (HU-60, CA-60.05): the session is number [streak] of the two
+     * with 12 reps in the first set.
      */
     data class Consolidating(val streak: Int) : ActionSignal
 

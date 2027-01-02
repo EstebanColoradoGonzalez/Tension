@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +79,7 @@ import com.estebancoloradogonzalez.tension.ui.components.MovementCategoryTag
 import com.estebancoloradogonzalez.tension.ui.components.cardioRemovalBlockRes
 import com.estebancoloradogonzalez.tension.ui.components.rangeSignalHint
 import com.estebancoloradogonzalez.tension.ui.session.components.AddExerciseSheet
+import kotlinx.coroutines.launch
 
 @Composable
 fun ActiveSessionScreen(
@@ -104,6 +106,7 @@ fun ActiveSessionScreen(
     val addExerciseSheetState by viewModel.addExerciseSheetState.collectAsStateWithLifecycle()
     val withdrawDialogState by viewModel.withdrawDialogState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val noticeScope = rememberCoroutineScope()
     val cardioUpdateError = stringResource(R.string.cardio_update_error)
 
     LaunchedEffect(Unit) {
@@ -121,10 +124,12 @@ fun ActiveSessionScreen(
         }
     }
 
+    // Consuming the notice changes the key of this effect and cancels it, so the snackbar runs in
+    // the scope of the screen: inside the effect it was dismissed before being seen (CA-60.03).
     LaunchedEffect(setNotice) {
         setNotice?.let { notice ->
             onSetNoticeShown()
-            snackbarHostState.showSnackbar(notice)
+            noticeScope.launch { snackbarHostState.showSnackbar(notice) }
         }
     }
 
@@ -133,7 +138,6 @@ fun ActiveSessionScreen(
             onNavigateToSessionSummary(sessionId)
         }
     }
-
 
     BackHandler {
         viewModel.onCloseSessionRequested()

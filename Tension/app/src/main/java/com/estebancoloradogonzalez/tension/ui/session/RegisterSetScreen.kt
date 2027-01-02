@@ -596,18 +596,17 @@ private fun RirSelector(
 }
 
 /**
- * Text of the live notice (CA-46.05, CA-53.14). One function for the snackbar back in the
+ * Text of the live notice (CA-46.05, CA-60.03). One function for the snackbar back in the
  * session and for the card of the next form, so the two can never say different things.
  */
 private fun setNoticeText(context: Context, notice: SetRangeNotice): String = when (notice) {
     is SetRangeNotice.LowerNextSet -> context.getString(R.string.set_notice_lower_next)
-    is SetRangeNotice.TwelveReps -> notice.sessionNumber?.let {
-        context.getString(R.string.set_notice_twelve_reps_counting, it)
-    } ?: context.getString(R.string.set_notice_twelve_reps)
-    is SetRangeNotice.RaiseDue -> if (notice.addBallast) {
-        context.getString(R.string.raise_indication_ballast)
+    is SetRangeNotice.SessionCounts ->
+        context.getString(R.string.set_notice_session_counts, notice.sessionNumber)
+    is SetRangeNotice.RaiseNextSession -> if (notice.addBallast) {
+        context.getString(R.string.set_notice_ballast_next_session)
     } else {
-        context.getString(R.string.raise_indication)
+        context.getString(R.string.set_notice_raise_next_session)
     }
 }
 

@@ -28,14 +28,17 @@ FINDING = re.compile(r"^e: (?:file:///)?(.+?\.kts?):(\d+):(\d+):? (.+)$")
 
 
 def java_home() -> str:
-    """The JAVA_HOME of the machine is a JDK 1.7, and variables are lost between calls anyway."""
+    """A JDK 17: the one of Adoptium, JAVA_HOME, or one installed next to JAVA_HOME."""
     homes = sorted(Path("C:/Program Files/Eclipse Adoptium").glob("jdk-17*"))
     if homes:
         return str(homes[-1])
-    release = Path(os.environ.get("JAVA_HOME", "?")) / "release"
-    if release.exists() and 'JAVA_VERSION="17' in release.read_text(encoding="utf-8"):
-        return str(release.parent)
-    fail("No se encontró un JDK 17 en C:/Program Files/Eclipse Adoptium ni en JAVA_HOME.")
+    if os.environ.get("JAVA_HOME"):
+        current = Path(os.environ["JAVA_HOME"])
+        for home in [current, *sorted(current.parent.glob("*"), reverse=True)]:
+            release = home / "release"
+            if release.exists() and 'JAVA_VERSION="17' in release.read_text(encoding="utf-8"):
+                return str(home)
+    fail("No se encontró un JDK 17 en C:/Program Files/Eclipse Adoptium, en JAVA_HOME ni junto a él.")
 
 
 def gradle(*args: str) -> tuple[list[str], dict]:

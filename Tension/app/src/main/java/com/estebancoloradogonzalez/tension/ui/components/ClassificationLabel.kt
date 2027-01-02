@@ -11,11 +11,11 @@ import com.estebancoloradogonzalez.tension.ui.theme.LocalTensionSemanticColors
 
 /**
  * Text of a classification, the same in the post-session summary, the exercise history and
- * the session detail (HU-53, CA-53.13): «Progresión», «Consolidación n de 4», «Peso
+ * the session detail (HU-53, CA-53.13): «Progresión», «Consolidación n de 2», «Peso
  * ajustado», «Sin avance», «Primera sesión». The three labels of HU-10 only reach isometric
  * and technical-failure exercises (CA-53.17). Null when there is no classification.
  *
- * [consolidationStreak] is the «n» of a «Consolidación»; it never reads past 4.
+ * [consolidationStreak] is the «n» of a «Consolidación»; it never reads past 2.
  */
 @Composable
 fun classificationLabel(

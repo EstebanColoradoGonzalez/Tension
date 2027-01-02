@@ -668,15 +668,12 @@ Retíralo de esas rutinas primero.</string>
 
     <!-- HU-46: progresión por rango 8–12 -->
     <string name="summary_signal_within_range">● Mantener — dentro del rango 8–12</string>
-    <string name="session_range_hint_consolidating">· consolidando %1$d de 4</string>
+    <string name="session_range_hint_consolidating">· consolidando %1$d de 2</string>
     <!-- HU-53: progresar es sumar repeticiones -->
-    <string name="set_notice_twelve_reps">12 repeticiones</string>
-    <string name="set_notice_twelve_reps_counting">12 repeticiones: si todas las series llegan a 12,
-        esta sesión cuenta para subir el peso (%1$d de 4)</string>
-    <string name="summary_signal_consolidating">Consolidando — sesión %1$d de 4 con 12 en todas las
-        series</string>
+    <string name="summary_signal_consolidating">Consolidando — sesión %1$d de 2 con 12 en la primera
+        serie</string>
     <string name="classification_progression">Progresión</string>
-    <string name="classification_consolidation">Consolidación %1$d de 4</string>
+    <string name="classification_consolidation">Consolidación %1$d de 2</string>
     <string name="classification_weight_adjusted">Peso ajustado</string>
     <string name="classification_no_progress">Sin avance</string>
     <string name="classification_first_session">Primera sesión</string>
@@ -684,6 +681,13 @@ Retíralo de esas rutinas primero.</string>
     <string name="classification_maintenance">Mantenimiento</string>
     <string name="classification_regression">Regresión</string>
     <string name="classification_no_history">Sin historial</string>
+    <!-- HU-60: la primera serie decide la subida -->
+    <string name="set_notice_session_counts">12 repeticiones en la primera serie: esta sesión cuenta
+        para subir el peso (%1$d de 2)</string>
+    <string name="set_notice_raise_next_session">12 repeticiones en la primera serie: en la próxima
+        sesión toca subir el peso (2 de 2)</string>
+    <string name="set_notice_ballast_next_session">12 repeticiones en la primera serie: en la próxima
+        sesión toca agregar lastre (2 de 2)</string>
     <!-- HU-54: corregir el peso en el momento. Ningún texto sugiere un peso ni un incremento. -->
     <string name="set_notice_lower_next">No llegaste a 8 repeticiones: este peso es demasiado alto. Baja
         el peso para la siguiente serie</string>

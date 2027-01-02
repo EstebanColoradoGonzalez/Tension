@@ -181,13 +181,13 @@ class GetSessionSummaryUseCaseTest {
     @Test
     fun `given each pair has its own streak, when building the signal, then each line shows its own`() =
         runTest {
-            // Given — the dumbbell reaches 4 de 4 and the cable is at 2 de 4
+            // Given — the dumbbell reaches 2 de 2 and the cable is at 1 de 2
             coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
                 info = info,
                 exercises = listOf(exercise()),
                 pairs = listOf(
-                    pair(6L, "Mancuerna", "CONSOLIDATION", avgWeightKg = 12.5, topRangeStreak = 4),
-                    pair(8L, "Polea", "CONSOLIDATION", avgWeightKg = 8.0, topRangeStreak = 2),
+                    pair(6L, "Mancuerna", "CONSOLIDATION", avgWeightKg = 12.5, topRangeStreak = 2),
+                    pair(8L, "Polea", "CONSOLIDATION", avgWeightKg = 8.0, topRangeStreak = 1),
                 ),
             )
 
@@ -195,8 +195,8 @@ class GetSessionSummaryUseCaseTest {
             val item = useCase(sessionId).exercises.single()
 
             // Then — each line with its own signal; the raise never carries a weight (CA-54.01)
-            assertEquals(ActionSignal.IncreaseLoad(4), item.pairs[0].signal)
-            assertEquals(ActionSignal.Consolidating(2), item.pairs[1].signal)
+            assertEquals(ActionSignal.IncreaseLoad(2), item.pairs[0].signal)
+            assertEquals(ActionSignal.Consolidating(1), item.pairs[1].signal)
         }
 
     // ----- CA-40.08: con un solo implemento la pantalla es la de siempre -----
@@ -208,7 +208,7 @@ class GetSessionSummaryUseCaseTest {
                 info = info,
                 exercises = listOf(exercise(avgWeightKg = 70.0)),
                 pairs = listOf(
-                    pair(4L, "Barra", "CONSOLIDATION", avgWeightKg = 70.0, setCount = 4, topRangeStreak = 3),
+                    pair(4L, "Barra", "CONSOLIDATION", avgWeightKg = 70.0, setCount = 4, topRangeStreak = 1),
                 ),
             )
 
@@ -217,7 +217,7 @@ class GetSessionSummaryUseCaseTest {
             assertEquals(1, item.pairs.size)
             // La señal del ejercicio coincide con la de su único par
             assertEquals(item.pairs.single().signal, item.signal)
-            assertEquals(ActionSignal.Consolidating(3), item.signal)
+            assertEquals(ActionSignal.Consolidating(1), item.signal)
         }
 
     // ----- CA-40.04: el ejercicio muestra la lectura consolidada -----
@@ -291,33 +291,53 @@ class GetSessionSummaryUseCaseTest {
     }
 
     @Test
-    fun `given a first consolidation, when building the summary, then it is consolidating 1 of 4`() =
+    fun `given a first consolidation, when building the summary, then it is consolidating 1 of 2`() =
         runTest {
-            // HU-53, QA-06 S1: «Consolidando — sesión 1 de 4 con 12 en todas las series»
-            val signal = singlePairSignal(
-                pair(6L, "Mancuerna", "CONSOLIDATION", topRangeStreak = 1),
-                classification = "CONSOLIDATION",
-            )
+            // Given — HU-60, CA-60.05: «Consolidando — sesión 1 de 2 con 12 en la primera serie»
+            val pair = pair(6L, "Mancuerna", "CONSOLIDATION", topRangeStreak = 1)
+
+            // When
+            val signal = singlePairSignal(pair, classification = "CONSOLIDATION")
+
+            // Then
             assertEquals(ActionSignal.Consolidating(1), signal)
         }
 
     @Test
-    fun `given a consolidation, when building the summary, then the item and the pair carry its n of 4`() =
+    fun `given a consolidation, when building the summary, then the item and the pair carry its n of 2`() =
         runTest {
-            // HU-53, QA-21: «Consolidación 2 de 4»
+            // Given — HU-60, CA-60.05: «Consolidación 1 de 2»
             coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
                 info = info,
                 exercises = listOf(exercise(classification = "CONSOLIDATION")),
                 pairs = listOf(
-                    pair(6L, "Mancuerna", "CONSOLIDATION", topRangeStreak = 2),
+                    pair(6L, "Mancuerna", "CONSOLIDATION", topRangeStreak = 1),
                 ),
             )
 
+            // When
             val item = useCase(sessionId).exercises.single()
 
+            // Then
             assertEquals(ProgressionClassification.CONSOLIDATION, item.classification)
-            assertEquals(2, item.consolidationStreak)
-            assertEquals(2, item.pairs.single().consolidationStreak)
+            assertEquals(1, item.consolidationStreak)
+            assertEquals(1, item.pairs.single().consolidationStreak)
+        }
+
+    @Test
+    fun `given a first session or an adjusted weight that counts, when building the summary, then it consolidates`() =
+        runTest {
+            // HU-60, CA-60.04 and CA-60.06: the class is not «Consolidación», but the count is 1 de 2
+            listOf("FIRST_SESSION", "WEIGHT_ADJUSTED").forEach { classification ->
+                // Given
+                val pair = pair(6L, "Mancuerna", classification, topRangeStreak = 1)
+
+                // When
+                val signal = singlePairSignal(pair, classification = classification)
+
+                // Then
+                assertEquals(classification, ActionSignal.Consolidating(1), signal)
+            }
         }
 
     @Test
@@ -350,14 +370,16 @@ class GetSessionSummaryUseCaseTest {
         }
 
     @Test
-    fun `given the fourth consolidation, when building the summary, then it is time to raise without a number`() =
+    fun `given the second consolidation, when building the summary, then it is time to raise without a number`() =
         runTest {
-            // HU-54 QA-01, QA-03: «Es momento de subir el peso — tú eliges cuánto»
-            val signal = singlePairSignal(
-                pair(6L, "Mancuerna", "CONSOLIDATION", avgWeightKg = 60.0, topRangeStreak = 4),
-                classification = "CONSOLIDATION",
-            )
-            assertEquals(ActionSignal.IncreaseLoad(4), signal)
+            // Given — HU-54 QA-01, QA-03: «Es momento de subir el peso — tú eliges cuánto»
+            val pair = pair(6L, "Mancuerna", "CONSOLIDATION", avgWeightKg = 60.0, topRangeStreak = 2)
+
+            // When
+            val signal = singlePairSignal(pair, classification = "CONSOLIDATION")
+
+            // Then
+            assertEquals(ActionSignal.IncreaseLoad(2), signal)
         }
 
     @Test
@@ -371,9 +393,9 @@ class GetSessionSummaryUseCaseTest {
     }
 
     @Test
-    fun `given a bodyweight pair that admits added weight, when four top sessions close, then add ballast`() =
+    fun `given a bodyweight pair that admits added weight, when two sessions count, then add ballast`() =
         runTest {
-            // HU-54 QA-21: Dominadas with Barra Fija, without external load
+            // Given — HU-54 QA-21: Dominadas with Barra Fija, without external load
             coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
                 info = info,
                 exercises = listOf(exercise().copy(isBodyweight = 1)),
@@ -382,12 +404,17 @@ class GetSessionSummaryUseCaseTest {
                         5L,
                         "Barra Fija",
                         "MAINTENANCE",
-                        topRangeStreak = 4,
+                        topRangeStreak = 2,
                         admitsAddedWeight = true,
                     ),
                 ),
             )
-            assertEquals(ActionSignal.AddExtraWeight(4), useCase(sessionId).exercises.single().signal)
+
+            // When
+            val signal = useCase(sessionId).exercises.single().signal
+
+            // Then
+            assertEquals(ActionSignal.AddExtraWeight(2), signal)
         }
 
     @Test
@@ -398,16 +425,16 @@ class GetSessionSummaryUseCaseTest {
                 info = info,
                 exercises = listOf(exercise().copy(isBodyweight = 1)),
                 pairs = listOf(
-                    pair(9L, "Peso Corporal", "MAINTENANCE", topRangeStreak = 4),
+                    pair(9L, "Peso Corporal", "MAINTENANCE", topRangeStreak = 2),
                 ),
             )
             assertTrue(useCase(sessionId).exercises.single().signal is ActionSignal.BodyweightSignal)
         }
 
     @Test
-    fun `given the assisted pull-up machine at 4 de 4, when building the summary, then there is no raise`() =
+    fun `given the assisted pull-up machine at 2 de 2, when building the summary, then there is no raise`() =
         runTest {
-            // HU-54 QA-22: progressing there is removing counterweight
+            // Given — HU-54 QA-22: progressing there is removing counterweight
             coEvery { repository.getSessionSummaryData(sessionId) } returns SessionSummaryData(
                 info = info,
                 exercises = listOf(exercise().copy(isBodyweight = 1)),
@@ -416,12 +443,16 @@ class GetSessionSummaryUseCaseTest {
                         19L,
                         "Máquina de Dominadas Asistidas",
                         "CONSOLIDATION",
-                        topRangeStreak = 4,
+                        topRangeStreak = 2,
                         admitsAddedWeight = true,
                     ),
                 ),
             )
+
+            // When
             val signal = useCase(sessionId).exercises.single().signal
+
+            // Then
             assertTrue("$signal", signal !is ActionSignal.AddExtraWeight && signal !is ActionSignal.IncreaseLoad)
         }
 }

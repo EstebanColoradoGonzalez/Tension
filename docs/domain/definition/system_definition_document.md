@@ -25,7 +25,7 @@
 - **Cero improvisación:** Cada sesión tiene rutina, versión, ejercicios y cargas objetivo prescritas antes de comenzar, derivadas exclusivamente del historial del ejecutante.
 - **Cero estancamiento invisible:** Toda meseta es detectada a más tardar en la tercera sesión consecutiva sin progresión y posee un diagnóstico causal asociado.
 - **Trazabilidad completa:** Cualquier ejercicio puede mostrar su historial completo con clasificación de progresión por sesión en cualquier momento.
-- **Decisiones basadas en evidencia propia:** Toda prescripción de carga se deriva de la Regla de Doble Umbral (condición objetiva de repeticiones y reserva), no de sensaciones.
+- **Decisiones basadas en evidencia propia:** La indicación de subir el peso se deriva de una condición objetiva —12 o más repeticiones en la primera serie durante 2 sesiones seguidas con el mismo peso (HU-60)—, no de sensaciones.
 - **Registro sin fricción:** Una serie se registra en máximo tres interacciones, con el peso de la última sesión precargado por el sistema.
 - **Resiliencia total:** Los datos permanecen íntegros ante cierres inesperados, ausencias prolongadas del ejecutante y cambios de dispositivo.
 
@@ -104,7 +104,7 @@
 
 *Cómo circulan la información y las acciones para generar crecimiento o mantener el equilibrio.*
 
-- **Bucle de Refuerzo (Progresión):** El ejecutante entrena y registra datos → el sistema analiza los registros y calcula la progresión → el sistema prescribe la carga objetivo para la próxima sesión (incrementada si se cumplió el Doble Umbral) → el ejecutante entrena con mayor carga → genera nuevos registros con mayor tonelaje → el sistema confirma la progresión y vuelve a prescribir. Cada ciclo refuerza el anterior, produciendo acumulación de estímulo creciente.
+- **Bucle de Refuerzo (Progresión):** El ejecutante entrena y registra datos → el sistema analiza los registros y calcula la progresión → el sistema indica si toca subir el peso en la próxima sesión (si la primera serie llegó a 12 repeticiones en 2 sesiones seguidas) → el ejecutante entrena con mayor carga → genera nuevos registros con mayor tonelaje → el sistema confirma la progresión y vuelve a empezar la cuenta. Cada ciclo refuerza el anterior, produciendo acumulación de estímulo creciente.
 - **Bucle de Corrección de Meseta:** N sesiones consecutivas sin sumar repeticiones en ninguna serie activan el estado de meseta → el sistema diagnostica la causa probable (límite de carga, carga conservadora, fatiga sistémica) → propone, sin pesos numéricos, revisar descanso, técnica y esfuerzo; bajar el peso un escalón y reconstruir de 8 a 12; o cambiar a la alternativa del puesto → el estímulo cambia → una serie vuelve a sumar repeticiones y la meseta se resuelve sola (HU-53).
 
 ### 4.2. Absorción de Anomalías (Resiliencia)
@@ -139,7 +139,7 @@
 *Restricciones finitas bajo las que el sistema está forzado a operar.*
 
 - **Restricción 1 — Rango de esfuerzo percibido:** El sistema opera con una escala de reserva de esfuerzo de tres valores enteros: 0 (al fallo técnico), 1 (una repetición en reserva) y 2 (dos o más repeticiones en reserva). La escala no es continua ni admite valores decimales.
-- **Restricción 2 — La subida de carga la decide el ejecutante (HU-54):** El sistema no fija ni sugiere el incremento de carga. Los saltos reales dependen del implemento y del gimnasio —mancuernas de 2.5 en 2.5 kg, poleas de 10 en 10 lb, un disco extra sobre la pila de una máquina al tope— y no se parametrizan. Tras cuatro sesiones de consolidación el sistema indica que es momento de subir y exige que la primera serie siguiente con ese implemento supere el peso dominado; cuánto subir lo decide el ejecutante.
+- **Restricción 2 — La subida de carga la decide el ejecutante (HU-54):** El sistema no fija ni sugiere el incremento de carga. Los saltos reales dependen del implemento y del gimnasio —mancuernas de 2.5 en 2.5 kg, poleas de 10 en 10 lb, un disco extra sobre la pila de una máquina al tope— y no se parametrizan. Tras dos sesiones seguidas con 12 o más repeticiones en la primera serie (HU-60) el sistema indica que es momento de subir y exige que la primera serie siguiente con ese implemento supere el peso dominado; cuánto subir lo decide el ejecutante.
 - **Restricción 3 — Umbral de detección de meseta:** El sistema no puede declarar meseta antes de la tercera sesión consecutiva sin progresión del mismo ejercicio. Dos sesiones sin progresión son insuficientes para clasificar el estado.
 - **Restricción 4 — Retirada (HU-51).** Sin contenido vigente; se conserva el número para no romper referencias.
 - **Restricción 5 — Funcionamiento sin conectividad:** El sistema opera en su totalidad de forma local en el dispositivo del ejecutante. No existe ninguna funcionalidad que requiera conexión a redes externas o servicios remotos.

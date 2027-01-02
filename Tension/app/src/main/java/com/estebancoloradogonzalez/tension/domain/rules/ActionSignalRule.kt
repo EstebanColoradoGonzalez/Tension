@@ -10,7 +10,7 @@ object ActionSignalRule {
      *
      * Since HU-46 a [rangeSignal] — the reading of the pair against the 8–12 range —
      * **prevails** over the comparison with the previous session, also on the first session:
-     * the range needs no history to say «1 de 4» (CA-46.01). It is `null` for
+     * the range needs no history to say «1 de 2» (CA-60.04). It is `null` for
      * isometric exercises and pairs that have no weight signal at all (CA-46.15, CA-46.16),
      * and then the reading of always applies.
      *

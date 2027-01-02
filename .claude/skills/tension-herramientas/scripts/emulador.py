@@ -39,7 +39,6 @@ KNOWN_FAILURES = {
     "CargaRealPesoCorporalTest > given_bodyweight_sets_when_the_session_is_read_then_its_tonnage_is_the_real_load",
     "EntrenarSinDescargasTest > given_a_routine_that_stalls_when_the_microcycle_completes_then_it_counts_and_rotates",
     "EntrenarSinDescargasTest > given_a_typed_weight_when_the_next_set_opens_then_it_prefills_that_weight",
-    "ProgresarSumandoRepeticionesTest > given_fewer_sets_than_planned_when_closing_then_the_session_never_consolidates",
 }
 """They already failed before HU-55. Remove them from here once they are fixed."""
 

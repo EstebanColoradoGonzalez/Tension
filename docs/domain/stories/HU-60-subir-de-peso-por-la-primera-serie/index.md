@@ -2,7 +2,7 @@
 story_number: 60
 title: "Subir de peso por la primera serie"
 slug: "subir-de-peso-por-la-primera-serie"
-estado: "Borrador (PO)"
+estado: "Lista para Revisión"
 autor: "esteban.colorado"
 fecha_creacion: "2027-01-01"
 ---
@@ -12,5 +12,5 @@ fecha_creacion: "2027-01-01"
 | Fase | Estado | Fecha |
 |------|--------|-------|
 | Creación HU | ✅ Completada | 2027-01-01 |
-| Refinamiento Técnico | ⏳ Pendiente | |
-| Desarrollo | ⏳ Pendiente | |
+| Refinamiento Técnico | ✅ Completada | 2027-01-02 |
+| Desarrollo | ✅ Completada | 2027-01-02 |

@@ -13,12 +13,10 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
 import com.estebancoloradogonzalez.tension.domain.model.SetSaveResult
 import com.estebancoloradogonzalez.tension.domain.model.WeightUnit
 import com.estebancoloradogonzalez.tension.domain.rules.PlateauThresholdRule
-import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
 import com.estebancoloradogonzalez.tension.domain.util.CurrentDateProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,12 +28,11 @@ import org.junit.runner.RunWith
  * with the tables of `qa.md`. This test watches what no pure rule reaches:
  *
  * - that the close **persists** the pair's classification, streak and `weight_raised`, and
- *   takes the previous session **of the pair** and the planned sets of the slot;
+ *   takes the previous session **of the pair**;
  * - that the plateau counter emits the alert at N with its headline, and that the alert
  *   resolves itself when the counter resets;
  * - that the counting queries treat «Primera sesión» and «Peso ajustado» as neutral;
- * - that the 12-reps notice reads the working weight of the pair's previous session;
- * - that the history and the detail carry the pair's classification with its «n de 4».
+ * - that the history and the detail carry the pair's classification with its «n de 2».
  */
 @RunWith(AndroidJUnit4::class)
 class ProgresarSumandoRepeticionesTest {
@@ -92,38 +89,24 @@ class ProgresarSumandoRepeticionesTest {
         db.close()
     }
 
-    // ----- CA-53.01, CA-53.03, CA-53.13: persisted classification and streak (QA-03, QA-06) -----
+    // ----- CA-53.01, CA-60.01, CA-60.07: persisted classification and streak -----
 
     @Test
     fun given_a_first_session_and_consolidations_when_closing_then_the_pair_persists_class_and_streak() =
         runBlocking {
-            val s0 = closeSession(60.0, 12, 12, 12)
+            val s0 = closeSession(60.0, 11, 10, 9)
             assertEquals("FIRST_SESSION", pairClassification(s0))
             assertEquals(0L, pairStreak(s0))
 
-            val s1 = closeSession(60.0, 12, 12, 12)
+            val s1 = closeSession(60.0, 12, 9, 8)
             assertEquals("CONSOLIDATION", pairClassification(s1))
             assertEquals(1L, pairStreak(s1))
 
-            val s2 = closeSession(60.0, 13, 12, 12)
-            assertEquals(2L, pairStreak(s2))
-
-            val s3 = closeSession(60.0, 12, 12, 11)
-            assertEquals("NO_PROGRESS", pairClassification(s3))
-            assertEquals(0L, pairStreak(s3))
+            val s2 = closeSession(60.0, 11, 9, 8)
+            assertEquals("NO_PROGRESS", pairClassification(s2))
+            assertEquals(0L, pairStreak(s2))
             assertEquals(0L, readLong(pairSql("top_range_streak")))
         }
-
-    @Test
-    fun given_fewer_sets_than_planned_when_closing_then_the_session_never_consolidates() = runBlocking {
-        // QA-24: 2 of 3 sets with 12
-        closeSession(60.0, 12, 12, 12)
-
-        val incomplete = closeSession(60.0, 12, 12)
-
-        assertEquals("NO_PROGRESS", pairClassification(incomplete))
-        assertEquals(0L, pairStreak(incomplete))
-    }
 
     // ----- CA-53.05, CA-53.06, CA-53.11: raise and weight adjusted (QA-09, QA-10, QA-18) -----
 
@@ -183,11 +166,11 @@ class ProgresarSumandoRepeticionesTest {
     fun given_n_sessions_without_progress_when_closing_then_the_plateau_alert_is_emitted_and_resolves_itself() =
         runBlocking {
             val n = effectiveThreshold()
-            closeSession(60.0, 12, 11, 10)
-            repeat(n - 1) { closeSession(60.0, 12, 11, 10) }
+            closeSession(60.0, 11, 10, 9)
+            repeat(n - 1) { closeSession(60.0, 11, 10, 9) }
             assertEquals(0L, activePlateauAlerts())
 
-            closeSession(60.0, 12, 11, 10)
+            closeSession(60.0, 11, 10, 9)
 
             assertEquals(1L, activePlateauAlerts())
             assertEquals(
@@ -199,7 +182,7 @@ class ProgresarSumandoRepeticionesTest {
             )
 
             // A set that gains reps resets the counter and the alert resolves itself
-            closeSession(60.0, 12, 11, 11)
+            closeSession(60.0, 11, 10, 10)
 
             assertEquals(0L, activePlateauAlerts())
             assertEquals(0L, readLong(pairSql("sessions_without_progression")))
@@ -210,36 +193,18 @@ class ProgresarSumandoRepeticionesTest {
     @Test
     fun given_neutral_sessions_when_counting_advance_then_they_enter_neither_numerator_nor_denominator() =
         runBlocking {
-            closeSession(60.0, 12, 10, 10) // First session — neutral
-            closeSession(60.0, 12, 10, 10) // No progress
-            closeSession(60.0, 12, 11, 10) // Progression
-            closeSession(55.0, 12, 12, 12) // Weight adjusted — neutral
-            closeSession(55.0, 12, 12, 12) // Consolidation 1 of 4
-            closeSession(55.0, 12, 12, 12) // Consolidation 2 of 4
+            closeSession(60.0, 11, 10, 10) // First session — neutral
+            closeSession(60.0, 11, 10, 10) // No progress
+            closeSession(60.0, 11, 11, 10) // Progression
+            closeSession(55.0, 11, 10, 10) // Weight adjusted — neutral
+            closeSession(55.0, 12, 10, 10) // Consolidation 1 of 2
+            closeSession(55.0, 12, 10, 10) // Consolidation 2 of 2
 
             val count = db.sessionExerciseDao().getClassificationCountsByPeriod("2000-01-01")
                 .single { it.exerciseId == flatBenchPress }
 
             assertEquals(3, count.positiveCount)
             assertEquals(4, count.totalCount)
-        }
-
-    // ----- CA-53.14: notice at 12 reps with the previous working weight (QA-22) -----
-
-    @Test
-    fun given_the_previous_working_weight_when_registering_12_reps_then_the_notice_depends_on_the_weight() =
-        runBlocking {
-            val first = openSession()
-            assertEquals(SetRangeNotice.TwelveReps(null), register(first, 60.0, 12))
-            repository.closeSession(first)
-
-            closeSession(60.0, 12, 12, 12) // Consolidation 1 of 4
-
-            val session = openSession()
-            assertEquals(SetRangeNotice.TwelveReps(2), register(session, 60.0, 12))
-            assertEquals(SetRangeNotice.TwelveReps(1), register(session, 62.5, 13))
-            assertEquals(SetRangeNotice.TwelveReps(null), register(session, 55.0, 12))
-            assertNull(register(session, 60.0, 11))
         }
 
     // ----- CA-53.13: history and detail with the pair's classification (QA-21) -----
@@ -252,12 +217,12 @@ class ProgresarSumandoRepeticionesTest {
 
             val entry = repository.getExerciseHistory(flatBenchPress).entries.first()
             assertEquals(ProgressionClassification.CONSOLIDATION, entry.classification)
-            assertEquals(1, entry.consolidationStreak)
+            assertEquals(2, entry.consolidationStreak)
 
             val detail = repository.getSessionDetail(consolidated).exercises
                 .single { it.exerciseId == flatBenchPress }
             assertEquals(ProgressionClassification.CONSOLIDATION, detail.classification)
-            assertEquals(1, detail.consolidationStreak)
+            assertEquals(2, detail.consolidationStreak)
         }
 
     // ----- Helpers -----
@@ -274,20 +239,17 @@ class ProgresarSumandoRepeticionesTest {
         sessionId: Long,
         weightKg: Double,
         reps: Int,
-    ): SetRangeNotice? =
-        when (
-            val result = repository.registerSet(
-                sessionExerciseOf(sessionId),
-                weightKg,
-                reps,
-                1,
-                WeightUnit.KG,
-                dumbbell,
-            )
-        ) {
-            is SetSaveResult.Saved -> result.notice
-            is SetSaveResult.Rejected -> error("Rejected by HU-54: ${result.violation}")
-        }
+    ) {
+        val result = repository.registerSet(
+            sessionExerciseOf(sessionId),
+            weightKg,
+            reps,
+            1,
+            WeightUnit.KG,
+            dumbbell,
+        )
+        check(result is SetSaveResult.Saved) { "Rejected by HU-54: $result" }
+    }
 
     /** A Push session with «Press de Banca Plano» at the given weight and reps. */
     private suspend fun closeSession(weightKg: Double, vararg reps: Int): Long {

@@ -18,6 +18,6 @@ data class SessionPreviewExercise(
      */
     val lastWeightKg: Double?,
     val muscleGroup: String?,
-    /** Raise indication or «consolidando n de 4» of that same pair (CA-54.01). */
+    /** Raise indication or «consolidando n de 2» of that same pair (CA-54.01). */
     val rangeSignal: RangeSignal? = null,
 )

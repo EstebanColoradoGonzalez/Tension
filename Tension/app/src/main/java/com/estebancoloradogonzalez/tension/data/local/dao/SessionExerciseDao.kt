@@ -75,12 +75,6 @@ data class SessionExerciseForProgression(
     val progressionDifficulty: String,
     /** Whether the exercise is done to technical failure: outside the 8–12 range (CA-53.17). */
     val isToTechnicalFailure: Int = 0,
-    /**
-     * Sets planned for the exercise in this session — the same resolution as
-     * [SetExerciseInfo.totalSets]. A session consolidates only if it completed them
-     * (CA-53.15).
-     */
-    val plannedSets: Int = 0,
 )
 
 data class ExerciseSummaryDto(
@@ -111,7 +105,7 @@ data class SessionDetailExerciseDto(
     val setCount: Int,
     /** Añadido a aquella sesión, no traído por el plan (HU-43). */
     val isExtra: Boolean,
-    /** The «n de 4» of a «Consolidación»: the highest streak among its pairs (HU-53). */
+    /** The «n de 2» of a «Consolidación»: the highest streak among its pairs (HU-53). */
     val consolidationStreak: Int? = null,
 )
 
@@ -125,7 +119,7 @@ data class ExerciseHistoryEntryDto(
     val avgRir: Double,
     /** Classification of **this pair** at that close (HU-53), not the consolidated one. */
     val classification: String?,
-    /** The «n de 4» of a «Consolidación» of this pair. */
+    /** The «n de 2» of a «Consolidación» of this pair. */
     val consolidationStreak: Int? = null,
 )
 
@@ -296,16 +290,10 @@ interface SessionExerciseDao {
             e.is_bodyweight AS isBodyweight,
             e.is_isometric AS isIsometric,
             e.progression_difficulty AS progressionDifficulty,
-            e.is_to_technical_failure AS isToTechnicalFailure,
-            COALESCE(se.prescribed_sets, pa.sets, 4) AS plannedSets
+            e.is_to_technical_failure AS isToTechnicalFailure
         FROM session_exercise se
         INNER JOIN exercise e ON se.exercise_id = e.id
-        INNER JOIN session s ON se.session_id = s.id
-        LEFT JOIN plan_assignment pa ON pa.routine_version_id = s.routine_version_id
-            AND se.is_extra = 0
-            AND pa.exercise_id = se.exercise_id
         WHERE se.session_id = :sessionId AND se.exercise_id IS NOT NULL
-        GROUP BY se.id
         """,
     )
     suspend fun getSessionExercisesForProgression(sessionId: Long): List<SessionExerciseForProgression>
@@ -563,7 +551,7 @@ interface SessionExerciseDao {
      * implementos produce dos entradas con la misma fecha.
      *
      * Each entry is one pair, so its classification is **the pair's** at that close
-     * (`session_exercise_progression`), with its «n de 4» (HU-53, CA-53.13): the consolidated
+     * (`session_exercise_progression`), with its «n de 2» (HU-53, CA-53.13): the consolidated
      * one of the exercise would put the label of one implement on the row of another.
      */
     @Query(

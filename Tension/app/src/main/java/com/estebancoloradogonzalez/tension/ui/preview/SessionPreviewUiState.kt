@@ -34,6 +34,6 @@ data class PreviewExerciseItem(
     val loadDisplayText: String,
     val isBodyweight: Boolean,
     val showOutOfGymBadge: Boolean,
-    /** Raise indication or «consolidando n de 4» of the pair whose weight is shown (HU-54). */
+    /** Raise indication or «consolidando n de 2» of the pair whose weight is shown (HU-54). */
     val rangeSignal: RangeSignal? = null,
 )

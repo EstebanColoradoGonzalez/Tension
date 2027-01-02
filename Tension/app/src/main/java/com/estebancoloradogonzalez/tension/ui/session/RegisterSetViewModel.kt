@@ -37,7 +37,7 @@ import java.util.Locale
 import javax.inject.Inject
 
 /**
- * Result of registering a set: the live notice, if any (CA-46.05, CA-53.14). When correcting,
+ * Result of registering a set: the live notice, if any (CA-46.05, CA-60.03). When correcting,
  * the number of the corrected set, for the short confirmation (CA-47.04). The screen writes
  * both texts: the ViewModel holds no user-visible wording of the notice.
  */

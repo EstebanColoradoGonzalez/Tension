@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
  * The rules live in `WeightCorrectionRule` and `HypertrophyRangeRule` and are covered on the JVM.
  * What this test watches is what no pure rule reaches:
  *
- * - that the raise indication **is persisted** at 4 de 4 and is not lost until it is fulfilled;
+ * - that the raise indication **is persisted** at 2 de 2 and is not lost until it is fulfilled;
  * - that `registerSet` and `correctSet` **write nothing** when the set breaks a restriction;
  * - that the close reads the lowering as «Peso ajustado» and fulfils the indication;
  * - that the session list shows the last weight and the indication of the pair the set form
@@ -102,10 +102,10 @@ class CorrectWeightInTheMomentTest {
     // ----- CA-54.01, CA-54.03, CA-54.07, CA-54.14 (QA-01, QA-02, QA-05, QA-06, QA-14, QA-24) -----
 
     @Test
-    fun given_four_consolidations_when_the_next_sessions_come_then_the_raise_is_pending_until_fulfilled() =
+    fun given_two_sessions_that_count_when_the_next_sessions_come_then_the_raise_is_pending_until_fulfilled() =
         runBlocking {
-            // Given — first session + 4 consolidations with 60 kg
-            repeat(5) { closeBench(dumbbell, 60.0, 12, 12, 12) }
+            // Given — two sessions with 12 in the first set with 60 kg
+            repeat(2) { closeBench(dumbbell, 60.0, 12, 12, 12) }
             assertEquals(1L, pairLong("raise_pending", flatBenchPress, dumbbell))
             assertEquals(60.0, pairDouble("mastered_weight_kg", flatBenchPress, dumbbell)!!, 0.001)
 
@@ -117,7 +117,7 @@ class CorrectWeightInTheMomentTest {
             val session = openPush()
             val shown = benchInList(session)
             assertEquals(60.0, shown.lastWeightKg!!, 0.001)
-            assertEquals(RangeSignal.Increase(4), shown.rangeSignal)
+            assertEquals(RangeSignal.Increase(2), shown.rangeSignal)
 
             // When — the first set keeps the mastered weight (QA-05)
             val rejected = register(benchOf(session), dumbbell, 60.0, 12)
@@ -183,7 +183,7 @@ class CorrectWeightInTheMomentTest {
     fun given_the_correction_of_the_last_set_when_it_breaks_a_restriction_then_nothing_is_written() =
         runBlocking {
             // Given — a pending raise over 60 kg
-            repeat(5) { closeBench(dumbbell, 60.0, 12, 12, 12) }
+            repeat(2) { closeBench(dumbbell, 60.0, 12, 12, 12) }
             val session = openPush()
             val se = benchOf(session)
             register(se, dumbbell, 62.5, 10)
@@ -233,15 +233,15 @@ class CorrectWeightInTheMomentTest {
     // ----- CA-54.12 (QA-20, QA-21, QA-22) -----
 
     @Test
-    fun given_pull_ups_at_4_de_4_when_ballast_is_added_then_the_raise_is_fulfilled_and_the_streak_restarts() =
+    fun given_pull_ups_at_2_de_2_when_ballast_is_added_then_the_raise_is_fulfilled_and_the_streak_restarts() =
         runBlocking {
-            // Given — first session + 4 consolidations with Barra Fija, without ballast
-            repeat(5) { closePullUps(pullUpBar, 0.0, 12, 12, 12) }
+            // Given — two sessions with 12 in the first set with Barra Fija, without ballast
+            repeat(2) { closePullUps(pullUpBar, 0.0, 12, 12, 12) }
             assertEquals(1L, pairLong("raise_pending", pullUps, pullUpBar))
 
             val session = openPullUps()
             val se = pullUpsOf(session)
-            assertEquals(RangeSignal.AddExtraWeight(4), pullUpsInList(session).rangeSignal)
+            assertEquals(RangeSignal.AddExtraWeight(2), pullUpsInList(session).rangeSignal)
 
             // When — the bar without ballast is rejected; with ballast first, it is free
             assertEquals(SetSaveResult.Rejected(SetLoadViolation.BallastRequired), register(se, pullUpBar, 0.0, 12))
@@ -255,10 +255,10 @@ class CorrectWeightInTheMomentTest {
         }
 
     @Test
-    fun given_the_assisted_machine_at_4_de_4_when_closing_then_there_is_no_indication_nor_block() =
+    fun given_the_assisted_machine_at_2_de_2_when_closing_then_there_is_no_indication_nor_block() =
         runBlocking {
             // Given / When — QA-22
-            repeat(5) { closePullUps(assistedMachine, 0.0, 12, 12, 12) }
+            repeat(2) { closePullUps(assistedMachine, 0.0, 12, 12, 12) }
 
             // Then
             assertEquals(0L, pairLong("raise_pending", pullUps, assistedMachine))

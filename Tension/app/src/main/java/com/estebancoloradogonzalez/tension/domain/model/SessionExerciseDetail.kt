@@ -29,7 +29,7 @@ data class SessionExerciseDetail(
     val isExtra: Boolean = false,
     /**
      * Indication of the same pair as [lastWeightKg]: the raise still pending and not yet
-     * fulfilled (HU-54, CA-54.01) or «consolidando n de 4» (CA-53.03). `null` when there is
+     * fulfilled (HU-54, CA-54.01) or «consolidando n de 2» (CA-60.05). `null` when there is
      * nothing to say or the exercise has no weight signal (isometric, technical failure,
      * bodyweight without «Peso Añadido»).
      */

@@ -197,9 +197,9 @@ class ActionSignalRuleTest {
     }
 
     @Test
-    fun `given a bodyweight pair at 4 de 4, when resolving, then it is time to add ballast without a number`() {
+    fun `given a bodyweight pair at 2 de 2, when resolving, then it is time to add ballast without a number`() {
         // Given — HU-54 QA-21: Dominadas with Barra Fija
-        val rangeSignal = RangeSignal.AddExtraWeight(4)
+        val rangeSignal = RangeSignal.AddExtraWeight(2)
 
         // When
         val result = resolve(
@@ -209,7 +209,7 @@ class ActionSignalRuleTest {
         )
 
         // Then
-        assertEquals(ActionSignal.AddExtraWeight(4), result)
+        assertEquals(ActionSignal.AddExtraWeight(2), result)
     }
 
     // --- Helper factory ---

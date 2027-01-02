@@ -36,7 +36,7 @@ python .claude/skills/tension-herramientas/scripts/<script>.py
 - **Si dice DETENIDO, busca la causa.** No lo repitas ni subas el límite.
 - **`cerrar.py` se niega** con tareas sin marcar, huecos o código sin verificar. Resuelve la causa; no edites los archivos a mano para evitarlo.
 - **No cierres lo que no iniciaste:** puede haber otra sesión con su propio emulador. Si falta memoria, dilo.
-- `KNOWN_FAILURES`, en `emulador.py`, son cuatro pruebas que ya fallaban. No agregues ninguna sin decírselo al usuario.
+- `KNOWN_FAILURES`, en `emulador.py`, son tres pruebas que ya fallaban. No agregues ninguna sin decírselo al usuario.
 - Si un script falla por un defecto propio, corrígelo aquí y registra el aprendizaje.
 
 ## Guiones del emulador

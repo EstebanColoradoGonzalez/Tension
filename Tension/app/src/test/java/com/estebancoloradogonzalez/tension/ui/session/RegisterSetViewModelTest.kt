@@ -786,7 +786,7 @@ class RegisterSetViewModelTest {
         coEvery { getRegisterSetInfoUseCase(sessionExerciseId) } returns info(lastWeightKg = 60.0)
         coEvery {
             registerSetUseCase(any(), any(), any(), any(), any(), any(), any())
-        } returns SetSaveResult.Saved(SetRangeNotice.TwelveReps(sessionNumber = 2))
+        } returns SetSaveResult.Saved(SetRangeNotice.SessionCounts(sessionNumber = 1))
 
         val viewModel = createViewModel()
         advanceUntilIdle()
@@ -801,7 +801,7 @@ class RegisterSetViewModelTest {
         advanceUntilIdle()
 
         coVerify { registerSetUseCase(sessionExerciseId, any(), 12, 1, any(), any(), any()) }
-        assertEquals(listOf(SetRegistered(notice = SetRangeNotice.TwelveReps(sessionNumber = 2))), results)
+        assertEquals(listOf(SetRegistered(notice = SetRangeNotice.SessionCounts(sessionNumber = 1))), results)
         collector.cancel()
     }
 

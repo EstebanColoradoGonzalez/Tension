@@ -8,7 +8,7 @@ import com.estebancoloradogonzalez.tension.domain.rules.RangeSignal
 /**
  * The indication an exercise carries next to its weight, in the session list and in the
  * preview (HU-54, CA-54.01): «▲ Es momento de subir el peso — tú eliges cuánto», «▲ Es momento
- * de agregar lastre — tú eliges cuánto» or «· consolidando n de 4» (CA-53.03). Never a weight
+ * de agregar lastre — tú eliges cuánto» or «· consolidando n de 2» (CA-60.05). Never a weight
  * nor an increment (CA-54.02), and always with a symbol, never by color alone (RNF05). Inside
  * the range nothing is said: keeping the weight is what the weight already expresses.
  *

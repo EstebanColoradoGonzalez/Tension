@@ -502,7 +502,7 @@ class SessionRepositoryImpl @Inject constructor(
      * The weight is the last one registered with the pair ([PrefilledLoadRule]); a pair without
      * external load has none to show. The indication is the raise **still** pending — one
      * fulfilled in the session in course no longer shows (CA-54.01, QA-06) — or «consolidando
-     * n de 4». Isometric and technical-failure exercises have none: they are outside the 8–12
+     * n de 2». Isometric and technical-failure exercises have none: they are outside the 8–12
      * range (CA-54.16). Neither has a pair that cannot earn a raise (CA-54.12).
      */
     @Suppress("LongParameterList")
@@ -637,12 +637,14 @@ class SessionRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Live notice of a set (CA-53.14, CA-54.04, CA-54.09). Nothing for isometric or
-     * technical-failure exercises, which are outside the 8–12 range (CA-53.17). [sessionSets]
-     * are the sets of the session exercise up to and including this one: the first of them is
-     * set 1 of the session, and those of the pair tell whether this set completes the session.
-     * The streak read is the pair's **before** this session, and the previous working weight is
-     * the last set of its most recent closed session (RN-2).
+     * Live notice of a set (CA-54.04, CA-60.03). Nothing for isometric or technical-failure
+     * exercises, which are outside the 8–12 range (CA-53.17). [sessionSets] are the sets of the
+     * session exercise up to and including this one: they tell whether it is set 1 of the
+     * session and whether it is the first one of its pair (CA-60.12). The streak read is the
+     * pair's **before** this session.
+     *
+     * A bodyweight pair whose pending ballast was already added in this session closes with its
+     * streak at 0 (CA-54.12), so its first set announces no count.
      */
     @Suppress("LongParameterList")
     private suspend fun rangeNotice(
@@ -655,25 +657,21 @@ class SessionRepositoryImpl @Inject constructor(
     ): SetRangeNotice? {
         if (info.isIsometric == 1 || info.isToTechnicalFailure == 1) return null
         val progression = exerciseProgressionDao.getByPair(info.exerciseId, equipmentTypeId)
-        val previousWorkingWeightKg = exerciseSetDao
-            .getLastHistoricalSetsForPair(info.exerciseId, equipmentTypeId, info.sessionId)
-            .lastOrNull()?.weightKg
         val hasExternalLoad = profile.hasExternalLoad(equipmentTypeId)
+        val ballastJustAdded = progression?.raisePending == 1 &&
+            !hasExternalLoad &&
+            WeightCorrectionRule.ballastAdded(sessionSets, profile.addedWeightEquipmentTypeId)
         return HypertrophyRangeRule.setNotice(
             reps = reps,
             weightKg = weightKg,
             isFirstSetOfSession = sessionSets.size == 1,
-            sessionPairSets = sessionSets
-                .filter { it.equipmentTypeId == equipmentTypeId }
-                .map { RangeSet(it.weightKg, it.reps) },
-            plannedSets = info.totalSets,
-            previousWorkingWeightKg = previousWorkingWeightKg,
+            isFirstSetOfPair = sessionSets.count { it.equipmentTypeId == equipmentTypeId } == 1,
             streak = ConsolidationStreak(
                 count = progression?.topRangeStreak ?: 0,
                 weightKg = progression?.topRangeWeightKg,
             ),
             hasExternalLoad = hasExternalLoad,
-            canEarnRaise = profile.canEarnRaise(equipmentTypeId),
+            canEarnRaise = profile.canEarnRaise(equipmentTypeId) && !ballastJustAdded,
         )
     }
 
@@ -1298,7 +1296,6 @@ class SessionRepositoryImpl @Inject constructor(
                     HypertrophyRangeRule.readSession(
                         current = pairSets.map { RangeSet(it.weightKg, it.reps) },
                         previous = previousSetDtos.map { RangeSet(it.weightKg, it.reps) },
-                        plannedSets = exercise.plannedSets,
                         previousStreak = currentProgression
                             ?.let { ConsolidationStreak(it.topRangeStreak, it.topRangeWeightKg) }
                             ?: ConsolidationStreak.NONE,
@@ -1308,6 +1305,7 @@ class SessionRepositoryImpl @Inject constructor(
                             equipmentTypeId = equipmentTypeId,
                             hasExternalLoad = hasExternalLoad,
                         ),
+                        previousWeightLowered = previousSessionLowered(previousSetDtos, hasExternalLoad),
                     )
                 } else {
                     null
@@ -1344,7 +1342,7 @@ class SessionRepositoryImpl @Inject constructor(
 
                 // The raise indication (CA-54.01). A pending raise fulfilled in this session is
                 // cleared; on a pair without external load fulfilling it — adding ballast —
-                // also restarts its streak (CA-54.12). Otherwise reaching 4 de 4 on a pair that
+                // also restarts its streak (CA-54.12). Otherwise reaching 2 de 2 on a pair that
                 // can earn it sets it, with the weight just mastered; and it stays set while it
                 // is not fulfilled, whatever later sessions read.
                 val fulfilled = currentProgression.raisePending == 1 &&
@@ -1398,12 +1396,14 @@ class SessionRepositoryImpl @Inject constructor(
                     ),
                 )
 
-                val lastSet = pairSets.last()
+                // The headline names the working weight (CA-60.14). A session with the mandatory
+                // lowering resets the counter, so in the range it is always the first set's.
+                val workingSet = if (inRange) pairSets.first() else pairSets.last()
                 stalledCandidates.add(
                     StalledCandidate(
                         counter = newCounter,
-                        workingWeightKg = if (hasExternalLoad) lastSet.weightKg else null,
-                        captureUnit = WeightUnit.fromCode(lastSet.captureUnit),
+                        workingWeightKg = if (hasExternalLoad) workingSet.weightKg else null,
+                        captureUnit = WeightUnit.fromCode(workingSet.captureUnit),
                     ),
                 )
             }
@@ -1454,6 +1454,19 @@ class SessionRepositoryImpl @Inject constructor(
         try { evaluateLowProgressionRate(today) } catch (_: Exception) { }
         try { evaluateRirOutOfRange(today) } catch (_: Exception) { }
         try { evaluateTonnageDrop(today) } catch (_: Exception) { }
+    }
+
+    /**
+     * Whether the previous session of a pair applied the mandatory lowering (CA-60.09). It can
+     * only have if the first set of the pair was set 1 of its session.
+     */
+    private fun previousSessionLowered(pairSets: List<ExerciseSetData>, hasExternalLoad: Boolean): Boolean {
+        val first = pairSets.firstOrNull()?.takeIf { it.setNumber == 1 } ?: return false
+        return WeightCorrectionRule.appliedLowering(
+            sessionSets = pairSets.map { it.toSessionSet() },
+            equipmentTypeId = first.equipmentTypeId,
+            hasExternalLoad = hasExternalLoad,
+        )
     }
 
     /** A pair of the closed session, as the plateau headline needs it (CA-53.08). */

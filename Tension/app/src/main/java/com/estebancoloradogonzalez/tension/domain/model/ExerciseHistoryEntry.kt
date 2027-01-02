@@ -11,6 +11,6 @@ data class ExerciseHistoryEntry(
     val avgRir: Double,
     /** Classification of this pair at that close (HU-53). */
     val classification: ProgressionClassification?,
-    /** The «n de 4» when [classification] is a «Consolidación» (HU-53); null otherwise. */
+    /** The «n de 2» when [classification] is a «Consolidación» (HU-53); null otherwise. */
     val consolidationStreak: Int? = null,
 )

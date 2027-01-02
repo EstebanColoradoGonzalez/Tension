@@ -60,7 +60,7 @@ data class RegisterSetUiState(
     val minSeconds: Int? = null,
     val maxSeconds: Int? = null,
     /**
-     * Notice of the previous set of this exercise in the session (HU-46, CA-46.05, CA-53.14).
+     * Notice of the previous set of this exercise in the session (HU-46, CA-46.05, CA-60.03).
      * The screen writes it above the form without covering it: it is read right when the
      * weight is chosen.
      */

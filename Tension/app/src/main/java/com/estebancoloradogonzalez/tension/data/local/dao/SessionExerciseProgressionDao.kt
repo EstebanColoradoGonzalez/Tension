@@ -104,6 +104,10 @@ interface SessionExerciseProgressionDao {
      * Pairs whose working weight changed in any of the given sessions — raised, or lowered
      * into a «Peso ajustado» (HU-53, CA-53.11). Their tonnage does not enter the
      * microcycle comparison: it moved because the weight did, not because the effort fell.
+     *
+     * The same goes for a pair of the 8–12 range — the ones with a streak — that lowered the
+     * weight after its first set by choice (CA-60.08): its classification does not say it,
+     * because the working weight is the one of the first set, so it is read from the sets.
      */
     @Query(
         """
@@ -113,7 +117,25 @@ interface SessionExerciseProgressionDao {
         FROM session_exercise_progression sep
         INNER JOIN session_exercise se ON sep.session_exercise_id = se.id
         WHERE se.session_id IN (:sessionIds)
-          AND (sep.weight_raised = 1 OR sep.progression_classification = 'WEIGHT_ADJUSTED')
+          AND (
+              sep.weight_raised = 1
+              OR sep.progression_classification = 'WEIGHT_ADJUSTED'
+              OR (
+                  sep.top_range_streak IS NOT NULL
+                  AND EXISTS (
+                      SELECT 1 FROM exercise_set es
+                      WHERE es.session_exercise_id = sep.session_exercise_id
+                        AND es.equipment_type_id = sep.equipment_type_id
+                        AND es.weight_kg <= -0.01 + (
+                            SELECT es1.weight_kg FROM exercise_set es1
+                            WHERE es1.session_exercise_id = sep.session_exercise_id
+                              AND es1.equipment_type_id = sep.equipment_type_id
+                            ORDER BY es1.set_number ASC
+                            LIMIT 1
+                        )
+                  )
+              )
+          )
         """,
     )
     suspend fun getWeightChangedPairsBySessionIds(sessionIds: List<Long>): List<ExercisePairKey>
@@ -131,7 +153,7 @@ data class SessionPairSummaryDto(
     val setCount: Int,
     val previousTotalReps: Int?,
     /**
-     * Consolidation streak after this close: the «n de 4» (HU-53). Null when the close did not
+     * Consolidation streak after this close: the «n de 2» (HU-60). Null when the close did not
      * read the pair by the 8–12 range — isometric and technical-failure exercises.
      */
     val topRangeStreak: Int? = null,

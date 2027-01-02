@@ -4,10 +4,10 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionClassificatio
 import kotlin.math.abs
 
 /**
- * Consecutive consolidation sessions of a pair **with the same working weight**, and that
- * weight (HU-53, CA-53.03). `count = 0` means there is no streak, and then the weight is
- * irrelevant. The count never goes past [HypertrophyRangeRule.SESSIONS_TO_INCREASE]: a fifth
- * consolidation with the same weight is still «4 de 4» (CA-53.04).
+ * Consecutive sessions of a pair that count for the raise **with the same working weight**, and that
+ * weight (CA-60.02). `count = 0` means there is no streak, and then the weight is
+ * irrelevant. The count never goes past [HypertrophyRangeRule.SESSIONS_TO_INCREASE]: a third
+ * session with the same weight is still «2 de 2» (HU-60, RN-2).
  */
 data class ConsolidationStreak(
     val count: Int,
@@ -29,7 +29,7 @@ data class SessionRangeReading(
     val classification: ProgressionClassification,
     /** The streak **after** this session. */
     val streak: ConsolidationStreak,
-    /** Weight of the last registered set (RN-2). Zero without external load. */
+    /** See [HypertrophyRangeRule.workingWeight]. Zero without external load. */
     val workingWeightKg: Double,
     /** The working weight went up over the previous session of the pair. */
     val weightRaised: Boolean,
@@ -47,14 +47,14 @@ sealed interface RangeSignal {
     /** «Es momento de agregar lastre — tú eliges cuánto»: [Increase] without external load (CA-54.12). */
     data class AddExtraWeight(val streak: Int) : RangeSignal
 
-    /** Consolidating the weight: «Consolidando — sesión n de 4 con 12 en todas las series». */
+    /** Consolidating the weight: «Consolidando — sesión n de 2 con 12 en la primera serie». */
     data class Consolidating(val streak: Int) : RangeSignal
 
     /** Inside the range, or a pair with no weight signal at all. Keep the weight. */
     data object InRange : RangeSignal
 }
 
-/** Live notice right after a set is registered (CA-53.14, CA-54.04, CA-54.09). */
+/** Live notice right after a set is registered (CA-54.04, CA-60.03). */
 sealed interface SetRangeNotice {
     /**
      * «No llegaste a 8 repeticiones: este peso es demasiado alto. Baja el peso para la siguiente
@@ -63,17 +63,16 @@ sealed interface SetRangeNotice {
     data object LowerNextSet : SetRangeNotice
 
     /**
-     * «12 repeticiones: si todas las series llegan a 12, esta sesión cuenta para subir el peso
-     * (n de 4)», or just «12 repeticiones» when [sessionNumber] is null — the first session of
-     * the pair, or a weight below the previous one, never adds to the streak.
+     * «12 repeticiones en la primera serie: esta sesión cuenta para subir el peso (n de 2)»,
+     * while the session does not complete the count.
      */
-    data class TwelveReps(val sessionNumber: Int?) : SetRangeNotice
+    data class SessionCounts(val sessionNumber: Int) : SetRangeNotice
 
     /**
-     * The set that completes the fourth consolidation session (CA-54.09): «Es momento de subir
-     * el peso — tú eliges cuánto», or «…agregar lastre…» when [addBallast].
+     * The session completes the count: «…en la próxima sesión toca subir el peso (2 de 2)», or
+     * «…toca agregar lastre (2 de 2)» when [addBallast].
      */
-    data class RaiseDue(val addBallast: Boolean) : SetRangeNotice
+    data class RaiseNextSession(val addBallast: Boolean) : SetRangeNotice
 }
 
 /**
@@ -81,17 +80,17 @@ sealed interface SetRangeNotice {
  * reps and build up to 12.
  *
  * Since HU-53 this rule holds **the single reading of the session** of the exercises of the
- * range. It replaces two readings that contradicted each other — the classification of HU-10
- * (total reps, average weight, RIR) and the majority reading of HU-46 — with three ideas:
+ * range, and since HU-60 the **first set** of the pair rules it, because it measures strength
+ * without the fatigue of the exercise:
  *
- * - **Progressing is adding reps.** With the same working weight, gaining one rep in *any*
- *   set over the same set of the previous session is progression, even if another set lost
- *   one. The drop from set 1 to set 3 within a session is normal fatigue and is never read.
- * - **Consolidating is mastering the weight.** A session counts for the streak only if
- *   **every** planned set reached 12 with the working weight. Four in a row: raise.
- * - **Adjusting the weight never punishes.** Any drop of the working weight is «Peso
- *   ajustado» and becomes the new baseline. So is a session in which the mandatory lowering of
- *   HU-54 was applied, whatever its working weight (CA-54.06).
+ * - **The first set decides the raise.** 12 or more reps in it make the session count, whatever
+ *   the other sets did. Two in a row with the same weight: raise.
+ * - **Progressing is adding reps.** Gaining one rep in *any* set over the same set of the
+ *   previous session, done with the same weight, is progression, even if another set lost one.
+ *   The drop from set 1 to set 3 within a session is normal fatigue and is never read.
+ * - **Adjusting the weight never punishes.** A lower working weight is «Peso ajustado» and
+ *   becomes the new baseline. So is a session in which the mandatory lowering of HU-54 was
+ *   applied, whatever its working weight (CA-54.06).
  *
  * The RIR never enters (CA-53.18), nor does the average weight. Isometric and
  * technical-failure exercises are **not** passed to this rule (CA-53.17).
@@ -100,93 +99,85 @@ object HypertrophyRangeRule {
 
     const val RANGE_MIN = 8
     const val RANGE_MAX = 12
-    const val SESSIONS_TO_INCREASE = 4
+    const val SESSIONS_TO_INCREASE = 2
 
     private const val WEIGHT_TOLERANCE = 0.01
 
-    /** Working weight of a session: the weight of its **last registered set** (RN-2). */
-    fun workingWeight(sets: List<RangeSet>): Double = sets.lastOrNull()?.weightKg ?: 0.0
+    /**
+     * Working weight of a session of one pair: the weight of its **first set** (HU-60, RN-3).
+     * With the mandatory lowering applied — [weightLowered] — that first weight was the
+     * mistake, and the baseline is the last registered one (CA-60.09).
+     */
+    fun workingWeight(sets: List<RangeSet>, weightLowered: Boolean = false): Double {
+        val set = if (weightLowered) sets.lastOrNull() else sets.firstOrNull()
+        return set?.weightKg ?: 0.0
+    }
 
     /**
-     * Reads a closed session of one pair against the previous session of the **same pair**
-     * (RN-3, RN-4). The first condition that holds wins:
+     * The streak after a session whose first set of the pair is [firstSet]. Under 12 reps it
+     * goes back to 0 (CA-60.07); with 12 or more it continues the one held by the same weight,
+     * or starts at 1 with any other, higher or lower (CA-60.06). The close and the live notice
+     * share it, so the two can never disagree.
+     */
+    private fun streakAfter(firstSet: RangeSet, previousStreak: ConsolidationStreak): ConsolidationStreak {
+        if (firstSet.reps < RANGE_MAX) return ConsolidationStreak.NONE
+        val continues = previousStreak.count > 0 && isSame(previousStreak.weightKg, firstSet.weightKg)
+        val count = if (continues) (previousStreak.count + 1).coerceAtMost(SESSIONS_TO_INCREASE) else 1
+        return ConsolidationStreak(count = count, weightKg = firstSet.weightKg)
+    }
+
+    /**
+     * Reads a closed session of one pair against the previous session of the **same pair**.
+     * The first condition that holds wins:
      *
-     * 1. **Primera sesión** — [previous] is empty.
-     * 2. **Peso ajustado** — the working weight went down, or [weightLowered]: the mandatory
-     *    lowering was applied in the session (CA-54.06), and then it is not compared with the
-     *    previous session at all.
-     * 3. **Consolidación n de 4** — at least [plannedSets] sets, all with 12 or more reps and
-     *    registered with the working weight. `n` continues the streak with the same weight,
-     *    and starts at 1 after a raise (CA-53.06).
-     * 4. **Progresión** — the weight went up, or a common position registered with the
-     *    working weight in both sessions gained reps.
+     * 1. **Primera sesión** — [previous] is empty. It may already count (CA-60.04).
+     * 2. **Peso ajustado** — [weightLowered], and then it never counts (CA-60.09); or the
+     *    working weight went down, and then it may count with the new weight (CA-60.06).
+     * 3. **Consolidación n de 2** — the first set reached 12 reps (CA-60.01).
+     * 4. **Progresión** — the working weight went up, or a set gained reps over the same set of
+     *    the previous session done with the same weight (CA-60.07).
      * 5. **Sin avance** — none of the above.
      *
-     * Only consolidation keeps a streak; any other reading resets it (CA-53.09). The number of
-     * sets may differ between the two sessions: positions are compared only where both have
-     * one (CA-53.15).
+     * The planned sets never enter: one registered set is enough, and the number of sets may
+     * differ between the two sessions (CA-60.10). [previousWeightLowered] tells whether the
+     * previous session applied the mandatory lowering, which moves its baseline.
      */
     fun readSession(
         current: List<RangeSet>,
         previous: List<RangeSet>,
-        plannedSets: Int,
         previousStreak: ConsolidationStreak,
         weightLowered: Boolean = false,
+        previousWeightLowered: Boolean = false,
     ): SessionRangeReading {
-        val working = workingWeight(current)
+        val working = workingWeight(current, weightLowered)
+        val previousWorking = workingWeight(previous, previousWeightLowered)
+        val hasPrevious = previous.isNotEmpty()
+        val streak = current.firstOrNull()
+            ?.takeUnless { weightLowered }
+            ?.let { streakAfter(it, previousStreak) }
+            ?: ConsolidationStreak.NONE
+        val raised = hasPrevious && !weightLowered && isHigher(working, previousWorking)
 
-        fun reading(
-            classification: ProgressionClassification,
-            streak: ConsolidationStreak = ConsolidationStreak.NONE,
-            raised: Boolean = false,
-        ) = SessionRangeReading(classification, streak, working, raised)
-
-        if (previous.isEmpty()) return reading(ProgressionClassification.FIRST_SESSION)
-        if (weightLowered) return reading(ProgressionClassification.WEIGHT_ADJUSTED)
-
-        val previousWorking = workingWeight(previous)
-        if (isLower(working, previousWorking)) {
-            return reading(ProgressionClassification.WEIGHT_ADJUSTED)
+        val classification = when {
+            !hasPrevious -> ProgressionClassification.FIRST_SESSION
+            weightLowered || isLower(working, previousWorking) -> ProgressionClassification.WEIGHT_ADJUSTED
+            streak.count > 0 -> ProgressionClassification.CONSOLIDATION
+            raised || gainedReps(current, previous) -> ProgressionClassification.PROGRESSION
+            else -> ProgressionClassification.NO_PROGRESS
         }
-        val raised = isHigher(working, previousWorking)
-
-        val completedPlan = current.size >= plannedSets.coerceAtLeast(1)
-        val consolidates = completedPlan &&
-            current.all { it.reps >= RANGE_MAX && isSame(it.weightKg, working) }
-        if (consolidates) {
-            val continues = !raised &&
-                previousStreak.count > 0 &&
-                isSame(previousStreak.weightKg, working)
-            val count = if (continues) {
-                (previousStreak.count + 1).coerceAtMost(SESSIONS_TO_INCREASE)
-            } else {
-                1
-            }
-            return reading(
-                classification = ProgressionClassification.CONSOLIDATION,
-                streak = ConsolidationStreak(count = count, weightKg = working),
-                raised = raised,
-            )
-        }
-
-        if (raised) return reading(ProgressionClassification.PROGRESSION, raised = true)
-
-        val gained = current.indices.any { position ->
-            val before = previous.getOrNull(position) ?: return@any false
-            val now = current[position]
-            isSame(now.weightKg, working) &&
-                isSame(before.weightKg, previousWorking) &&
-                now.reps > before.reps
-        }
-        return reading(
-            if (gained) ProgressionClassification.PROGRESSION else ProgressionClassification.NO_PROGRESS,
-        )
+        return SessionRangeReading(classification, streak, working, raised)
     }
+
+    /** Whether any set gained reps over the one in its position, done with the same weight. */
+    private fun gainedReps(current: List<RangeSet>, previous: List<RangeSet>): Boolean =
+        current.zip(previous).any { (now, before) ->
+            isSame(now.weightKg, before.weightKg) && now.reps > before.reps
+        }
 
     /**
      * Signal of a closed session from the streak **after** it.
      *
-     * «Consolidando» is shown for any pair with a streak of 1 to 3 (CA-53.13). At 4 de 4 the
+     * «Consolidando» is shown for any pair with a streak of 1 (CA-60.05). At 2 de 2 the
      * raise is indicated — without a number (CA-54.01) — on a pair that can earn it
      * ([ExternalLoadRule.canEarnRaise]): with external load, raise the weight; without it, add
      * ballast (CA-54.12).
@@ -203,7 +194,7 @@ object HypertrophyRangeRule {
 
     /**
      * What a pair carries into the session in course, for the indication next to its weight in
-     * the session list and the preview (CA-54.01, CA-53.03). [raisePending] is the indication
+     * the session list and the preview (CA-54.01, CA-60.05). [raisePending] is the indication
      * **still** pending — not yet fulfilled in the session in course —; while it is, it wins
      * over the streak. Null when there is nothing to say.
      */
@@ -219,55 +210,36 @@ object HypertrophyRangeRule {
     }
 
     /**
-     * Live notice for a set just registered (CA-53.14, CA-54.04, CA-54.09).
+     * Live notice for a set just registered (CA-54.04, CA-60.03).
      *
      * Under 8 reps it only speaks after **set 1** of the session — [isFirstSetOfSession] —, with
      * or without external load: that set is the one that reveals a weight too high (CA-54.04,
      * CA-54.12); sets 2 and 3 under 8 are fatigue (CA-54.08). Between 8 and 11 there is nothing
      * to say.
      *
-     * With 12 or more, on a pair that can earn a raise: [previousWorkingWeightKg] is the working
-     * weight of the previous session of the pair — null on its first session — and [streak] its
-     * streak **before** the session in course.
-     *
-     * - lower weight, or first session → «12 repeticiones», no count;
-     * - higher weight → 1, the session may open a new streak;
-     * - same weight → streak + 1; and if this set completes the fourth consolidation — the
-     *   [sessionPairSets] (this one included) reach [plannedSets], all with 12 or more and this
-     *   weight — the raise itself: «Es momento de subir el peso — tú eliges cuánto» (CA-54.09).
+     * With 12 or more it only speaks after the **first set of the pair** — [isFirstSetOfPair] —
+     * on a pair that can earn a raise, and says where the session leaves the count. [streak] is
+     * the one of the pair **before** the session in course.
      */
-    @Suppress("ReturnCount", "LongParameterList")
+    @Suppress("LongParameterList")
     fun setNotice(
         reps: Int,
         weightKg: Double,
         isFirstSetOfSession: Boolean,
-        sessionPairSets: List<RangeSet>,
-        plannedSets: Int,
-        previousWorkingWeightKg: Double?,
+        isFirstSetOfPair: Boolean,
         streak: ConsolidationStreak,
         hasExternalLoad: Boolean,
         canEarnRaise: Boolean,
-    ): SetRangeNotice? {
-        if (reps < RANGE_MIN) return if (isFirstSetOfSession) SetRangeNotice.LowerNextSet else null
-        if (reps < RANGE_MAX) return null
-        if (!canEarnRaise) return null
-
-        val previous = previousWorkingWeightKg ?: return SetRangeNotice.TwelveReps(sessionNumber = null)
-        if (isLower(weightKg, previous)) return SetRangeNotice.TwelveReps(sessionNumber = null)
-        if (isHigher(weightKg, previous)) return SetRangeNotice.TwelveReps(sessionNumber = 1)
-
-        val streakWithThisWeight = if (streak.count > 0 && isSame(streak.weightKg, weightKg)) {
-            streak.count
-        } else {
-            0
-        }
-        val sessionNumber = (streakWithThisWeight + 1).coerceAtMost(SESSIONS_TO_INCREASE)
-        val completesSession = sessionPairSets.size >= plannedSets.coerceAtLeast(1) &&
-            sessionPairSets.all { it.reps >= RANGE_MAX && isSame(it.weightKg, weightKg) }
-        return if (sessionNumber >= SESSIONS_TO_INCREASE && completesSession) {
-            SetRangeNotice.RaiseDue(addBallast = !hasExternalLoad)
-        } else {
-            SetRangeNotice.TwelveReps(sessionNumber = sessionNumber)
+    ): SetRangeNotice? = when {
+        reps < RANGE_MIN -> SetRangeNotice.LowerNextSet.takeIf { isFirstSetOfSession }
+        reps < RANGE_MAX || !isFirstSetOfPair || !canEarnRaise -> null
+        else -> {
+            val count = streakAfter(RangeSet(weightKg, reps), streak).count
+            if (count >= SESSIONS_TO_INCREASE) {
+                SetRangeNotice.RaiseNextSession(addBallast = !hasExternalLoad)
+            } else {
+                SetRangeNotice.SessionCounts(count)
+            }
         }
     }
 

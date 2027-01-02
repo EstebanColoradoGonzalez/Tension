@@ -394,8 +394,8 @@ private fun formatPairClassification(
 }
 
 /**
- * Signal of the exercise or the pair. With 4 de 4 the raise has no streak line — the
- * classification already says «Consolidación 4 de 4» (CA-53.04) — and no number: the
+ * Signal of the exercise or the pair. Once the count is complete the raise has no streak
+ * line — the classification already says «Consolidación 2 de 2» (CA-60.05) — and no number: the
  * executant chooses how much (HU-54, CA-54.01). There is no «Bajar peso» line any more: the
  * weight was lowered in the moment (CA-54.06).
  */

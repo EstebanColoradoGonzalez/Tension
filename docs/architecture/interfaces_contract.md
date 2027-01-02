@@ -826,7 +826,7 @@
 
 > **HU-46.** El listado y la búsqueda muestran **solo** los ejercicios de la **categoría del día**, que es la de la rutina de la sesión, también cuando esa rutina llegó por una reasignación temporal (CA-46.09, CA-46.10). La hoja dice «Solo ejercicios de {categoría}», y su estado vacío, «Ningún ejercicio de {categoría} coincide.». Se conservan las reglas de HU-43. `addExerciseToSession` rechaza otra categoría dentro de su transacción. La cabecera de `E1` lleva la etiqueta de la categoría.
 
-> **HU-54 — peso e indicación de cada ejercicio en `E1` y en el preview `B2` (CA-54.01, CA-54.07).** Cada ejercicio muestra **el último peso registrado** con el par que el formulario de serie preseleccionaría —último implemento de la sesión, sugerido por el plan, último usado o primera opción—, que es exactamente el que el formulario precarga: la lista, el preview y el formulario nunca muestran pesos distintos. Ya no se muestra el mayor peso propuesto entre implementos. Debajo, en su propia línea, la indicación **de ese mismo par**: «▲ Es momento de subir el peso — tú eliges cuánto» (o «▲ Es momento de agregar lastre — tú eliges cuánto» sin carga externa) mientras la subida esté pendiente y sin cumplir en la sesión en curso, o «· consolidando n de 4». Ningún peso sugerido ni incremento: desaparecen «▼ bajar peso» y «▲ subida». La indicación se retira de la lista y del preview en cuanto se guarda la primera serie que la cumple. Isométricos, al fallo y pares que no pueden ganar una subida (peso corporal sin «Peso Añadido», Máquina de Dominadas Asistidas) no llevan indicación.
+> **HU-54 — peso e indicación de cada ejercicio en `E1` y en el preview `B2` (CA-54.01, CA-54.07).** Cada ejercicio muestra **el último peso registrado** con el par que el formulario de serie preseleccionaría —último implemento de la sesión, sugerido por el plan, último usado o primera opción—, que es exactamente el que el formulario precarga: la lista, el preview y el formulario nunca muestran pesos distintos. Ya no se muestra el mayor peso propuesto entre implementos. Debajo, en su propia línea, la indicación **de ese mismo par**: «▲ Es momento de subir el peso — tú eliges cuánto» (o «▲ Es momento de agregar lastre — tú eliges cuánto» sin carga externa) mientras la subida esté pendiente y sin cumplir en la sesión en curso, o «· consolidando 1 de 2». Ningún peso sugerido ni incremento: desaparecen «▼ bajar peso» y «▲ subida». La indicación se retira de la lista y del preview en cuanto se guarda la primera serie que la cumple. Isométricos, al fallo y pares que no pueden ganar una subida (peso corporal sin «Peso Añadido», Máquina de Dominadas Asistidas) no llevan indicación.
 
 ---
 
@@ -955,13 +955,13 @@
 
 > Al cambiar de implemento, el campo de peso se ajusta a lo que ese implemento significa: pasando a uno sin carga externa se fija en 0, y pasando a `Peso Añadido` se **limpia** en vez de heredar, porque lo anterior era el peso de otra cosa y no un lastre.
 
-> **HU-46/HU-53/HU-54 — aviso en directo (CA-46.05, CA-53.14, CA-54.04, CA-54.09).** `registerSet` devuelve, dentro de `SetSaveResult.Saved`, un `SetRangeNotice` calculado sobre la serie **persistida**, las series del ejercicio-en-sesión, la racha del par anterior a la sesión y el **peso de trabajo** de la sesión anterior del par (el de su última serie):
+> **HU-46/HU-54/HU-60 — aviso en directo (CA-46.05, CA-54.04, CA-60.03).** `registerSet` devuelve, dentro de `SetSaveResult.Saved`, un `SetRangeNotice` calculado sobre la serie **persistida**, las series del ejercicio-en-sesión y la racha del par anterior a la sesión. Usa el mismo cálculo que el cierre, así que no pueden contradecirse:
 > - menos de 8 **en la serie 1** del ejercicio-en-sesión → «No llegaste a 8 repeticiones: este peso es demasiado alto. Baja el peso para la siguiente serie», con o sin carga externa; en las series 2 y 3, nada (CA-54.08);
-> - 12 o más con el mismo peso de trabajo anterior → «12 repeticiones: si todas las series llegan a 12, esta sesión cuenta para subir el peso (n de 4)», con n = racha + 1; nunca afirma que la serie ya cuenta;
-> - 12 o más con un peso mayor → el mismo texto con «(1 de 4)»: la sesión puede abrir una racha nueva;
-> - 12 o más con un peso menor, o en la primera sesión del par → solo «12 repeticiones», sin conteo;
-> - la **última serie del puesto** que completa la cuarta consolidación (todas las series del par con 12 o más y el mismo peso, racha 3 con ese peso) → «Es momento de subir el peso — tú eliges cuánto» (o «Es momento de agregar lastre — tú eliges cuánto» sin carga externa), en lugar de «(4 de 4)»; desaparece «Ya toca subir el peso» (CA-54.09);
-> - entre 8 y 11 → nada.
+> - 12 o más en la **primera serie del par** y la sesión queda en 1 de 2 (sin racha, primera sesión del par u otro peso) → «12 repeticiones en la primera serie: esta sesión cuenta para subir el peso (1 de 2)»;
+> - 12 o más en la primera serie del par y la sesión completa la cuenta → «12 repeticiones en la primera serie: en la próxima sesión toca subir el peso (2 de 2)», o «…toca agregar lastre (2 de 2)» sin carga externa;
+> - 12 o más en las demás series, o entre 8 y 11 → nada.
+>
+> Con varios implementos, cada uno avisa por **su** primera serie (CA-60.12). Si la subida pendiente de un par sin carga externa ya se cumplió en la sesión con «Peso Añadido», su primera serie no avisa: la cuenta vuelve a 0 al cerrar.
 >
 > No hay aviso en isométricos ni en ejercicios al fallo técnico (fuera del rango, CA-53.17), y los avisos de 12 no se dan en pares que no pueden ganar una subida (peso corporal sin «Peso Añadido», Máquina de Dominadas Asistidas). El aviso **no bloquea ni modifica** la serie; lo que bloquea son las restricciones de arriba. La pantalla vuelve a `E1` al guardar, así que el aviso viaja como resultado de navegación y se muestra en el `Snackbar` de la sesión activa. El formulario de la serie siguiente lo repite en una tarjeta sobre el formulario.
 
@@ -1061,16 +1061,16 @@
 }
 ```
 
-> **HU-53 — lectura única de la sesión.** El motor de reglas por par lee cada sesión de los ejercicios del rango 8–12 con `HypertrophyRangeRule.readSession`, contra la sesión anterior **del mismo par**, y aplica la primera clasificación que se cumple:
+> **HU-53/HU-60 — lectura única de la sesión.** El motor de reglas por par lee cada sesión de los ejercicios del rango 8–12 con `HypertrophyRangeRule.readSession`, contra la sesión anterior **del mismo par**, y aplica la primera clasificación que se cumple:
 > 1. **Primera sesión** — el par no tiene sesión anterior.
-> 2. **Peso ajustado** — el **peso de trabajo** (el de la última serie registrada) bajó; es la nueva base.
-> 3. **Consolidación n de 4** — 12 o más en **todas** las series planificadas del puesto, registradas con el peso de trabajo. La racha sigue con el mismo peso, empieza en 1 tras una subida y se topa en 4. Un puesto de 2 o de 3 series suma a la misma racha.
-> 4. **Progresión** — el peso subió, o con el mismo peso alguna posición común (registrada con el peso de trabajo en ambas sesiones) ganó repeticiones.
+> 2. **Peso ajustado** — el **peso de trabajo** (el de la primera serie del par) bajó; es la nueva base y cuenta 1 de 2 si esa serie llegó a 12.
+> 3. **Consolidación n de 2** — 12 o más en la **primera serie** del par, sin importar las demás ni las que falten por completar. La racha sigue con el mismo peso, empieza en 1 con otro y se topa en 2. Un puesto de 2 o de 3 series suma a la misma racha.
+> 4. **Progresión** — el peso subió, o alguna posición común, hecha con el mismo peso en ambas sesiones, ganó repeticiones.
 > 5. **Sin avance** — ninguna de las anteriores.
 >
 > La caída de repeticiones dentro de la sesión, el peso medio, las repeticiones totales y el RIR no intervienen. El cierre persiste en `exercise_progression` la racha y su peso de trabajo; en `session_exercise_progression`, la clasificación, la racha y `weight_raised`. El contador de estancamiento suma solo con «Sin avance» y se reinicia con cualquier otra clasificación.
 >
-> **HU-54.** Una sesión en la que se aplicó la bajada obligatoria (serie 1 del par bajo 8 con carga externa y una segunda serie del par) es **Peso ajustado** sin compararla con la anterior (CA-54.06); precedencia: Primera sesión > Peso ajustado > Consolidación > Progresión > Sin avance. Al llegar a 4 de 4 en un par que puede ganarla, el cierre fija `raise_pending` y `mastered_weight_kg`; el cierre de la sesión en que se cumple la retira (y sin carga externa devuelve a 0 la racha del par sin lastre). **No se calcula ningún peso propuesto**: se retiraron el incremento por grupo muscular (2.5 / 5 kg) y la lectura por mayoría bajo 8. Los isométricos y los ejercicios al fallo técnico no se evalúan por rango: conservan su clasificación por totales, sin RIR, y su racha queda congelada.
+> **HU-54.** Una sesión en la que se aplicó la bajada obligatoria (serie 1 del par bajo 8 con carga externa y una segunda serie del par) es **Peso ajustado** sin compararla con la anterior (CA-54.06), no cuenta para subir y deja como base el último peso registrado (CA-60.09); precedencia: Primera sesión > Peso ajustado > Consolidación > Progresión > Sin avance. Al llegar a 2 de 2 en un par que puede ganarla, el cierre fija `raise_pending` y `mastered_weight_kg`; el cierre de la sesión en que se cumple la retira (y sin carga externa devuelve a 0 la racha del par sin lastre). **No se calcula ningún peso propuesto**: se retiraron el incremento por grupo muscular (2.5 / 5 kg) y la lectura por mayoría bajo 8. Los isométricos y los ejercicios al fallo técnico no se evalúan por rango: conservan su clasificación por totales, sin RIR, y su racha queda congelada.
 
 ---
 
@@ -1107,7 +1107,7 @@
       "exercise_id": "INTEGER",
       "name": "TEXT",
       "progression_classification": "TEXT | null // Lectura CONSOLIDADA del ejercicio (CA-40.04). Rango 8–12: FIRST_SESSION | WEIGHT_ADJUSTED | CONSOLIDATION | PROGRESSION | NO_PROGRESS (HU-53)",
-      "consolidation_streak": "INTEGER | null // El «n de 4» de una CONSOLIDATION (HU-53)",
+      "consolidation_streak": "INTEGER | null // El «n de 2» de una CONSOLIDATION (HU-60)",
       "action_signal": "TEXT",
       "is_mastered": "BOOLEAN // true para isométricos dominados",
       "pairs": [
@@ -1115,7 +1115,7 @@
           "equipment_type_id": "INTEGER",
           "equipment_type_name": "TEXT",
           "progression_classification": "TEXT | null // FIRST_SESSION al estrenar el implemento (null en isométricos y al fallo), jamás una regresión",
-          "consolidation_streak": "INTEGER | null // El «n de 4» de una CONSOLIDATION del par (HU-53)",
+          "consolidation_streak": "INTEGER | null // El «n de 2» de una CONSOLIDATION del par (HU-60)",
           "action_signal": "TEXT",
           "avg_weight_kg": "REAL",
           "completed_sets": "INTEGER"
@@ -1126,9 +1126,9 @@
 }
 ```
 
-> **HU-53.** Cada ejercicio del rango 8–12 (o cada par, con varios implementos) muestra una sola clasificación con ícono: «▲ Progresión», «◆ Consolidación n de 4», «↓ Peso ajustado», «● Sin avance» o «○ Primera sesión». Desaparecen «Progresión positiva», «Mantenimiento», «Regresión» y las señales que derivaban de ellas («Suma repeticiones antes de subir peso», «Mantener carga»). Debajo va la señal de rango:
-> - «Consolidando — sesión n de 4 con 12 en todas las series», con n de 1 a 3 (CA-53.13);
-> - «▲ Es momento de subir el peso — tú eliges cuánto» con 4 de 4, **sin ningún peso ni incremento** y sin «Consolidando…» (HU-54, CA-54.01);
+> **HU-53.** Cada ejercicio del rango 8–12 (o cada par, con varios implementos) muestra una sola clasificación con ícono: «▲ Progresión», «◆ Consolidación n de 2», «↓ Peso ajustado», «● Sin avance» o «○ Primera sesión». Desaparecen «Progresión positiva», «Mantenimiento», «Regresión» y las señales que derivaban de ellas («Suma repeticiones antes de subir peso», «Mantener carga»). Debajo va la señal de rango:
+> - «Consolidando — sesión 1 de 2 con 12 en la primera serie», también en una Primera sesión o un Peso ajustado que cuentan (CA-60.05);
+> - «▲ Es momento de subir el peso — tú eliges cuánto» con 2 de 2, **sin ningún peso ni incremento** y sin «Consolidando…» (HU-54, CA-54.01);
 > - «▲ Es momento de agregar lastre — tú eliges cuánto», para un par sin carga externa que admite «Peso Añadido» (CA-54.12);
 > - «● Mantener — dentro del rango 8–12».
 >
@@ -1671,7 +1671,7 @@ Los umbrales de suficiencia no son una calibración nueva: cada uno transcribe l
 >
 > El titular de `PLATEAU` es «Llevas N sesiones con X kg sin sumar repeticiones en ninguna serie», con el peso de trabajo del par en su unidad de captura (kg o lb, HU-30), o «Llevas N sesiones con tu peso corporal sin sumar repeticiones en ninguna serie» sin carga externa. Reemplazan a las acciones correctivas escalonadas (extender repeticiones antes de subir carga, cambiar a la alternativa, rotar la versión). La alerta se resuelve sola en cuanto el contador se reinicia.
 >
-> **HU-53 — caída de volumen (CA-53.11).** Al evaluar `TONNAGE_DROP` —al cerrar y en este detalle— los pares que en el microciclo evaluado subieron el peso de trabajo (`weight_raised = 1`) o tuvieron un «Peso ajustado» no entran en la comparación de ninguno de los dos microciclos. Umbrales y niveles sin cambio.
+> **HU-53 — caída de volumen (CA-53.11).** Al evaluar `TONNAGE_DROP` —al cerrar y en este detalle— los pares que en el microciclo evaluado subieron el peso de trabajo (`weight_raised = 1`) o tuvieron un «Peso ajustado», y los del rango 8–12 que bajaron el peso después de la primera serie (CA-60.08), no entran en la comparación de ninguno de los dos microciclos. Umbrales y niveles sin cambio.
 
 **Destinos posibles de `suggested_actions[].target`** — todos reutilizan rutas existentes, no se crean pantallas nuevas:
 
@@ -2107,7 +2107,7 @@ Los valores viven en un único punto del código, `AlertThresholdRule`. Esta tab
 - **Ventana de corrección única (HU-47):** `Mientras la sesión está IN_PROGRESS, a lo sumo una serie es corregible: la más recientemente registrada de toda la sesión (E1-T4, E2-T2). Registrar cualquier serie mueve la ventana y la anterior queda inmutable; cerrar la sesión la cierra para siempre. Solo se corrigen peso, repeticiones/segundos, RIR y unidad de captura.`
 - **Restricción de navegación durante sesión activa:** `Cuando el flujo E (Sesión Activa) está en curso, la barra de navegación global (Bottom Navigation) se oculta completamente. El único canal de salida del flujo de sesión es E4 (Confirmación de Cierre). No existe ningún trigger que permita abandonar la sesión sin cerrarla formalmente.`
 - **Restricción de orientación:** `La interfaz opera exclusivamente en orientación vertical (portrait). El sistema no soporta modo horizontal (landscape). Si el dispositivo se rota, la vista se mantiene en portrait (RNF-07).`
-- **El árbol no decide nada:** `N1 es de solo lectura y su estado no alimenta ninguna decision del sistema. Ningun componente del motor de decision —prescripcion de carga, Doble Umbral, meseta, regresion, rotacion ciclica— lee el puntaje ni la etapa; el arbol no genera alertas ni modifica ROUTINE_INACTIVITY o LOW_ADHERENCE, y la adherencia semanal se calcula exactamente igual. La dependencia es unidireccional: el arbol lee del historial y nada del sistema lee del arbol (ADR-020).`
+- **El árbol no decide nada:** `N1 es de solo lectura y su estado no alimenta ninguna decision del sistema. Ningun componente del motor de decision —prescripcion de carga, cuenta para subir el peso, meseta, regresion, rotacion ciclica— lee el puntaje ni la etapa; el arbol no genera alertas ni modifica ROUTINE_INACTIVITY o LOW_ADHERENCE, y la adherencia semanal se calcula exactamente igual. La dependencia es unidireccional: el arbol lee del historial y nada del sistema lee del arbol (ADR-020).`
 - **El WebView del árbol no sale de su archivo local:** `El WebView de N1 carga exclusivamente assets/tree/tree.html, empaquetado en el APK. Toda navegacion se rechaza en shouldOverrideUrlLoading y las cargas de red estan bloqueadas, pero la garantia de fondo no es esa: la aplicacion no declara el permiso INTERNET, de modo que la imposibilidad de alcanzar contenido remoto la impone el sistema operativo y no la configuracion. Three.js y el HTML viajan dentro del APK, sin CDN ni descarga en tiempo de ejecucion (RNF-09, ADR-021).`
 - **La tarjeta de Inicio nunca aloja un WebView:** `B1-T8 presenta el arbol como icono vectorial nativo de forma permanente, tambien despues de HU-38. Es una restriccion de rendimiento (RNF-01), no una limitacion provisional: el WebView vive exclusivamente dentro de N1.`
 - **El presupuesto de render manda sobre la fidelidad visual:** `Si el dispositivo no completa la carga y el render inicial del arbol 3D en menos de 1 segundo, o no sostiene la fluidez del gesto, el sistema degrada los graficos por codigo -sombras, luego esferas de la copa, luego segmentos del tronco, luego poligonos por primitiva- hasta cumplirlo. La degradacion es automatica y no se ofrece como ajuste al ejecutante. Ante conflicto entre fluidez y fidelidad, gana la fluidez (CA-38.06).`

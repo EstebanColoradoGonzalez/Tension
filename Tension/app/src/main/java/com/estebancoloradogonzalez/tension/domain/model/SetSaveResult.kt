@@ -12,7 +12,7 @@ import com.estebancoloradogonzalez.tension.domain.rules.SetRangeNotice
  */
 sealed interface SetSaveResult {
 
-    /** The set was persisted. [notice] is its live notice, if any (CA-53.14, CA-54.04). */
+    /** The set was persisted. [notice] is its live notice, if any (CA-54.04, CA-60.03). */
     data class Saved(val notice: SetRangeNotice? = null) : SetSaveResult
 
     /** Nothing was persisted: the weight breaks [violation] (CA-54.03, CA-54.05, CA-54.11). */

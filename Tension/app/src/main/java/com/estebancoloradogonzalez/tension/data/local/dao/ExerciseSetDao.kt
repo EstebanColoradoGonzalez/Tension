@@ -340,7 +340,8 @@ interface ExerciseSetDao {
 
     @Query(
         """
-        SELECT es.weight_kg AS weightKg, es.reps, es.rir, es.capture_unit AS captureUnit,
+        SELECT es.set_number AS setNumber, es.weight_kg AS weightKg, es.reps, es.rir,
+               es.capture_unit AS captureUnit,
                es.equipment_type_id AS equipmentTypeId, et.name AS equipmentTypeName
         FROM exercise_set es
         INNER JOIN equipment_type et ON es.equipment_type_id = et.id
@@ -378,7 +379,8 @@ interface ExerciseSetDao {
      */
     @Query(
         """
-        SELECT es.weight_kg AS weightKg, es.reps, es.rir, es.capture_unit AS captureUnit,
+        SELECT es.set_number AS setNumber, es.weight_kg AS weightKg, es.reps, es.rir,
+               es.capture_unit AS captureUnit,
                es.equipment_type_id AS equipmentTypeId, et.name AS equipmentTypeName
         FROM exercise_set es
         INNER JOIN equipment_type et ON es.equipment_type_id = et.id
@@ -581,6 +583,8 @@ data class CorrectableSetData(
 )
 
 data class ExerciseSetData(
+    /** Position in the session exercise, across implements: 1 is set 1 of the session. */
+    val setNumber: Int,
     val weightKg: Double,
     val reps: Int,
     val rir: Int,

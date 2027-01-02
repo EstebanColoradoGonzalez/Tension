@@ -53,8 +53,9 @@ data class SessionExerciseProgressionEntity(
     val progressionClassification: String? = null,
 
     /**
-     * Consecutive consolidation sessions of the pair **after** this close — 12 or more reps in
-     * every planned set, with the working weight (HU-53, CA-53.03): the «n de 4». Capped at 4.
+     * Consecutive sessions of the pair that count for the raise **after** this close — 12 or
+     * more reps in its first set, with the same weight (HU-60, CA-60.01): the «n de 2». Capped
+     * at 2. A «Primera sesión» or a «Peso ajustado» may also leave it at 1 (CA-60.04, CA-60.06).
      * Null when the range rule did not read the pair — isometric and technical-failure
      * exercises —, so it also tells whether the close read the pair by the 8–12 range.
      */
@@ -67,7 +68,7 @@ data class SessionExerciseProgressionEntity(
      * A raise — like a «Peso ajustado» — changes the tonnage for a reason that is not a drop
      * in effort, so the tonnage-drop alert leaves the pair out of that comparison (CA-53.11).
      * The classification alone does not say it: a raise reads as «Progresión» or as
-     * «Consolidación 1 de 4».
+     * «Consolidación 1 de 2».
      */
     @ColumnInfo(name = "weight_raised", defaultValue = "0")
     val weightRaised: Int = 0,

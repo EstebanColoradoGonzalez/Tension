@@ -93,43 +93,43 @@ class ProgresionPorRangoYCategoriaTest {
         db.close()
     }
 
-    // ----- CA-46.06, CA-53.03, CA-53.04: 3 sets, 4 consolidations, raise -----
+    // ----- CA-46.06, CA-60.01, CA-60.02: 3 sets, 2 sessions that count, raise -----
 
     @Test
-    fun given_a_three_set_exercise_when_the_fourth_consolidation_closes_then_the_raise_is_pending() = runBlocking {
-        // Since HU-53 the streak needs 12 or more in **every** set, and the first session of the
-        // pair does not add (RN-5).
-        cerrarSesion(reps = listOf(12, 12, 10))
-        repeat(3) { cerrarSesion(reps = listOf(12, 12, 12)) }
-        assertEquals(3L, conteo())
+    fun given_a_three_set_exercise_when_the_second_session_counts_then_the_raise_is_pending() = runBlocking {
+        // Given
+        cerrarSesion(reps = listOf(11, 10, 9))
+        cerrarSesion(reps = listOf(12, 9, 8))
+        assertEquals(1L, conteo())
         assertEquals(0L, leerLong(sqlPar("raise_pending")))
 
-        cerrarSesion(reps = listOf(13, 12, 12))
+        // When
+        cerrarSesion(reps = listOf(13, 10, 8))
 
-        // HU-54, CA-54.01: the raise is pending over the mastered 60 kg — and no weight is proposed
-        assertEquals(4L, conteo())
+        // Then — HU-54, CA-54.01: the raise is pending over the mastered 60 kg — and no weight is proposed
+        assertEquals(2L, conteo())
         assertEquals(1L, leerLong(sqlPar("raise_pending")))
         assertEquals(60.0, leerDouble(sqlPar("mastered_weight_kg"))!!, 0.001)
     }
 
     @Test
-    fun given_a_majority_at_twelve_when_the_session_closes_then_the_streak_resets() = runBlocking {
-        // HU-53, CA-53.09: 12-12-11 was «top» by majority; now it does not consolidate
-        cerrarSesion(reps = listOf(12, 12, 12))
+    fun given_a_first_set_under_twelve_when_the_session_closes_then_the_streak_resets() = runBlocking {
+        // Given — HU-60, CA-60.07: the later sets do not hold the count
         cerrarSesion(reps = listOf(12, 12, 12))
         assertEquals(1L, conteo())
 
-        cerrarSesion(reps = listOf(12, 12, 11))
+        // When
+        cerrarSesion(reps = listOf(11, 12, 12))
 
+        // Then
         assertEquals(0L, conteo())
     }
 
     @Test
     fun given_a_pending_raise_when_the_first_set_keeps_the_mastered_weight_then_it_is_not_saved() = runBlocking {
-        // HU-54, CA-54.03: from 4 de 4 on, consolidating again with the same weight is no option
-        cerrarSesion(reps = listOf(12, 12, 13))
-        repeat(4) { cerrarSesion(reps = listOf(12, 12, 13)) }
-        assertEquals(4L, conteo())
+        // HU-54, CA-54.03: once the count is complete, the same weight is no option
+        repeat(2) { cerrarSesion(reps = listOf(12, 12, 13)) }
+        assertEquals(2L, conteo())
 
         val sessionId = repository.startSession(pushVersion)
         val se = sessionExerciseDe(sessionId)
@@ -146,8 +146,8 @@ class ProgresionPorRangoYCategoriaTest {
     @Test
     fun given_set_1_under_8_when_set_2_keeps_the_weight_then_it_is_rejected_and_weight_adjusted() = runBlocking {
         // HU-54, CA-54.05 and CA-54.06: 60x6, 60x7 rejected, 55x9 → weight adjusted, streak 0
-        repeat(4) { cerrarSesion(reps = listOf(12, 12, 12)) }
-        assertEquals(3L, conteo())
+        cerrarSesion(reps = listOf(12, 12, 12))
+        assertEquals(1L, conteo())
 
         val sessionId = repository.startSession(pushVersion)
         val se = sessionExerciseDe(sessionId)

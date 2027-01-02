@@ -4,7 +4,7 @@ import com.estebancoloradogonzalez.tension.data.local.seed.model.SeedEquipmentTy
 import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
 
 /**
- * Equipment catalog seeded on a fresh install: **33 atomic types** (HU-52).
+ * Equipment catalog seeded on a fresh install: **35 atomic types** (HU-59).
  *
  * Un tipo, un implemento. Los valores compuestos que el catálogo llegó a tener
  * —`Mancuerna o Polea`, `Barra o Mancuernas`, `Mancuerna o Polea o Barra`— describían una
@@ -22,7 +22,9 @@ import com.estebancoloradogonzalez.tension.domain.rules.ExternalLoadRule
  * Equipment created by the trainee (HU-52) gets the next autoincrement id, so ordering by `id`
  * lists the catalog first, in its order, and then the created ones, in creation order.
  *
- * Grips are not equipment: rope and V-bar are `Polea`.
+ * Grips are not equipment: rope and V-bar are `Polea`. The only exception is
+ * `Polea con Cuerda` (HU-59, RN-1), which only `Pull-Over` admits: there the rope changes the
+ * weight moved, so sharing a history with the bar would compare two different loads.
  */
 object EquipmentCatalog {
 
@@ -49,19 +51,20 @@ object EquipmentCatalog {
 
     const val MAQUINA_SMITH = 20L
     const val POLEA = 21L
-    const val BARRA = 22L
-    const val BARRA_FIJA = 23L
-    const val MANCUERNA = 24L
-    const val PESA_RUSA = 25L
-    const val BANDA_ELASTICA = 26L
-    const val PESO_CORPORAL = 27L
-    const val PESO_ANADIDO = 28L
-    const val BARRA_EZ = 29L
-    const val TRX_SUSPENSION = 30L
-    const val BALON_MEDICINAL = 31L
-    const val RODILLO_DE_ABDOMEN = 32L
-    const val PARALELAS_DIP_STATION = 33L
-    const val STATIONARY_BIKE = 34L
+    const val CABLE_WITH_ROPE = 22L
+    const val BARRA = 23L
+    const val BARRA_FIJA = 24L
+    const val MANCUERNA = 25L
+    const val PESA_RUSA = 26L
+    const val BANDA_ELASTICA = 27L
+    const val PESO_CORPORAL = 28L
+    const val PESO_ANADIDO = 29L
+    const val BARRA_EZ = 30L
+    const val TRX_SUSPENSION = 31L
+    const val BALON_MEDICINAL = 32L
+    const val RODILLO_DE_ABDOMEN = 33L
+    const val PARALELAS_DIP_STATION = 34L
+    const val STATIONARY_BIKE = 35L
 
     val ALL: List<SeedEquipmentType> = listOf(
         SeedEquipmentType(MAQUINA_ABDUCCION_ADUCCION, "Máquina Dual de Abducción y Aducción"),
@@ -85,6 +88,7 @@ object EquipmentCatalog {
         SeedEquipmentType(MAQUINA_DOMINADAS_ASISTIDAS, "Máquina de Dominadas Asistidas"),
         SeedEquipmentType(MAQUINA_SMITH, "Máquina Smith"),
         SeedEquipmentType(POLEA, "Polea"),
+        SeedEquipmentType(CABLE_WITH_ROPE, "Polea con Cuerda"),
         SeedEquipmentType(BARRA, "Barra"),
         SeedEquipmentType(BARRA_FIJA, "Barra Fija"),
         SeedEquipmentType(MANCUERNA, "Mancuerna"),

@@ -65,12 +65,19 @@ def kill() -> None:
     save_json(STATE, {})
 
 
+def stop_server() -> None:
+    """Only our own server: the port is fixed in movil.py."""
+    subprocess.run([str(movil.sdk() / "platform-tools" / "adb"), "kill-server"], capture_output=True, check=False, timeout=20)
+
+
 def boot(patience_s: float) -> None:
     verificar.release()  # Gradle and Kotlin hold about 4 GB that the emulator needs.
     if not wait(lambda: free_memory_gb() >= NEEDED_GB, max(15.0, patience_s)):
         fail(f"Hay {free_memory_gb():.1f} GB de memoria libre y hacen falta {NEEDED_GB:.0f}. Si hay otro emulador u otra "
              "sesión trabajando, usa --esperar 30 en segundo plano; no cierres lo que no iniciaste.")
     FOLDER.mkdir(parents=True, exist_ok=True)
+    # A server of an earlier run may remember another emulator on this port, and then it never sees ours.
+    stop_server()
     adb("start-server")
     detached = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     with (FOLDER / "emulador.log").open("wb") as log:
@@ -81,9 +88,13 @@ def boot(patience_s: float) -> None:
             stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=detached,
         )
     save_json(STATE, {"pid": process.pid})
-    if not wait(lambda: shell("getprop sys.boot_completed", check=False).strip() == "1", BOOT_S):
+    if not wait(lambda: process.poll() is not None
+                or shell("getprop sys.boot_completed", check=False).strip() == "1", BOOT_S):
         kill()
         fail(f"El emulador no arrancó en {BOOT_S} s y se cerró. Mira {FOLDER.as_posix()}/emulador.log")
+    if process.poll() is not None:
+        save_json(STATE, {})
+        fail(f"El emulador se cerró al arrancar. ¿Existe el AVD {AVD}? Mira {FOLDER.as_posix()}/emulador.log")
     for package in NOISY:
         shell(f"pm disable-user --user 0 {package}", check=False)
     for scale in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale"):
@@ -127,8 +138,7 @@ def turn_off() -> None:
         adb("emu", "kill", check=False)
         wait(lambda: not pid(), 20)
     kill()
-    # Only our own server: the port is fixed in movil.py.
-    subprocess.run([str(movil.sdk() / "platform-tools" / "adb"), "kill-server"], capture_output=True, check=False, timeout=20)
+    stop_server()
     print("APAGADO." if was_on else "No había ningún emulador iniciado por este script.")
 
 

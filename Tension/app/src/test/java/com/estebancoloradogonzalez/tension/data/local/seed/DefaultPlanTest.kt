@@ -60,8 +60,15 @@ class DefaultPlanTest {
     }
 
     @Test
-    fun `plan has 35 assignments`() {
-        assertEquals(35, DefaultPlan.ASSIGNMENTS.size)
+    fun `given the default plan, when counting assignments, then there are 37`() {
+        // Given
+        val assignments = DefaultPlan.ASSIGNMENTS
+
+        // When
+        val count = assignments.size
+
+        // Then
+        assertEquals(37, count)
     }
 
     @Test
@@ -110,7 +117,8 @@ class DefaultPlanTest {
                 Triple(17L, 2, 2), // Prensa Inclinada
                 Triple(22L, 3, 3), // Sentadilla Búlgara
                 Triple(11L, 3, 4), // Extensión de Cuádriceps — HU-50: 4 → 3 sets
-                Triple(9L, 3, 5), // Elevación de Pantorrilla
+                Triple(6L, 2, 5), // Curl de Isquiotibiales Sentado — HU-59
+                Triple(9L, 3, 6), // Elevación de Pantorrilla
             ),
             routine(3),
         )
@@ -154,7 +162,8 @@ class DefaultPlanTest {
                 Triple(16L, 2, 2), // Peso Muerto Rumano — HU-50: 3 → 2 sets, moves up to second
                 Triple(15L, 3, 3), // Hip Thrust
                 Triple(6L, 3, 4), // Curl de Isquiotibiales Sentado — HU-50: 4 → 3 sets
-                Triple(9L, 3, 5), // Elevación de Pantorrilla
+                Triple(11L, 2, 5), // Extensión de Cuádriceps — HU-59
+                Triple(9L, 3, 6), // Elevación de Pantorrilla
             ),
             routine(6),
         )
@@ -199,7 +208,6 @@ class DefaultPlanTest {
         assertTrue("Zancadas sigue en el plan", 33L !in assigned)
         // HU-41 lo saca del cuarto puesto del viernes.
         assertTrue("Remo Unilateral Polea Alta sigue en el plan", 37L !in assigned)
-        assertTrue("Extensión de Cuádriceps sigue asignada al sábado", routine(6).none { it.first == 11L })
     }
 
     /** Salir del plan no es salir del catálogo: siguen asignables a mano (CA-41.06, CA-50.07). */
@@ -242,7 +250,7 @@ class DefaultPlanTest {
     }
 
     // ============================================================
-    // CA-41.07 / CA-50.01 — Las 35 asignaciones con su equipamiento sugerido
+    // CA-41.07 / CA-50.01 / CA-59.01 to CA-59.04 — The 37 assignments with their suggested equipment
     // ============================================================
 
     /**
@@ -253,7 +261,8 @@ class DefaultPlanTest {
      * equivocado en el seed y el mismo id equivocado aquí se cancelarían.
      */
     @Test
-    fun `the 35 assignments carry exactly the suggested equipment of the acceptance table`() {
+    fun `given the acceptance table, when reading the 37 assignments, then each one suggests its equipment`() {
+        // Given
         val expected = listOf(
             // Lunes — Push Deltoides Lateral y Medio
             Triple(1L, "Press de Banca Inclinado", "Mancuerna"),
@@ -265,7 +274,7 @@ class DefaultPlanTest {
             Triple(2L, "Jalón al Pecho", "Polea"),
             Triple(2L, "Dominadas", "Barra Fija"),
             Triple(2L, "Remo Gironda Unilateral", "Polea"),
-            Triple(2L, "Pull-Over", "Polea"),
+            Triple(2L, "Pull-Over", "Polea con Cuerda"), // HU-59
             Triple(2L, "Curl Bayesian en Banco Inclinado", "Mancuerna"),
             Triple(2L, "Curl Martillo", "Mancuerna"),
             Triple(2L, "Crunch Abdominal", "Polea"),
@@ -275,6 +284,7 @@ class DefaultPlanTest {
             Triple(3L, "Prensa Inclinada", "Máquina Prensa de 45°"),
             Triple(3L, "Sentadilla Búlgara", "Mancuerna"),
             Triple(3L, "Extensión de Cuádriceps", "Máquina Flexo-Extensión de Pierna Dual"),
+            Triple(3L, "Curl de Isquiotibiales Sentado", "Máquina Flexo-Extensión de Pierna Dual"), // HU-59
             Triple(3L, "Elevación de Pantorrilla de Pie", "Máquina V-Squat"), // HU-52
             // Jueves — Push Tríceps
             Triple(4L, "Press de Banca Plano", "Mancuerna"),
@@ -295,22 +305,24 @@ class DefaultPlanTest {
             Triple(6L, "Peso Muerto Rumano", "Barra"),
             Triple(6L, "Hip Thrust", "Barra"), // HU-52
             Triple(6L, "Curl de Isquiotibiales Sentado", "Máquina Flexo-Extensión de Pierna Dual"),
+            Triple(6L, "Extensión de Cuádriceps", "Máquina Flexo-Extensión de Pierna Dual"), // HU-59
             Triple(6L, "Elevación de Pantorrilla de Pie", "Máquina V-Squat"), // HU-52
         )
 
-        assertEquals(35, expected.size)
-        assertEquals(
-            expected,
-            DefaultPlan.ASSIGNMENTS
-                .sortedWith(compareBy({ it.routineVersionId }, { it.sortOrder }))
-                .map {
-                    Triple(
-                        it.routineVersionId,
-                        ExerciseCatalog.byId(it.exerciseId)!!.name,
-                        EquipmentCatalog.byId(it.suggestedEquipmentTypeId)!!.name,
-                    )
-                },
-        )
+        // When
+        val actual = DefaultPlan.ASSIGNMENTS
+            .sortedWith(compareBy({ it.routineVersionId }, { it.sortOrder }))
+            .map {
+                Triple(
+                    it.routineVersionId,
+                    ExerciseCatalog.byId(it.exerciseId)!!.name,
+                    EquipmentCatalog.byId(it.suggestedEquipmentTypeId)!!.name,
+                )
+            }
+
+        // Then
+        assertEquals(37, expected.size)
+        assertEquals(expected, actual)
     }
 
     /** CA-52.04 (RN-1): no position of the default plan suggests the generic machine. */
@@ -323,7 +335,7 @@ class DefaultPlanTest {
         val generic = suggestions.filter { it == "Máquina" }
 
         // Then
-        assertEquals(35, suggestions.size)
+        assertEquals(37, suggestions.size)
         assertTrue(generic.isEmpty())
     }
 
@@ -446,7 +458,7 @@ class DefaultPlanTest {
     fun `each routine prescribes fewer exercises than assignments where a slot is dual`() {
         // Fija la expectativa que la consulta de conteo debe cumplir: un slot dual son dos
         // asignaciones y **un** ejercicio de la sesión — o se hace uno o se hace el otro.
-        val expectedSlotsByRoutine = mapOf(1L to 4, 2L to 6, 3L to 5, 4L to 5, 5L to 6, 6L to 5)
+        val expectedSlotsByRoutine = mapOf(1L to 4, 2L to 6, 3L to 6, 4L to 5, 5L to 6, 6L to 6)
 
         expectedSlotsByRoutine.forEach { (routineVersionId, expectedSlots) ->
             assertEquals(

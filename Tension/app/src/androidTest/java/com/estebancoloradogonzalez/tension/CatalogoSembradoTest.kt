@@ -125,14 +125,14 @@ class CatalogoSembradoTest {
     }
 
     /**
-     * The seeded equipment catalog has 34 atomic types (HU-39, HU-52, HU-55). One more or one less
+     * The seeded equipment catalog has 35 atomic types (HU-39, HU-52, HU-55, HU-59). One more or one less
      * means the seed and the acceptance table diverged.
      *
      * Snake case instead of backticks with spaces: test names in `androidTest` are dexed, and
      * D8 rejects spaces in method names below API 30 (minSdk is 26).
      */
     @Test
-    fun given_a_fresh_install_when_counting_equipment_then_there_are_34_types() {
+    fun given_a_fresh_install_when_counting_equipment_then_there_are_35_types() {
         // Given
         val sql = "SELECT COUNT(*) FROM equipment_type"
 
@@ -140,7 +140,20 @@ class CatalogoSembradoTest {
         val count = contar(sql)
 
         // Then
-        assertEquals("El catálogo de equipamiento debe tener 34 tipos atómicos", 34, count)
+        assertEquals("El catálogo de equipamiento debe tener 35 tipos atómicos", 35, count)
+    }
+
+    /** HU-59 (CA-59.06): each leg day gains one position. */
+    @Test
+    fun given_a_fresh_install_when_counting_assignments_then_there_are_37() {
+        // Given
+        val sql = "SELECT COUNT(*) FROM plan_assignment"
+
+        // When
+        val count = contar(sql)
+
+        // Then
+        assertEquals("El plan por defecto debe tener 37 asignaciones", 37, count)
     }
 
     /** HU-52 (CA-52.01): no generic «Máquina»; the 19 specific machines come before the Smith. */

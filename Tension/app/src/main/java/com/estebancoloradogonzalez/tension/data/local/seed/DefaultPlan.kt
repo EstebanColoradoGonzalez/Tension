@@ -7,7 +7,7 @@ import com.estebancoloradogonzalez.tension.domain.model.CardioType
 import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
 
 /**
- * Plan de entrenamiento predeterminado: 6 rutinas, una versión por rutina, 35 asignaciones.
+ * Default training plan: 6 routines, one version per routine, 37 assignments.
  *
  * Los nombres no nombran el día: desde HU-36 el día de la semana es una entidad
  * (`week_day`) relacionada con la rutina, y [DefaultWeekDays] es quien establece esa
@@ -52,8 +52,12 @@ import com.estebancoloradogonzalez.tension.domain.model.MovementCategory
  * is renamed `Remo Gironda Unilateral` (same exercise). Everything else stays as HU-50 left it.
  *
  * HU-55 closes five of the six routines with the bicycle, in [CARDIO] and not in [ASSIGNMENTS]:
- * the weights keep their 35 assignments untouched (CA-55.02). The weekly dose is 45 minutes,
+ * the weights keep their assignments untouched (CA-55.02). The weekly dose is 45 minutes,
  * three sessions of 15, without counting the two optional ones of the leg days (RN-7).
+ *
+ * HU-59 gives each leg day two sets of the other muscle, right before the calf raise: the seated
+ * curl on routine 3 and the quad extension on routine 6. Pull-Over now suggests
+ * `Polea con Cuerda`. Everything else stays as it was.
  */
 object DefaultPlan {
 
@@ -67,6 +71,7 @@ object DefaultPlan {
     private const val MAQUINA_V_SQUAT = EquipmentCatalog.MAQUINA_V_SQUAT
     private const val MAQUINA_CONTRACTOR = EquipmentCatalog.MAQUINA_CONTRACTOR
     private const val POLEA = EquipmentCatalog.POLEA
+    private const val CABLE_WITH_ROPE = EquipmentCatalog.CABLE_WITH_ROPE
     private const val BARRA = EquipmentCatalog.BARRA
     private const val BARRA_FIJA = EquipmentCatalog.BARRA_FIJA
     private const val MANCUERNA = EquipmentCatalog.MANCUERNA
@@ -96,7 +101,7 @@ object DefaultPlan {
         pa(rv = 2, exerciseId = 25, sets = 3, sortOrder = 1, slot = 1, eq = POLEA), // Jalón al Pecho (primario)
         pa(rv = 2, exerciseId = 35, sets = 3, sortOrder = 2, slot = 1, eq = BARRA_FIJA), // Dominadas (alternativa)
         pa(rv = 2, exerciseId = 36, sets = 3, sortOrder = 3, slot = 2, eq = POLEA), // Remo Gironda Unilateral
-        pa(rv = 2, exerciseId = 29, sets = 3, sortOrder = 4, slot = 3, eq = POLEA), // Pull-Over
+        pa(rv = 2, exerciseId = 29, sets = 3, sortOrder = 4, slot = 3, eq = CABLE_WITH_ROPE), // Pull-Over
         // Curl Bayesian en Banco Inclinado
         pa(rv = 2, exerciseId = 4, sets = 3, sortOrder = 5, slot = 4, eq = MANCUERNA),
         pa(rv = 2, exerciseId = 30, sets = 3, sortOrder = 6, slot = 5, eq = MANCUERNA), // Curl Martillo
@@ -112,7 +117,9 @@ object DefaultPlan {
         pa(rv = 3, exerciseId = 22, sets = 3, sortOrder = 4, slot = 3, eq = MANCUERNA), // Sentadilla Búlgara
         // Extensión de Cuádriceps
         pa(rv = 3, exerciseId = 11, sets = 3, sortOrder = 5, slot = 4, eq = MAQUINA_FLEXO_EXTENSION),
-        pa(rv = 3, exerciseId = 9, sets = 3, sortOrder = 6, slot = 5, eq = MAQUINA_V_SQUAT), // Elevación de Pantorrilla
+        // Curl de Isquiotibiales Sentado (HU-59)
+        pa(rv = 3, exerciseId = 6, sets = 2, sortOrder = 6, slot = 5, eq = MAQUINA_FLEXO_EXTENSION),
+        pa(rv = 3, exerciseId = 9, sets = 3, sortOrder = 7, slot = 6, eq = MAQUINA_V_SQUAT), // Elevación de Pantorrilla
 
         // ===== Rutina 4 — Push Foco Tríceps =====
         // HU-50: Press de Banca Plano opens the routine and Press Francés moves to third.
@@ -144,7 +151,9 @@ object DefaultPlan {
         pa(rv = 6, exerciseId = 15, sets = 3, sortOrder = 3, slot = 3, eq = BARRA), // Hip Thrust
         // Curl de Isquiotibiales Sentado
         pa(rv = 6, exerciseId = 6, sets = 3, sortOrder = 4, slot = 4, eq = MAQUINA_FLEXO_EXTENSION),
-        pa(rv = 6, exerciseId = 9, sets = 3, sortOrder = 5, slot = 5, eq = MAQUINA_V_SQUAT), // Elevación de Pantorrilla
+        // Extensión de Cuádriceps (HU-59)
+        pa(rv = 6, exerciseId = 11, sets = 2, sortOrder = 5, slot = 5, eq = MAQUINA_FLEXO_EXTENSION),
+        pa(rv = 6, exerciseId = 9, sets = 3, sortOrder = 6, slot = 6, eq = MAQUINA_V_SQUAT), // Elevación de Pantorrilla
     )
 
     private const val LONG_SECONDS = 20 * 60

@@ -209,7 +209,7 @@
 
 *39 ejercicios precargados en el Diccionario de Ejercicios, en orden alfabético. Cada uno es agnóstico de rutina y puede ser asignado libremente por el ejecutante a cualquier rutina o versión de su plan. Cada ejercicio admite **uno o varios implementos** (HU-39) —la serie registra con cuál se hizo— y su clasificación muscular es jerárquica: zonas principales, las que ejecutan el movimiento, y secundarias, las que asisten (HU-41). Cada ejercicio declara una sola categoría de movimiento: Empuje, Jalón o Pierna (HU-46).*
 
-*Desde HU-52 el catálogo no tiene un implemento genérico «Máquina»: cada máquina se nombra por lo que es (19 máquinas específicas, 33 tipos de equipamiento en total), y **Remo Unilateral Polea Baja** se llama **Remo Gironda Unilateral**, conservando su identidad. El detalle de los datos semilla (identificadores, dificultad de progresión, recursos visuales) está en `docs/architecture/domain_and_state_model.md` §6.1.*
+*Desde HU-52 el catálogo no tiene un implemento genérico «Máquina»: cada máquina se nombra por lo que es (19 máquinas específicas, 35 tipos de equipamiento en total), y **Remo Unilateral Polea Baja** se llama **Remo Gironda Unilateral**, conservando su identidad. Desde HU-59 el Pull-Over admite además **Polea con Cuerda**, el único agarre que es implemento, porque cambia el peso que se mueve. El detalle de los datos semilla (identificadores, dificultad de progresión, recursos visuales) está en `docs/architecture/domain_and_state_model.md` §6.1.*
 
 - **Aductores:** Implementos — Máquina Dual de Abducción y Aducción, Polea, Banda Elástica. Zonas principales — Aductores. Categoría — Pierna.
 - **Aperturas:** Implementos — Mancuerna, Polea, Máquina Contractor. Zonas principales — Pectoral Mayor. Zonas secundarias — Deltoides Anterior. Categoría — Empuje.
@@ -237,7 +237,7 @@
 - **Press Francés:** Implementos — Barra, Mancuerna, Polea. Zonas principales — Tríceps Braquial. Categoría — Empuje.
 - **Press Militar:** Implementos — Barra, Mancuerna, Máquina de Press de Hombro, Máquina Smith. Zonas principales — Deltoides Anterior, Deltoides Lateral. Zonas secundarias — Tríceps Braquial. Categoría — Empuje.
 - **Press Pallof:** Implementos — Polea, Banda Elástica. Zonas principales — Oblicuos. Zonas secundarias — Recto Abdominal. Categoría — Jalón.
-- **Pull-Over:** Implementos — Mancuerna, Polea, Barra, Máquina de Pull-Over. Zonas principales — Dorsal Ancho. Zonas secundarias — Pectoral Inferior. Categoría — Jalón.
+- **Pull-Over:** Implementos — Mancuerna, Polea, Polea con Cuerda, Barra, Máquina de Pull-Over. Zonas principales — Dorsal Ancho. Zonas secundarias — Pectoral Inferior. Categoría — Jalón.
 - **Remo al Mentón:** Implementos — Barra, Polea, Mancuerna. Zonas principales — Deltoides Lateral, Trapecio Superior. Zonas secundarias — Bíceps Braquial. Categoría — Jalón.
 - **Remo Gironda:** Implementos — Barra, Mancuerna, Polea, Máquina de Remo Sentado. Zonas principales — Dorsal Ancho. Zonas secundarias — Trapecio, Romboides, Bíceps Braquial. Categoría — Jalón.
 - **Remo Gironda Unilateral:** Implementos — Polea. Zonas principales — Dorsal Ancho. Zonas secundarias — Bíceps Braquial, Romboides. Categoría — Jalón.

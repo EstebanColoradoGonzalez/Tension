@@ -90,7 +90,7 @@
 | **[HU-56](./HU-56-bicicleta-aumenta-conmigo/historia.md)** | La bicicleta aumenta conmigo | — | EPIC-11 | `Completado` | — |
 | **[HU-57](./HU-57-bicicleta-a-mi-medida/historia.md)** | La bicicleta a mi medida | — | EPIC-11 | `Completado` | — |
 | **[HU-58](./HU-58-mi-cardio-en-metricas/historia.md)** | Mi cardio en Métricas | — | EPIC-11 | `Completado` | — |
-| **[HU-59](./HU-59-mi-plan-real-por-defecto/historia.md)** | Mi plan real por defecto | — | EPIC-07 | `Borrador (PO)` | — |
+| **[HU-59](./HU-59-mi-plan-real-por-defecto/historia.md)** | Mi plan real por defecto | — | EPIC-07 | `Lista para Revisión` | — |
 | **[HU-60](./HU-60-subir-de-peso-por-la-primera-serie/historia.md)** | Subir de peso por la primera serie | — | EPIC-08 | `Borrador (PO)` | — |
 | **[HU-61](./HU-61-ritmo-claro-en-el-cardio/historia.md)** | Ritmo claro en el cardio | — | EPIC-11 | `Borrador (PO)` | — |
 | **[HU-62](./HU-62-elegir-el-cardio-de-mi-gimnasio/historia.md)** | Elegir el cardio de mi gimnasio | — | EPIC-11 | `Borrador (PO)` | — |

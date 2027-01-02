@@ -93,7 +93,7 @@ class BicycleAfterWeightsTest {
         assertEquals(CardioType.VERY_EASY, types.getValue(3L)?.type)
         assertTrue(types.getValue(3L)!!.isOptional)
         assertEquals(900, types.getValue(5L)?.plannedSeconds)
-        assertEquals(35L, long("SELECT COUNT(*) FROM plan_assignment"))
+        assertEquals(37L, long("SELECT COUNT(*) FROM plan_assignment"))
     }
 
     // ----- CA-55.12 (QA-17) -----

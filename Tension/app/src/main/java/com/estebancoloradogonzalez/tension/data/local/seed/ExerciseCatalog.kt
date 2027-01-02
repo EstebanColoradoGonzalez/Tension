@@ -37,6 +37,8 @@ import com.estebancoloradogonzalez.tension.domain.model.ProgressionDifficulty
  * percentage, so it cannot reach the volume of the weights, and its progression difficulty means
  * nothing (CA-55.01). It is the only exercise allowed to have no primary zone.
  *
+ * HU-59 adds `Polea con Cuerda` to `Pull-Over` and to no other exercise: 103 relations.
+ *
  * Ningún ejercicio se elimina jamás del catálogo. Los que no forman parte del plan
  * predeterminado siguen disponibles como alternativa de slot o para asignación manual, y
  * hoy son nueve. Un ejercicio renombrado conserva su identificador, su recurso visual, su
@@ -107,6 +109,7 @@ object ExerciseCatalog {
     private const val MAQUINA_DOMINADAS_ASISTIDAS = EquipmentCatalog.MAQUINA_DOMINADAS_ASISTIDAS
     private const val MAQUINA_SMITH = EquipmentCatalog.MAQUINA_SMITH
     private const val POLEA = EquipmentCatalog.POLEA
+    private const val CABLE_WITH_ROPE = EquipmentCatalog.CABLE_WITH_ROPE
     private const val BARRA = EquipmentCatalog.BARRA
     private const val BARRA_FIJA = EquipmentCatalog.BARRA_FIJA
     private const val MANCUERNA = EquipmentCatalog.MANCUERNA
@@ -407,7 +410,7 @@ object ExerciseCatalog {
         SeedExercise(
             29,
             "Pull-Over",
-            listOf(MANCUERNA, POLEA, BARRA, MAQUINA_PULL_OVER),
+            listOf(MANCUERNA, POLEA, CABLE_WITH_ROPE, BARRA, MAQUINA_PULL_OVER),
             primaryMuscleZoneIds = listOf(DORSAL_ANCHO),
             secondaryMuscleZoneIds = listOf(PECTORAL_INFERIOR),
             movementCategory = PULL,

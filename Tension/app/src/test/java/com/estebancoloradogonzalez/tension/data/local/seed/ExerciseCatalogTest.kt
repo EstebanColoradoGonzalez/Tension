@@ -206,52 +206,57 @@ class ExerciseCatalogTest {
     // ============================================================
 
     @Test
-    fun `given the seed catalog, when listing equipment, then there are 34 atomic types in declared order`() {
-        assertEquals(
-            listOf(
-                // HU-52: the 19 specific machines take the place of the generic one.
-                "Máquina Dual de Abducción y Aducción",
-                "Máquina Hack Squat",
-                "Máquina Prensa de 45°",
-                "Máquina Flexo-Extensión de Pierna Dual",
-                "Máquina Remo T",
-                "Máquina V-Squat",
-                "Máquina Contractor",
-                "Máquina de Vuelos Posteriores",
-                "Máquina de Crunch Abdominal",
-                "Máquina de Curl Predicador",
-                "Máquina de Elevaciones Laterales",
-                "Máquina Hip Thrust",
-                "Máquina de Press Inclinado",
-                "Máquina de Press de Pecho",
-                "Máquina de Press de Hombro",
-                "Máquina de Jalón al Pecho",
-                "Máquina de Pull-Over",
-                "Máquina de Remo Sentado",
-                "Máquina de Dominadas Asistidas",
-                "Máquina Smith",
-                "Polea",
-                "Barra",
-                "Barra Fija",
-                "Mancuerna",
-                "Pesa Rusa",
-                "Banda Elástica",
-                "Peso Corporal",
-                "Peso Añadido",
-                "Barra EZ",
-                "TRX/Suspensión",
-                "Balón Medicinal",
-                "Rodillo de Abdomen",
-                "Paralelas/Dip Station",
-                "Bicicleta Estática",
-            ),
-            EquipmentCatalog.ALL.map { it.name },
+    fun `given the seed catalog, when listing equipment, then there are 35 atomic types in declared order`() {
+        // Given
+        val expected = listOf(
+            // HU-52: the 19 specific machines take the place of the generic one.
+            "Máquina Dual de Abducción y Aducción",
+            "Máquina Hack Squat",
+            "Máquina Prensa de 45°",
+            "Máquina Flexo-Extensión de Pierna Dual",
+            "Máquina Remo T",
+            "Máquina V-Squat",
+            "Máquina Contractor",
+            "Máquina de Vuelos Posteriores",
+            "Máquina de Crunch Abdominal",
+            "Máquina de Curl Predicador",
+            "Máquina de Elevaciones Laterales",
+            "Máquina Hip Thrust",
+            "Máquina de Press Inclinado",
+            "Máquina de Press de Pecho",
+            "Máquina de Press de Hombro",
+            "Máquina de Jalón al Pecho",
+            "Máquina de Pull-Over",
+            "Máquina de Remo Sentado",
+            "Máquina de Dominadas Asistidas",
+            "Máquina Smith",
+            "Polea",
+            "Polea con Cuerda", // HU-59
+            "Barra",
+            "Barra Fija",
+            "Mancuerna",
+            "Pesa Rusa",
+            "Banda Elástica",
+            "Peso Corporal",
+            "Peso Añadido",
+            "Barra EZ",
+            "TRX/Suspensión",
+            "Balón Medicinal",
+            "Rodillo de Abdomen",
+            "Paralelas/Dip Station",
+            "Bicicleta Estática",
         )
+
+        // When
+        val actual = EquipmentCatalog.ALL.map { it.name }
+
+        // Then
+        assertEquals(expected, actual)
     }
 
     /** El identificador encoda el orden declarado: es el que la interfaz presenta. */
     @Test
-    fun `given the seed catalog, when reading equipment ids, then they are the positions one to 34`() {
+    fun `given the seed catalog, when reading equipment ids, then they are the positions one to 35`() {
         // Given
         val catalog = EquipmentCatalog.ALL
 
@@ -259,7 +264,7 @@ class ExerciseCatalogTest {
         val ids = catalog.map { it.id }
 
         // Then
-        assertEquals((1L..34L).toList(), ids)
+        assertEquals((1L..35L).toList(), ids)
     }
 
     @Test
@@ -299,12 +304,12 @@ class ExerciseCatalogTest {
     }
 
     @Test
-    fun `the ten composite or duplicated types are gone`() {
+    fun `given the seed catalog, when looking for the retired types, then none is back`() {
+        // Given
         val retired = listOf(
             "Mancuernas",
             "Pesa",
             "Máquina Multiestación",
-            "Polea con Cuerda",
             "Polea con Barra en V",
             "Polea con Cuerda o Polea con Barra en V",
             "Mancuerna o Polea",
@@ -316,7 +321,11 @@ class ExerciseCatalogTest {
             "Kettlebell",
             "Cuerpo",
         )
+
+        // When
         val current = EquipmentCatalog.ALL.map { it.name }
+
+        // Then
         retired.forEach { name ->
             assertFalse("$name sigue en el catálogo", name in current)
         }
@@ -349,9 +358,28 @@ class ExerciseCatalogTest {
     // ============================================================
 
     @Test
-    fun `given the seed catalog, when counting equipment relations, then they total 102`() {
-        val relations = ExerciseCatalog.ALL.sumOf { it.equipmentTypeIds.size }
-        assertEquals(102, relations)
+    fun `given the seed catalog, when counting equipment relations, then they total 103`() {
+        // Given
+        val exercises = ExerciseCatalog.ALL
+
+        // When
+        val relations = exercises.sumOf { it.equipmentTypeIds.size }
+
+        // Then
+        assertEquals(103, relations)
+    }
+
+    /** CA-59.06 (RN-1): the rope is an implement only where it changes the weight moved. */
+    @Test
+    fun `given the seed catalog, when looking for the rope, then only pull-over admits it`() {
+        // Given
+        val rope = EquipmentCatalog.ALL.single { it.name == "Polea con Cuerda" }.id
+
+        // When
+        val admitting = ExerciseCatalog.ALL.filter { rope in it.equipmentTypeIds }.map { it.name }
+
+        // Then
+        assertEquals(listOf("Pull-Over"), admitting)
     }
 
     @Test
@@ -418,7 +446,7 @@ class ExerciseCatalogTest {
             26L to listOf("Mancuerna", "Polea", "Máquina de Vuelos Posteriores"),
             27L to listOf("Barra", "Polea", "Mancuerna"),
             28L to listOf("Mancuerna", "Polea", "Máquina Contractor"),
-            29L to listOf("Mancuerna", "Polea", "Barra", "Máquina de Pull-Over"),
+            29L to listOf("Mancuerna", "Polea", "Polea con Cuerda", "Barra", "Máquina de Pull-Over"),
             30L to listOf("Mancuerna", "Polea"),
             31L to listOf("Barra", "Mancuerna", "Polea"),
             32L to listOf("Barra", "Mancuerna", "Polea", "Máquina de Remo Sentado"),
